@@ -217,11 +217,13 @@ fun RatingButton(
         onClick = onClick,
         modifier = modifier.height(80.dp),
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = textColor),
-        shape = MaterialTheme.shapes.large
+        shape = MaterialTheme.shapes.large,
+        // The default 24dp side padding leaves too little room when four buttons share a row.
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(icon, contentDescription = null)
-            Text(label, style = MaterialTheme.typography.labelLarge)
+            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
         }
     }
 }
