@@ -6,7 +6,6 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.hifzcompanion.core.domain.models.MemorizationOrder
 import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.domain.models.AppTheme
 import com.hifzcompanion.core.domain.models.ReviewOrder
@@ -24,7 +23,8 @@ class UserSettingsRepositoryImpl @Inject constructor(
     private object Keys {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val MUSHAF_TYPE = stringPreferencesKey("mushaf_type")
-        val MEMORIZATION_ORDER = stringPreferencesKey("memorization_order")
+        /** No longer used; removed from saved settings on the next write. */
+        val LEGACY_MEMORIZATION_ORDER = stringPreferencesKey("memorization_order")
         val DAILY_TARGET_PAGES = intPreferencesKey("daily_target_pages")
         val IS_AUTO_TARGET = booleanPreferencesKey("is_auto_target")
         val REVIEW_ORDER = stringPreferencesKey("review_order")
@@ -51,7 +51,6 @@ class UserSettingsRepositoryImpl @Inject constructor(
             UserSettings(
                 onboardingCompleted = preferences[Keys.ONBOARDING_COMPLETED] ?: false,
                 mushafType = MushafType.valueOf(preferences[Keys.MUSHAF_TYPE] ?: MushafType.MADINAH.name),
-                memorizationOrder = MemorizationOrder.valueOf(preferences[Keys.MEMORIZATION_ORDER] ?: MemorizationOrder.BACK_TO_FRONT.name),
                 dailyTargetPages = preferences[Keys.DAILY_TARGET_PAGES] ?: 1,
                 isAutoTarget = preferences[Keys.IS_AUTO_TARGET] ?: true,
                 reviewOrder = enumValueOrDefault(preferences[Keys.REVIEW_ORDER], ReviewOrder.OLDEST_FIRST),
@@ -79,7 +78,7 @@ class UserSettingsRepositoryImpl @Inject constructor(
         dataStore.edit { preferences ->
             preferences[Keys.ONBOARDING_COMPLETED] = settings.onboardingCompleted
             preferences[Keys.MUSHAF_TYPE] = settings.mushafType.name
-            preferences[Keys.MEMORIZATION_ORDER] = settings.memorizationOrder.name
+            preferences.remove(Keys.LEGACY_MEMORIZATION_ORDER)
             preferences[Keys.DAILY_TARGET_PAGES] = settings.dailyTargetPages
             preferences[Keys.IS_AUTO_TARGET] = settings.isAutoTarget
             preferences[Keys.REVIEW_ORDER] = settings.reviewOrder.name

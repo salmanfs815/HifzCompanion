@@ -2,6 +2,12 @@
 
 All notable user-facing changes are documented here.
 
+## [Unreleased]
+
+### Removed
+
+- The memorization order step in onboarding. It only chose which page to suggest first, and that suggestion was never shown.
+
 ## [1.1.0] - 2026-11-22
 
 ### Added

@@ -15,7 +15,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.salmanfs.hifzcompanion.ui.components.HifzLogo
 import ca.salmanfs.hifzcompanion.ui.guide.AppGuideScreen
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.hifzcompanion.core.domain.models.MemorizationOrder
 import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.ui.MemorizationSelector
 import android.app.Activity
@@ -83,7 +82,7 @@ fun OnboardingScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                StepIndicator(currentStep = uiState.currentStep, totalSteps = 4)
+                StepIndicator(currentStep = uiState.currentStep, totalSteps = 3)
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     when (uiState.currentStep) {
@@ -98,11 +97,7 @@ fun OnboardingScreen(
                             selected = uiState.mushafType,
                             onSelect = { viewModel.setMushafType(it) }
                         )
-                        3 -> ChooseOrderStep(
-                            selected = uiState.memorizationOrder,
-                            onSelect = { viewModel.setMemorizationOrder(it) }
-                        )
-                        4 -> ProgressInputStep(
+                        3 -> ProgressInputStep(
                             selectedPages = uiState.memorizedPages,
                             onSetPages = { viewModel.setMemorizedPages(it) }
                         )
@@ -113,7 +108,7 @@ fun OnboardingScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    if (uiState.currentStep < 4) {
+                    if (uiState.currentStep < 3) {
                         Button(onClick = { viewModel.nextStep() }) {
                             Text("Next")
                             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
@@ -198,19 +193,6 @@ fun ChooseMushafStep(selected: MushafType, onSelect: (MushafType) -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    }
-}
-
-@Composable
-fun ChooseOrderStep(selected: MemorizationOrder, onSelect: (MemorizationOrder) -> Unit) {
-    Column {
-        Text("Memorization Order", style = MaterialTheme.typography.headlineSmall)
-        MemorizationOrder.entries.forEach { order ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(selected = selected == order, onClick = { onSelect(order) })
-                Text(order.name.replace("_", " "))
-            }
-        }
     }
 }
 

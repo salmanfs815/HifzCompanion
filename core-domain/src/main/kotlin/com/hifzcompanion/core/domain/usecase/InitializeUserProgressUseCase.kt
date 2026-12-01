@@ -33,33 +33,5 @@ class InitializeUserProgressUseCase @Inject constructor(
                 )
             )
         }
-        
-        // Initialize next page to memorize if not all pages memorized
-        val lastPage = if (settings.memorizationOrder == com.hifzcompanion.core.domain.models.MemorizationOrder.BACK_TO_FRONT) {
-            memorizedPageIds.minOrNull() ?: 605
-        } else {
-            memorizedPageIds.maxOrNull() ?: 0
-        }
-        
-        val nextPage = if (settings.memorizationOrder == com.hifzcompanion.core.domain.models.MemorizationOrder.BACK_TO_FRONT) {
-            lastPage - 1
-        } else {
-            lastPage + 1
-        }
-        
-        if (nextPage in 1..604 && nextPage !in memorizedPageIds) {
-             hifzRepository.updateProgress(
-                Progress(
-                    unitId = nextPage,
-                    queueType = QueueType.NEW,
-                    stage = SchedulerStage.NEW,
-                    currentStep = 0,
-                    nextReviewDate = today,
-                    lastReviewDate = null,
-                    lastResult = null,
-                    dateMemorized = null
-                )
-            )
-        }
     }
 }

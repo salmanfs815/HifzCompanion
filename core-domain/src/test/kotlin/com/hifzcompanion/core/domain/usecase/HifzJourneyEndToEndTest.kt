@@ -1,6 +1,5 @@
 package com.hifzcompanion.core.domain.usecase
 
-import com.hifzcompanion.core.domain.models.MemorizationOrder
 import com.hifzcompanion.core.domain.models.ReviewRecord
 import com.hifzcompanion.core.domain.models.ReviewType
 import com.hifzcompanion.core.domain.models.UserSettings
@@ -30,7 +29,6 @@ class HifzJourneyEndToEndTest {
         val settingsRepository = JourneySettingsRepository()
         val scheduler = HifzScheduler()
         val settings = UserSettings(
-            memorizationOrder = MemorizationOrder.FRONT_TO_BACK,
             dailyCapacity = 10,
             minimumPages = 1
         )
@@ -39,7 +37,7 @@ class HifzJourneyEndToEndTest {
 
         assertTrue(settingsRepository.settings.value.onboardingCompleted)
         assertEquals(QueueType.LONG_TERM, repository.progress.value.getValue(1).queueType)
-        assertEquals(QueueType.NEW, repository.progress.value.getValue(3).queueType)
+        assertEquals(setOf(1, 2), repository.progress.value.keys)
 
         val beforeReview = GetDailyReviewTasksUseCase(repository, scheduler, settingsRepository)().first()
         assertEquals(listOf(1, 2), beforeReview.map { it.unitId })

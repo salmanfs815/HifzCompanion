@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hifzcompanion.backup.BackupManager
 import com.hifzcompanion.backup.auth.GoogleAuthManager
-import com.hifzcompanion.core.domain.models.MemorizationOrder
 import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.domain.models.UserSettings
 import com.hifzcompanion.core.domain.usecase.InitializeUserProgressUseCase
@@ -25,7 +24,6 @@ import com.hifzcompanion.backup.auth.BackupSessionStore
 data class OnboardingUiState(
     val currentStep: Int = 1,
     val mushafType: MushafType = MushafType.MADINAH,
-    val memorizationOrder: MemorizationOrder = MemorizationOrder.BACK_TO_FRONT,
     val memorizedPages: List<Int> = emptyList(),
     val dailyTargetPages: Int = 1,
     val isAutoTarget: Boolean = true,
@@ -97,7 +95,7 @@ class OnboardingViewModel @Inject constructor(
     }
 
     fun nextStep() {
-        _uiState.update { it.copy(currentStep = (it.currentStep + 1).coerceAtMost(4)) }
+        _uiState.update { it.copy(currentStep = (it.currentStep + 1).coerceAtMost(3)) }
     }
 
     fun previousStep() {
@@ -106,10 +104,6 @@ class OnboardingViewModel @Inject constructor(
 
     fun setMushafType(type: MushafType) {
         _uiState.update { it.copy(mushafType = type) }
-    }
-
-    fun setMemorizationOrder(order: MemorizationOrder) {
-        _uiState.update { it.copy(memorizationOrder = order) }
     }
 
     fun togglePage(pageId: Int) {
@@ -133,7 +127,6 @@ class OnboardingViewModel @Inject constructor(
             initializeUserProgressUseCase(
                 settings = UserSettings(
                     mushafType = state.mushafType,
-                    memorizationOrder = state.memorizationOrder,
                     dailyTargetPages = state.dailyTargetPages,
                     isAutoTarget = state.isAutoTarget
                 ),

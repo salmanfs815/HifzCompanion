@@ -41,19 +41,16 @@ class LogManualReviewUseCaseTest {
     }
 
     @Test
-    fun correctingMemorizationReplacesStaleNextPageSuggestion() = runTest {
+    fun updatingMemorizationDeactivatesLegacyNextPageSuggestion() = runTest {
         val today = LocalDate.now()
-        val staleSuggestion = Progress(50, QueueType.NEW, 0, today, null, null)
-        val repository = FakeHifzRepository(staleSuggestion)
-        val useCase = UpdateMemorizationStatusUseCase(repository, FakeSettingsRepository())
+        val legacySuggestion = Progress(50, QueueType.NEW, 0, today, null, null)
+        val repository = FakeHifzRepository(legacySuggestion)
+        val useCase = UpdateMemorizationStatusUseCase(repository)
 
         useCase((100..110).toList())
 
         assertFalse(repository.progress.value.getValue(50).active)
-        val correctedSuggestion = repository.progress.value.getValue(99)
-        assertTrue(correctedSuggestion.active)
-        assertEquals(QueueType.NEW, correctedSuggestion.queueType)
-        assertNull(correctedSuggestion.dateMemorized)
+        assertEquals((100..110).toSet() + 50, repository.progress.value.keys)
     }
 
     @Test
@@ -64,7 +61,7 @@ class LogManualReviewUseCaseTest {
         )
         repository.events += ReviewRecord(1, 10, 0, ReviewResult.GOOD, ReviewType.SCHEDULED)
 
-        UpdateMemorizationStatusUseCase(repository, FakeSettingsRepository())(emptyList())
+        UpdateMemorizationStatusUseCase(repository)(emptyList())
 
         assertFalse(repository.progress.value.containsKey(10))
         assertTrue(repository.events.none { it.pageId == 10 })

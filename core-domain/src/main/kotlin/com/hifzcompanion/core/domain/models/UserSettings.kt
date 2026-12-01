@@ -6,7 +6,6 @@ import kotlinx.serialization.Serializable
 data class UserSettings(
     val onboardingCompleted: Boolean = false,
     val mushafType: MushafType = MushafType.MADINAH,
-    val memorizationOrder: MemorizationOrder = MemorizationOrder.BACK_TO_FRONT,
     val dailyTargetPages: Int = 1,
     val isAutoTarget: Boolean = true,
     val reviewOrder: ReviewOrder = ReviewOrder.OLDEST_FIRST,
@@ -42,11 +41,6 @@ enum class MushafType(val label: String) {
         /** Layouts the app has page data for, offered during onboarding. */
         val supported: List<MushafType> = listOf(MADINAH)
     }
-}
-
-@Serializable
-enum class MemorizationOrder {
-    FRONT_TO_BACK, BACK_TO_FRONT, PAGE_ORDER, CUSTOM
 }
 
 @Serializable

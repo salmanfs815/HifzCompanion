@@ -72,7 +72,8 @@ fun QueueListScreen(viewModel: QueueListViewModel, filter: String, onBack: () ->
     }
     val pages = if (isToday) todayTasks else all.filter {
         when (filter) {
-            "NEW" -> it.queueType == QueueType.NEW
+            // dateMemorized is null only on next-page suggestions left by older versions.
+            "NEW" -> it.queueType == QueueType.NEW && it.dateMemorized != null
             "RECOVERY" -> it.queueType == QueueType.RECOVERY_WEAK || it.queueType == QueueType.RECOVERY_FAILED
             "OVERDUE" -> it.nextReviewDate < today
             "MEMORIZED" -> it.dateMemorized != null
