@@ -83,4 +83,4 @@ Welcome to Hifz Companion on Google Play!
 | Feature graphic | `feature-graphic.png` | 1024×500 PNG |
 | Phone screenshots | `screenshots/01-…07-*.png` | 1080×1920 PNG (9:16), upload in numbered order |
 
-The screenshots are from the signed v1.1.0 release on an emulator, with 30 days of sample history (Juz 26–30 memorized). Retake them when the UI changes noticeably.
+The screenshots are from the signed v1.1.0 release on an emulator, with 30 days of sample history (Juz 26–30 memorized). `07-intro.png` was retaken after v1.1.0 to show the "Bring your own mushaf" note. Retake them when the UI changes noticeably.
