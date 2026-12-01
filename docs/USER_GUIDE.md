@@ -8,6 +8,8 @@ For an update, install the new APK over the current version. Keeping the existin
 
 ## First-time setup
 
+Hifz Companion is a companion app: it plans and tracks revision but does not include the Qur'an text. Recite from a printed 15-line Madinah mushaf or a mushaf app with the same page numbers, such as [Quran for Android](https://play.google.com/store/apps/details?id=com.quran.labs.androidquran).
+
 Google Drive is optional. You may skip it and use every scheduling and tracking feature offline.
 
 Confirm the Mushaf type (currently only the 15-line, 604-page Madinah Mushaf is supported), then choose the pages currently memorized. Pages can be selected efficiently by page range, Surah, or Juz. The app creates a long-term revision rotation for memorized pages. When you memorize a new page, log it from the manual review screen so it enters the new-page schedule.

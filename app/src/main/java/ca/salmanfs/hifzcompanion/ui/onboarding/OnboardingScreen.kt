@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -193,6 +194,36 @@ fun ChooseMushafStep(selected: MushafType, onSelect: (MushafType) -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Spacer(modifier = Modifier.height(8.dp))
+        MushafCompanionNote()
+    }
+}
+
+private const val QURAN_FOR_ANDROID_URL = "https://play.google.com/store/apps/details?id=com.quran.labs.androidquran"
+
+/** Hifz Companion has no Qur'an text, so point people to a mushaf app with the same page layout. */
+@Composable
+private fun MushafCompanionNote() {
+    val uriHandler = LocalUriHandler.current
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("No mushaf built in", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Hifz Companion plans and tracks your revision, but it doesn't include the Qur'an text. " +
+                    "Recite from a printed 15-line Madinah mushaf, or pair it with Quran for Android, " +
+                    "a free mushaf app with the same page numbers.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            OutlinedButton(onClick = { runCatching { uriHandler.openUri(QURAN_FOR_ANDROID_URL) } }) {
+                Text("Get Quran for Android")
+            }
+        }
     }
 }
 
