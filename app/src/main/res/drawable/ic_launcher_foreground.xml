@@ -1,8 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:drawable="@drawable/hifz_logo"
-        android:gravity="center"
-        android:width="72dp"
-        android:height="72dp" />
-</layer-list>
+<!-- Launcher icon artwork. The area around it must stay transparent. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+    <!-- Drawn on the 1024-unit grid of hifz_logo.png, centred in the visible 72dp. -->
+    <group
+        android:translateX="256"
+        android:translateY="256">
+        <path
+            android:pathData="M441,115 A403,403 0 1 1 111,466"
+            android:strokeWidth="32"
+            android:strokeColor="#709768"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FFFDF8"
+            android:pathData="M511.5,378 C442.5,311.7 338.4,296.1 270,342 V692 C332.8,643.2 447.7,661 511.5,728 C575.3,661 690.2,643.2 753,692 V342 C684.6,296.1 580.5,311.7 511.5,378 Z"
+            android:strokeWidth="23"
+            android:strokeColor="#175C35"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M511.5,378 V728"
+            android:strokeWidth="23"
+            android:strokeColor="#175C35"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
