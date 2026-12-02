@@ -1,6 +1,7 @@
 package com.hifzcompanion.core.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -12,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.hifzcompanion.core.domain.quran.QuranMetadata
@@ -139,14 +141,7 @@ private fun SurahSelection(
     LazyColumn(modifier) {
         items(QuranMetadata.surahs, key = { it.number }) { surah ->
             val own = ownPages.getValue(surah.number)
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = surah.number in checked,
-                    onCheckedChange = { toggle(surah, it) }
-                )
+            CheckboxRow(checked = surah.number in checked, onCheckedChange = { toggle(surah, it) }) {
                 Column(Modifier.weight(1f)) {
                     Text("${surah.number}. ${surah.name}")
                     Text(surahPagesLabel(surah, own), style = MaterialTheme.typography.bodySmall)
@@ -179,13 +174,12 @@ private fun JuzSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, mod
         items((1..30).toList()) { juz ->
             val pages = QuranMetadata.pagesForJuz(juz)
             val checked = pages.all { it in selected }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(
-                    checked = checked,
-                    onCheckedChange = { enabled ->
-                        onChange(if (enabled) (selected + pages).distinct().sorted() else selected - pages.toSet())
-                    }
-                )
+            CheckboxRow(
+                checked = checked,
+                onCheckedChange = { enabled ->
+                    onChange(if (enabled) (selected + pages).distinct().sorted() else selected - pages.toSet())
+                }
+            ) {
                 Column(Modifier.weight(1f)) {
                     Text("Juz $juz")
                     Text("Pages ${pages.first()}–${pages.last()}", style = MaterialTheme.typography.bodySmall)
@@ -193,6 +187,22 @@ private fun JuzSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, mod
             }
             HorizontalDivider()
         }
+    }
+}
+
+/** A list row that toggles its checkbox when tapped anywhere, as Material list items do. */
+@Composable
+private fun CheckboxRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
+            .padding(end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // The row handles taps and accessibility, so the checkbox itself is display-only.
+        Checkbox(checked = checked, onCheckedChange = null, modifier = Modifier.padding(12.dp))
+        content()
     }
 }
 

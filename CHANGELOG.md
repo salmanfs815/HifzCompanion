@@ -10,6 +10,7 @@ All notable user-facing changes are documented here.
 
 ### Fixed
 
+- When choosing surahs or juz, tapping anywhere on the row now ticks it, not just the checkbox.
 - The "Strong" rating label no longer wraps onto two lines when logging memorization or a review.
 
 ### Removed
