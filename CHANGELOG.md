@@ -4,6 +4,14 @@ All notable user-facing changes are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Onboarding explains that Hifz Companion has no mushaf built in, and suggests a printed 15-line Madinah mushaf or the Quran for Android app.
+
+### Fixed
+
+- The "Strong" rating label no longer wraps onto two lines when logging memorization or a review.
+
 ### Removed
 
 - The memorization order step in onboarding. It only chose which page to suggest first, and that suggestion was never shown.
