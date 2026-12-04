@@ -50,6 +50,18 @@ Page numbers follow the 15-line, 604-page Madinah Mushaf.
 Hifz Companion is for anyone keeping up their memorization: huffaz maintaining the whole Qur'an, students part-way through hifz, and anyone revising the surahs they know.
 ```
 
+## Release notes for 1.1.1 (500 max)
+
+```
+<en-US>
+• Fixed the app icon showing as a solid block with themed icons
+• Fixed the splash screen logo
+• Tap anywhere on a surah or juz row to select it
+• Fixed the "Strong" button label wrapping
+• Setup is shorter, and explains that you need your own mushaf
+</en-US>
+```
+
 ## Release notes for 1.1.0 (500 max)
 
 Play shows these on the first release too, so they introduce the app rather than list changes since 1.0.2.
