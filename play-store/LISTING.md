@@ -59,6 +59,7 @@ Hifz Companion is for anyone keeping up their memorization: huffaz maintaining t
 • Tap anywhere on a surah or juz row to select it
 • Fixed the "Strong" button label wrapping
 • Setup is shorter, and explains that you need your own mushaf
+• Much smaller download
 </en-US>
 ```
 

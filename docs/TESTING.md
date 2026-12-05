@@ -42,6 +42,8 @@ Compose tests cover the optional Google Drive onboarding surface, actionable aut
 
 The release APK produced by a normal Gradle build is unsigned unless a local signing configuration is provided. Use Android Studio's **Build → Generate Signed Bundle / APK** flow for distribution.
 
+Release builds are shrunk and obfuscated by R8; debug builds are not. The JVM and instrumentation tests run unobfuscated code, so they can't catch code that R8 removed or renamed by mistake. Only testing the release build can.
+
 ## Manual release matrix
 
 Before publishing an APK, test the exact signed artifact:
@@ -52,6 +54,9 @@ Before publishing an APK, test the exact signed artifact:
 - Onboarding with Google Drive skipped
 - Manual Google Drive backup using the release OAuth client
 - Clear data or install on a second device, then restore from the same Google Account
+- Restore a backup made by the previous release; do this before backing up, because a backup replaces the previous one
+- Back up a second time and confirm it succeeds
+- Open every screen once, including Statistics, each dashboard queue, page details, and the guide
 - A malformed or interrupted backup fails without replacing local data
 - Upgrade over the previous signed release without uninstalling
 - Morning/evening notification permission and delivery

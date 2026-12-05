@@ -8,6 +8,10 @@ All notable user-facing changes are documented here.
 
 - Onboarding explains that Hifz Companion has no mushaf built in, and suggests a printed 15-line Madinah mushaf or the Quran for Android app.
 
+### Changed
+
+- The app is now a much smaller download.
+
 ### Fixed
 
 - The app icon no longer shows as a solid block when the phone's themed (color palette) icons are turned on.

@@ -15,6 +15,8 @@ This project distributes signed APKs through GitHub Releases and, once set up, a
 
 In Android Studio, select **Build → Generate Signed Bundle / APK → APK**, choose the `app` module and release build type, then select the permanent Hifz Companion keystore. Keep the keystore in multiple encrypted backups and never commit it.
 
+Release builds are obfuscated by R8. Play reads the mapping file from the bundle, but for APKs published on GitHub keep a copy of `app/build/outputs/mapping/release/mapping.txt` from the same build. Without it, crash stack traces from that APK can't be decoded.
+
 Verify the resulting APK's signer and copy its SHA-1 for the release Android OAuth client:
 
 ```powershell
