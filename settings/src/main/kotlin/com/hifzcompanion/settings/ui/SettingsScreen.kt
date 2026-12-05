@@ -3,7 +3,10 @@ package com.hifzcompanion.settings.ui
 import android.content.Context
 import android.app.PendingIntent
 import android.content.Intent
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -14,6 +17,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -140,7 +146,7 @@ fun SettingsScreen(
         )
     }) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).widthIn(max = 720.dp).padding(16.dp),
+            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).widthIn(max = 720.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text("Memorization", style = MaterialTheme.typography.titleLarge)
@@ -214,9 +220,25 @@ fun SettingsScreen(
                 enabled = !state.isBusy,
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Restore from Google Drive") }
-            if (state.isBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+            if (state.isBusy || state.message != null) BackupStatus(state.isBusy, state.message)
         }
+    }
+}
+
+/** Sits below the backup buttons, which are often at the screen's edge, so it scrolls itself into view. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable private fun BackupStatus(isBusy: Boolean, message: String?) {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(isBusy, message) {
+        withFrameNanos { } // Wait until the new content has been laid out.
+        requester.bringIntoView()
+    }
+    Column(
+        Modifier.fillMaxWidth().bringIntoViewRequester(requester).padding(bottom = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        if (isBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
     }
 }
 

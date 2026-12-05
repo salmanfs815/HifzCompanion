@@ -18,6 +18,12 @@ All notable user-facing changes are documented here.
 - The splash screen logo now displays correctly, without a green grid behind it.
 - When choosing surahs or juz, tapping anywhere on the row now ticks it, not just the checkbox.
 - The "Strong" rating label no longer wraps onto two lines when logging memorization or a review.
+- Changing a reminder's time now always takes effect. Before, a reminder that had already gone off kept its old time until the phone restarted or the app was updated.
+- Reminders no longer arrive early, or drift later from day to day.
+- The keyboard no longer covers the notes and rating buttons when logging memorization or a review.
+- Status bar icons stay readable when the app's theme differs from the phone's.
+- The Overdue list no longer shows a page you never memorized.
+- Backup and restore messages in Settings now scroll into view.
 
 ### Removed
 

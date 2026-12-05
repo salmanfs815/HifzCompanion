@@ -59,7 +59,7 @@ Before publishing an APK, test the exact signed artifact:
 - Open every screen once, including Statistics, each dashboard queue, page details, and the guide
 - A malformed or interrupted backup fails without replacing local data
 - Upgrade over the previous signed release without uninstalling
-- Morning/evening notification permission and delivery
+- Morning/evening notification permission and delivery, including changing a reminder's time after it has gone off
 - Airplane-mode dashboard, review, history, statistics, and settings
 
 Live Google OAuth and notification timing remain manual tests because they depend on an external account, consent UI, Play Services, and OS scheduling.

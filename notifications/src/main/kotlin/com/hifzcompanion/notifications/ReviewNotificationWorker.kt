@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.core.domain.usecase.GetDashboardStatsUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -24,10 +25,13 @@ import java.util.Locale
 class ReviewNotificationWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val getStats: GetDashboardStatsUseCase
+    private val getStats: GetDashboardStatsUseCase,
+    private val settingsRepository: UserSettingsRepository,
+    private val notificationScheduler: NotificationScheduler
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val kind = runCatching { NotificationKind.valueOf(inputData.getString(KEY_KIND).orEmpty()) }.getOrElse { return Result.failure() }
+        notificationScheduler.scheduleNext(kind, settingsRepository.getUserSettings().first())
         val stats = getStats().first()
         val (title, body) = when (kind) {
             NotificationKind.MORNING -> "Today's hifz review" to "${stats.todayReviewCount} pages are ready to review."

@@ -1,15 +1,18 @@
 package ca.salmanfs.hifzcompanion
 
+import android.graphics.Color
 import android.os.Bundle
 import android.app.Activity
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -46,6 +49,10 @@ import com.hifzcompanion.settings.ui.SettingsScreen
 import com.hifzcompanion.settings.ui.SettingsViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
+// The defaults enableEdgeToEdge() uses, which it doesn't expose.
+private val LIGHT_NAVIGATION_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+private val DARK_NAVIGATION_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,6 +72,14 @@ class MainActivity : ComponentActivity() {
                 AppTheme.DARK -> true
                 AppTheme.LIGHT -> false
                 else -> isSystemInDarkTheme()
+            }
+            // The app's theme can differ from the phone's, so pick the bar icon colors from it.
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme },
+                    navigationBarStyle = SystemBarStyle.auto(LIGHT_NAVIGATION_SCRIM, DARK_NAVIGATION_SCRIM) { darkTheme }
+                )
+                onDispose { }
             }
 
             HifzCompanionTheme(darkTheme = darkTheme) {

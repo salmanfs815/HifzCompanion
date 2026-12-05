@@ -1,6 +1,8 @@
 package ca.salmanfs.hifzcompanion.ui.review
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
@@ -8,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +59,8 @@ class ManualLogViewModel @Inject constructor(
     }
 }
 
+private val MIN_CONTENT_HEIGHT = 480.dp
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManualLogScreen(viewModel: ManualLogViewModel, onBack: () -> Unit) {
@@ -81,49 +86,53 @@ fun ManualLogScreen(viewModel: ManualLogViewModel, onBack: () -> Unit) {
                 Button(onClick = onBack) { Text("Back to dashboard") }
             }
         } else {
-            Column(
-                Modifier.fillMaxSize().padding(padding).widthIn(max = 720.dp).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = !state.newlyMemorized,
-                        onClick = { viewModel.setMode(false) },
-                        shape = SegmentedButtonDefaults.itemShape(0, 2)
-                    ) { Text("Reviewed") }
-                    SegmentedButton(
-                        selected = state.newlyMemorized,
-                        onClick = { viewModel.setMode(true) },
-                        shape = SegmentedButtonDefaults.itemShape(1, 2)
-                    ) { Text("Memorized") }
+            BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
+                // With the keyboard open or large text there may be too little room, so scroll instead of squashing the content.
+                val height = maxOf(maxHeight, MIN_CONTENT_HEIGHT * LocalDensity.current.fontScale)
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()).height(height).widthIn(max = 720.dp).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        SegmentedButton(
+                            selected = !state.newlyMemorized,
+                            onClick = { viewModel.setMode(false) },
+                            shape = SegmentedButtonDefaults.itemShape(0, 2)
+                        ) { Text("Reviewed") }
+                        SegmentedButton(
+                            selected = state.newlyMemorized,
+                            onClick = { viewModel.setMode(true) },
+                            shape = SegmentedButtonDefaults.itemShape(1, 2)
+                        ) { Text("Memorized") }
+                    }
+                    Text(
+                        if (state.newlyMemorized) "Select what you newly memorized." else "Select what you reviewed outside today's schedule.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    MemorizationSelector(
+                        selectedPages = state.pages,
+                        onSelectionChange = viewModel::setPages,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        // Log only pages mostly covered by the surahs recited, not the neighbours' edge pages.
+                        surahRule = SurahPageRule.MAJORITY_OF_PAGE
+                    )
+                    OutlinedTextField(
+                        value = state.notes,
+                        onValueChange = viewModel::setNotes,
+                        label = { Text("Notes (optional)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 2
+                    )
+                    Text("How strong was the recitation?", style = MaterialTheme.typography.titleMedium)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RatingButton("Failed", Icons.Rounded.Error, Color(0xFFE57373), Modifier.weight(1f)) { viewModel.submit(ReviewResult.FAILED) }
+                        RatingButton("Weak", Icons.Rounded.Warning, Color(0xFFFFB74D), Modifier.weight(1f)) { viewModel.submit(ReviewResult.WEAK) }
+                        RatingButton("Good", Icons.Rounded.Check, Color(0xFFFFF176), Modifier.weight(1f), Color.Black) { viewModel.submit(ReviewResult.GOOD) }
+                        RatingButton("Strong", Icons.Rounded.CheckCircle, Color(0xFF81C784), Modifier.weight(1f)) { viewModel.submit(ReviewResult.STRONG) }
+                    }
+                    if (state.saving) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
-                Text(
-                    if (state.newlyMemorized) "Select what you newly memorized." else "Select what you reviewed outside today's schedule.",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                MemorizationSelector(
-                    selectedPages = state.pages,
-                    onSelectionChange = viewModel::setPages,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    // Log only pages mostly covered by the surahs recited, not the neighbours' edge pages.
-                    surahRule = SurahPageRule.MAJORITY_OF_PAGE
-                )
-                OutlinedTextField(
-                    value = state.notes,
-                    onValueChange = viewModel::setNotes,
-                    label = { Text("Notes (optional)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    maxLines = 2
-                )
-                Text("How strong was the recitation?", style = MaterialTheme.typography.titleMedium)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RatingButton("Failed", Icons.Rounded.Error, Color(0xFFE57373), Modifier.weight(1f)) { viewModel.submit(ReviewResult.FAILED) }
-                    RatingButton("Weak", Icons.Rounded.Warning, Color(0xFFFFB74D), Modifier.weight(1f)) { viewModel.submit(ReviewResult.WEAK) }
-                    RatingButton("Good", Icons.Rounded.Check, Color(0xFFFFF176), Modifier.weight(1f), Color.Black) { viewModel.submit(ReviewResult.GOOD) }
-                    RatingButton("Strong", Icons.Rounded.CheckCircle, Color(0xFF81C784), Modifier.weight(1f)) { viewModel.submit(ReviewResult.STRONG) }
-                }
-                if (state.saving) LinearProgressIndicator(Modifier.fillMaxWidth())
-                state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         }
     }

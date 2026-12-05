@@ -52,6 +52,21 @@ class QueueListViewModel @Inject constructor(
     }
 }
 
+/** Memorized pages belonging to the dashboard queue [filter], soonest due first. */
+internal fun List<Progress>.inQueue(filter: String, today: LocalDate): List<Progress> =
+    // dateMemorized is null only on next-page suggestions left by older versions.
+    filter { it.active && it.dateMemorized != null }
+        .filter {
+            when (filter) {
+                "NEW" -> it.queueType == QueueType.NEW
+                "RECOVERY" -> it.queueType == QueueType.RECOVERY_WEAK || it.queueType == QueueType.RECOVERY_FAILED
+                "OVERDUE" -> it.nextReviewDate < today
+                "MEMORIZED" -> true
+                else -> it.nextReviewDate <= today
+            }
+        }
+        .sortedBy { it.nextReviewDate }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QueueListScreen(viewModel: QueueListViewModel, filter: String, onBack: () -> Unit, onPage: (Int) -> Unit) {
@@ -70,16 +85,7 @@ fun QueueListScreen(viewModel: QueueListViewModel, filter: String, onBack: () ->
             listState.animateScrollToItem(0)
         }
     }
-    val pages = if (isToday) todayTasks else all.filter {
-        when (filter) {
-            // dateMemorized is null only on next-page suggestions left by older versions.
-            "NEW" -> it.queueType == QueueType.NEW && it.dateMemorized != null
-            "RECOVERY" -> it.queueType == QueueType.RECOVERY_WEAK || it.queueType == QueueType.RECOVERY_FAILED
-            "OVERDUE" -> it.nextReviewDate < today
-            "MEMORIZED" -> it.dateMemorized != null
-            else -> it.nextReviewDate <= today
-        }
-    }.sortedBy { it.nextReviewDate }
+    val pages = if (isToday) todayTasks else all.inQueue(filter, today)
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(if (isToday) "Today's Review" else filter.lowercase().replaceFirstChar(Char::uppercase)) },

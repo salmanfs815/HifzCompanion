@@ -54,10 +54,11 @@ Hifz Companion is for anyone keeping up their memorization: huffaz maintaining t
 
 ```
 <en-US>
-• Fixed the app icon showing as a solid block with themed icons
-• Fixed the splash screen logo
+• Fixed reminder times: changes always apply, and reminders no longer drift
+• Fixed the keyboard covering the rating buttons
+• Fixed the app icon with themed icons, and the splash screen logo
 • Tap anywhere on a surah or juz row to select it
-• Fixed the "Strong" button label wrapping
+• Fixed unreadable status bar icons and other small issues
 • Setup is shorter, and explains that you need your own mushaf
 • Much smaller download
 </en-US>

@@ -4,66 +4,75 @@ import android.content.Context
 import androidx.work.*
 import com.hifzcompanion.core.domain.models.UserSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.time.*
-import java.time.temporal.TemporalAdjusters
+import kotlinx.coroutines.flow.first
+import java.time.Duration
+import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class NotificationScheduler @Inject constructor(@param:ApplicationContext private val context: Context) {
-    fun apply(settings: UserSettings) {
-        schedule(settings, ExistingPeriodicWorkPolicy.UPDATE)
-    }
+    private val workManager get() = WorkManager.getInstance(context)
 
-    fun reschedule(settings: UserSettings) {
-        schedule(settings, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE)
-    }
-
-    private fun schedule(settings: UserSettings, policy: ExistingPeriodicWorkPolicy) {
+    /**
+     * Schedules reminders whose time changed and leaves the rest alone. This runs on every
+     * process start, including one started to deliver a reminder that is already due, so
+     * rescheduling an unchanged reminder here could skip it.
+     */
+    suspend fun apply(settings: UserSettings) {
         if (!settings.notificationsEnabled) {
             cancelAll()
             return
         }
-        scheduleDaily("morning_review_notification", NotificationKind.MORNING, settings.morningNotificationTime, policy)
-        scheduleDaily("evening_review_notification", NotificationKind.EVENING, settings.eveningNotificationTime, policy)
-        scheduleWeekly(settings.weeklyNotificationDay, settings.eveningNotificationTime, policy)
+        NotificationKind.entries.forEach { kind ->
+            val tag = ReminderTimes.scheduleTag(kind, settings)
+            val upToDate = workManager.getWorkInfosForUniqueWorkFlow(kind.workName).first()
+                .any { !it.state.isFinished && tag in it.tags }
+            if (!upToDate) scheduleFresh(kind, settings)
+        }
+    }
+
+    /** Schedules every reminder again from now. */
+    fun reschedule(settings: UserSettings) {
+        if (!settings.notificationsEnabled) {
+            cancelAll()
+            return
+        }
+        NotificationKind.entries.forEach { scheduleFresh(it, settings) }
+    }
+
+    /**
+     * Sets the next run while [kind] is being delivered. WorkManager would otherwise count
+     * the interval from when this run finished, so a delayed reminder would stay late.
+     */
+    internal fun scheduleNext(kind: NotificationKind, settings: UserSettings) {
+        if (!settings.notificationsEnabled) return
+        // Skip the next hour so that a run that starts slightly early isn't repeated.
+        val next = ReminderTimes.next(kind, settings, after = ZonedDateTime.now().plusHours(1))
+        val request = requestBuilder(kind, settings).setNextScheduleTimeOverride(next.toInstant().toEpochMilli()).build()
+        workManager.enqueueUniquePeriodicWork(kind.workName, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
     fun cancelAll() {
-        listOf("morning_review_notification", "evening_review_notification", "weekly_review_notification")
-            .forEach { WorkManager.getInstance(context).cancelUniqueWork(it) }
+        NotificationKind.entries.forEach { workManager.cancelUniqueWork(it.workName) }
     }
 
-    private fun scheduleDaily(name: String, kind: NotificationKind, time: String, policy: ExistingPeriodicWorkPolicy) {
-        val delay = Duration.between(ZonedDateTime.now(), nextDaily(time)).toMillis().coerceAtLeast(0)
-        val request = PeriodicWorkRequestBuilder<ReviewNotificationWorker>(24, TimeUnit.HOURS)
-            .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+    private fun scheduleFresh(kind: NotificationKind, settings: UserSettings) {
+        val now = ZonedDateTime.now()
+        val delay = Duration.between(now, ReminderTimes.next(kind, settings, after = now))
+        val request = requestBuilder(kind, settings).setInitialDelay(delay.toMillis(), TimeUnit.MILLISECONDS).build()
+        workManager.enqueueUniquePeriodicWork(kind.workName, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE, request)
+    }
+
+    private fun requestBuilder(kind: NotificationKind, settings: UserSettings) =
+        PeriodicWorkRequestBuilder<ReviewNotificationWorker>(if (kind == NotificationKind.WEEKLY) 7L else 1L, TimeUnit.DAYS)
             .setInputData(workDataOf(ReviewNotificationWorker.KEY_KIND to kind.name))
-            .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(name, policy, request)
-    }
-
-    private fun scheduleWeekly(day: Int, time: String, policy: ExistingPeriodicWorkPolicy) {
-        val now = ZonedDateTime.now()
-        val targetDay = DayOfWeek.of(day.coerceIn(1, 7))
-        var target = now.with(TemporalAdjusters.nextOrSame(targetDay)).with(parseTime(time)).withSecond(0).withNano(0)
-        if (!target.isAfter(now)) target = target.plusWeeks(1)
-        val request = PeriodicWorkRequestBuilder<ReviewNotificationWorker>(7, TimeUnit.DAYS)
-            .setInitialDelay(Duration.between(now, target).toMillis(), TimeUnit.MILLISECONDS)
-            .setInputData(workDataOf(ReviewNotificationWorker.KEY_KIND to NotificationKind.WEEKLY.name))
-            .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork("weekly_review_notification", policy, request)
-    }
-
-    private fun nextDaily(time: String): ZonedDateTime {
-        val now = ZonedDateTime.now()
-        var target = now.with(parseTime(time)).withSecond(0).withNano(0)
-        if (!target.isAfter(now)) target = target.plusDays(1)
-        return target
-    }
-
-    private fun parseTime(value: String) = runCatching { LocalTime.parse(value) }.getOrDefault(LocalTime.of(8, 0))
+            .addTag(ReminderTimes.scheduleTag(kind, settings))
 }
 
-enum class NotificationKind { MORNING, EVENING, WEEKLY }
+enum class NotificationKind(internal val workName: String) {
+    MORNING("morning_review_notification"),
+    EVENING("evening_review_notification"),
+    WEEKLY("weekly_review_notification")
+}
