@@ -24,6 +24,8 @@ All notable user-facing changes are documented here.
 - Status bar icons stay readable when the app's theme differs from the phone's.
 - The Overdue list no longer shows a page you never memorized.
 - Backup and restore messages in Settings now scroll into view.
+- Rotating the phone, switching dark mode, or returning after Android closed the app in the background no longer sends you back to the dashboard or clears what you entered.
+- Review sessions can be rated with the phone held sideways, and the Google Drive buttons in setup are no longer cut off.
 
 ### Removed
 

@@ -58,6 +58,7 @@ Hifz Companion is for anyone keeping up their memorization: huffaz maintaining t
 • Fixed the keyboard covering the rating buttons
 • Fixed the app icon with themed icons, and the splash screen logo
 • Tap anywhere on a surah or juz row to select it
+• Rotating the phone no longer sends you back to the dashboard
 • Fixed unreadable status bar icons and other small issues
 • Setup is shorter, and explains that you need your own mushaf
 • Much smaller download

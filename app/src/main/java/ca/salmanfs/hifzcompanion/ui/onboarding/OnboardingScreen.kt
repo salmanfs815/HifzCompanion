@@ -1,6 +1,8 @@
 package ca.salmanfs.hifzcompanion.ui.onboarding
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -142,7 +144,7 @@ fun GoogleSignInStep(
     message: String? = null
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         HifzLogo(modifier = Modifier.size(120.dp))
@@ -181,7 +183,7 @@ fun GoogleSignInStep(
 
 @Composable
 fun ChooseMushafStep(selected: MushafType, onSelect: (MushafType) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Choose Mushaf Type", style = MaterialTheme.typography.headlineSmall)
         MushafType.supported.forEach { type ->
             Row(verticalAlignment = Alignment.CenterVertically) {

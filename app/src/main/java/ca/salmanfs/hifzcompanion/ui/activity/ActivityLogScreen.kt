@@ -9,6 +9,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -75,7 +76,7 @@ class ActivityLogViewModel @Inject constructor(
 @Composable
 fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var editing by remember { mutableStateOf<ReviewRecord?>(null) }
+    var editingId by rememberSaveable { mutableStateOf<Int?>(null) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -124,7 +125,7 @@ fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
                                         CircularProgressIndicator(Modifier.size(24.dp), color = contentColor)
                                     } else {
                                         IconButton(
-                                            onClick = { editing = event },
+                                            onClick = { editingId = event.id },
                                             colors = IconButtonDefaults.iconButtonColors(contentColor = contentColor)
                                         ) { Icon(Icons.Rounded.Edit, "Change revision strength") }
                                     }
@@ -143,9 +144,9 @@ fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
         }
     }
 
-    editing?.let { event ->
+    state.events.find { it.id == editingId }?.let { event ->
         AlertDialog(
-            onDismissRequest = { editing = null },
+            onDismissRequest = { editingId = null },
             title = { Text("Change page ${event.pageId} strength") },
             text = {
                 Column {
@@ -153,7 +154,7 @@ fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
                         Row(
                             Modifier.fillMaxWidth().clickable {
                                 viewModel.changeQuality(event, quality)
-                                editing = null
+                                editingId = null
                             }.padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -163,7 +164,7 @@ fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } }
+            confirmButton = { TextButton(onClick = { editingId = null }) { Text("Cancel") } }
         )
     }
 }

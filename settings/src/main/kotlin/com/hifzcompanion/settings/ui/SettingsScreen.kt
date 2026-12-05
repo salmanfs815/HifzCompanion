@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -71,7 +72,8 @@ class SettingsViewModel @Inject constructor(
         repository.updateUserSettings(transform(state.value.settings))
     }
 
-    private var pendingRestore = false
+    /** What to do once the user grants access; null if the app was closed while they were being asked. */
+    private var pendingRestore: Boolean? = null
 
     fun backup(context: Context, launchConsent: (PendingIntent) -> Unit) = beginBackupAction(context, restore = false, launchConsent)
     fun restore(context: Context, launchConsent: (PendingIntent) -> Unit) = beginBackupAction(context, restore = true, launchConsent)
@@ -99,8 +101,13 @@ class SettingsViewModel @Inject constructor(
             busy.value = false
             return@launch
         }
+        // Never guess: backing up when the user asked to restore would replace their backup.
+        val restore = pendingRestore ?: run {
+            message.value = "Google Drive connection was interrupted. Please try again."
+            return@launch
+        }
         try {
-            performBackupAction(context, authManager.completeDriveAuthorization(data), pendingRestore)
+            performBackupAction(context, authManager.completeDriveAuthorization(data), restore)
         } catch (error: Exception) {
             message.value = error.message ?: "Google Drive authorization failed"
             busy.value = false
@@ -294,7 +301,7 @@ private fun DayOfWeek.displayName(): String = name.lowercase().replaceFirstChar(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun TimeField(label: String, value: String, onChange: (String) -> Unit) {
     val parsed = remember(value) { runCatching { LocalTime.parse(value) }.getOrDefault(LocalTime.NOON) }
-    var showPicker by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var showPicker by rememberSaveable { mutableStateOf(false) }
     val display = remember(parsed) { parsed.format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())) }
     OutlinedButton(onClick = { showPicker = true }, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()) {

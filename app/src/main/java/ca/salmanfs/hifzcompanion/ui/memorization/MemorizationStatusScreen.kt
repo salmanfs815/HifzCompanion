@@ -22,6 +22,7 @@ data class MemorizationStatusState(
     val selectedPages: List<Int> = emptyList(),
     val loading: Boolean = true,
     val saving: Boolean = false,
+    val saved: Boolean = false,
     val message: String? = null
 )
 
@@ -45,10 +46,10 @@ class MemorizationStatusViewModel @Inject constructor(
 
     fun select(pages: List<Int>) = _state.update { it.copy(selectedPages = pages, message = null) }
 
-    fun save(onSaved: () -> Unit) = viewModelScope.launch {
+    fun save() = viewModelScope.launch {
         _state.update { it.copy(saving = true, message = null) }
         runCatching { updateStatus(_state.value.selectedPages) }
-            .onSuccess { onSaved() }
+            .onSuccess { _state.update { it.copy(saved = true) } }
             .onFailure { error -> _state.update { it.copy(saving = false, message = error.message ?: "Could not update memorization") } }
     }
 }
@@ -60,6 +61,9 @@ fun MemorizationStatusScreen(
     onBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.saved) {
+        if (state.saved) onBack()
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -79,7 +83,7 @@ fun MemorizationStatusScreen(
                 MemorizationSelector(state.selectedPages, viewModel::select, Modifier.weight(1f).fillMaxWidth())
                 state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Button(
-                    onClick = { viewModel.save(onBack) },
+                    onClick = viewModel::save,
                     enabled = !state.saving,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(if (state.saving) "Saving…" else "Save memorization status") }

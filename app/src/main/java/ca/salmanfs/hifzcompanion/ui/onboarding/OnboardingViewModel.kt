@@ -42,7 +42,8 @@ class OnboardingViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(OnboardingUiState())
     val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
-    private var pendingRestore = false
+    /** What to do once the user grants access; null if the app was closed while they were being asked. */
+    private var pendingRestore: Boolean? = null
 
     fun connectGoogleDrive(
         context: Context,
@@ -71,8 +72,12 @@ class OnboardingViewModel @Inject constructor(
                 _uiState.update { it.copy(isBusy = false, message = "Google Drive connection was canceled.") }
                 return@launch
             }
+            val restore = pendingRestore ?: run {
+                _uiState.update { it.copy(message = "Google Drive connection was interrupted. Please try again.") }
+                return@launch
+            }
             try {
-                finishGoogleDriveConnection(authManager.completeDriveAuthorization(data), pendingRestore)
+                finishGoogleDriveConnection(authManager.completeDriveAuthorization(data), restore)
             } catch (e: Exception) {
                 _uiState.update { it.copy(isBusy = false, message = e.message ?: "Google Drive connection failed") }
             }

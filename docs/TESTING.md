@@ -51,6 +51,7 @@ Before publishing an APK, test the exact signed artifact:
 - Clean install on the oldest supported version (Android 8/API 26)
 - Current Android phone profile
 - Dark theme and large font/display scaling
+- Rotate the phone on each screen, including mid-review and on a half-filled form: it should stay put and keep what was entered
 - Onboarding with Google Drive skipped
 - Manual Google Drive backup using the release OAuth client
 - Clear data or install on a second device, then restore from the same Google Account

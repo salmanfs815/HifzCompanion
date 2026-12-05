@@ -10,8 +10,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -21,7 +20,10 @@ import android.Manifest
 import android.os.Build
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.runtime.serialization.NavBackStackSerializer
 import androidx.navigation3.ui.NavDisplay
 import ca.salmanfs.hifzcompanion.ui.dashboard.DashboardScreen
 import ca.salmanfs.hifzcompanion.ui.guide.AppGuideScreen
@@ -85,12 +87,23 @@ class MainActivity : ComponentActivity() {
             HifzCompanionTheme(darkTheme = darkTheme) {
                 if (onboardingCompleted != null) {
                     val initialRoute = if (onboardingCompleted == true) Route.Dashboard else Route.Onboarding
-                    val backStack = remember { mutableStateListOf<Route>(initialRoute) }
-                    
+                    // Saved so that rotating the phone, or Android closing the app in the background, keeps the open screen.
+                    val backStack = rememberSerializable(serializer = NavBackStackSerializer(Route.serializer())) {
+                        NavBackStack(initialRoute)
+                    }
+                    // A second tap during a transition must not open a screen twice or close the one underneath.
+                    fun open(route: Route) {
+                        if (backStack.last() != route) backStack.add(route)
+                    }
+                    fun close(route: Route) {
+                        if (backStack.size > 1 && backStack.last() == route) backStack.removeLastOrNull()
+                    }
+
                     NavDisplay(
                         backStack = backStack,
                         onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
                         entryDecorators = listOf(
+                            rememberSaveableStateHolderNavEntryDecorator(),
                             rememberViewModelStoreNavEntryDecorator()
                         )
                     ) { key ->
@@ -110,14 +123,14 @@ class MainActivity : ComponentActivity() {
                                 DashboardScreen(
                                     viewModel = viewModel,
                                     onNavigateToReview = { 
-                                        backStack.add(Route.ReviewSession)
+                                        open(Route.ReviewSession)
                                     },
-                                    onNavigateToManualLog = { backStack.add(Route.ManualLog) },
-                                    onNavigateToActivityLog = { backStack.add(Route.ActivityLog) },
-                                    onNavigateToSettings = { backStack.add(Route.Settings) },
-                                    onNavigateToStatistics = { backStack.add(Route.Statistics) },
-                                    onNavigateToGuide = { backStack.add(Route.Guide) },
-                                    onNavigateToQueue = { backStack.add(Route.QueueList(it)) }
+                                    onNavigateToManualLog = { open(Route.ManualLog) },
+                                    onNavigateToActivityLog = { open(Route.ActivityLog) },
+                                    onNavigateToSettings = { open(Route.Settings) },
+                                    onNavigateToStatistics = { open(Route.Statistics) },
+                                    onNavigateToGuide = { open(Route.Guide) },
+                                    onNavigateToQueue = { open(Route.QueueList(it)) }
                                 )
                             }
                             Route.ReviewSession -> NavEntry(key) {
@@ -125,17 +138,17 @@ class MainActivity : ComponentActivity() {
                                 ReviewSessionScreen(
                                     viewModel = viewModel,
                                     onFinished = {
-                                        backStack.removeLastOrNull()
+                                        close(key)
                                     }
                                 )
                             }
                             Route.ManualLog -> NavEntry(key) {
                                 val viewModel: ManualLogViewModel = hiltViewModel()
-                                ManualLogScreen(viewModel, onBack = { backStack.removeLastOrNull() })
+                                ManualLogScreen(viewModel, onBack = { close(key) })
                             }
                             Route.ActivityLog -> NavEntry(key) {
                                 val viewModel: ActivityLogViewModel = hiltViewModel()
-                                ActivityLogScreen(viewModel, onBack = { backStack.removeLastOrNull() })
+                                ActivityLogScreen(viewModel, onBack = { close(key) })
                             }
                             Route.Settings -> NavEntry(key) {
                                 val viewModel: SettingsViewModel = hiltViewModel()
@@ -148,8 +161,8 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                                 SettingsScreen(
-                                    onBackClick = { backStack.removeLastOrNull() },
-                                    onEditMemorization = { backStack.add(Route.MemorizationStatus) },
+                                    onBackClick = { close(key) },
+                                    onEditMemorization = { open(Route.MemorizationStatus) },
                                     launchAuthorization = { pendingIntent ->
                                         authorizationLauncher.launch(
                                             IntentSenderRequest.Builder(pendingIntent.intentSender).build()
@@ -160,29 +173,29 @@ class MainActivity : ComponentActivity() {
                             }
                             Route.MemorizationStatus -> NavEntry(key) {
                                 val viewModel: MemorizationStatusViewModel = hiltViewModel()
-                                MemorizationStatusScreen(viewModel, onBack = { backStack.removeLastOrNull() })
+                                MemorizationStatusScreen(viewModel, onBack = { close(key) })
                             }
                             Route.Statistics -> NavEntry(key) {
                                 val viewModel: StatisticsViewModel = hiltViewModel()
-                                StatisticsScreen(viewModel, onBack = { backStack.removeLastOrNull() })
+                                StatisticsScreen(viewModel, onBack = { close(key) })
                             }
                             Route.Guide -> NavEntry(key) {
                                 AppGuideScreen(
-                                    onFinish = { backStack.removeLastOrNull() },
-                                    onBack = { backStack.removeLastOrNull() }
+                                    onFinish = { close(key) },
+                                    onBack = { close(key) }
                                 )
                             }
                             is Route.PageDetail -> NavEntry(key) {
                                 val viewModel: PageDetailViewModel = hiltViewModel()
-                                PageDetailScreen(viewModel, key.pageId, onBack = { backStack.removeLastOrNull() })
+                                PageDetailScreen(viewModel, key.pageId, onBack = { close(key) })
                             }
                             is Route.QueueList -> NavEntry(key) {
                                 val viewModel: QueueListViewModel = hiltViewModel()
                                 QueueListScreen(
                                     viewModel = viewModel,
                                     filter = key.filter,
-                                    onBack = { backStack.removeLastOrNull() },
-                                    onPage = { backStack.add(Route.PageDetail(it)) }
+                                    onBack = { close(key) },
+                                    onPage = { open(Route.PageDetail(it)) }
                                 )
                             }
                         }

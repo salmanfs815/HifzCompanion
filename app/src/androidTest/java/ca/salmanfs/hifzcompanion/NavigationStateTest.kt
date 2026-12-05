@@ -1,0 +1,71 @@
+package ca.salmanfs.hifzcompanion
+
+import android.Manifest
+import android.os.Build
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Recreating the activity is what Android does when the phone is rotated or switches to dark mode. */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class NavigationStateTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun openScreenAndItsContentsSurviveRecreation() {
+        reachDashboard()
+
+        compose.onNodeWithText("Log memorization or extra review").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("First page"), TIMEOUT)
+        compose.onNodeWithText("First page").performTextInput("510")
+        compose.onNodeWithText("Last page").performTextInput("512")
+        compose.onNodeWithText("Use page range").performClick()
+        compose.onNodeWithText("3 pages selected").assertIsDisplayed()
+
+        compose.activityRule.scenario.recreate()
+        compose.waitUntilAtLeastOneExists(hasText("3 pages selected"), TIMEOUT)
+
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Overdue"), TIMEOUT)
+
+        // A screen that takes an argument.
+        compose.onNodeWithText("Overdue").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("No pages in this list."), TIMEOUT)
+        compose.activityRule.scenario.recreate()
+        compose.waitUntilAtLeastOneExists(hasText("No pages in this list."), TIMEOUT)
+        compose.onNodeWithText("Overdue").assertIsDisplayed()
+    }
+
+    private fun reachDashboard() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            instrumentation.uiAutomation.grantRuntimePermission(
+                instrumentation.targetContext.packageName, Manifest.permission.POST_NOTIFICATIONS
+            )
+        }
+        compose.waitUntilAtLeastOneExists(hasText("Skip") or hasContentDescription("Settings"), TIMEOUT)
+        if (compose.onAllNodes(hasText("Skip")).fetchSemanticsNodes().isEmpty()) return
+        compose.onNodeWithText("Skip").performClick()
+        compose.onNodeWithText("Skip for now").performClick()
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("Finish").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Settings"), TIMEOUT)
+    }
+
+    private companion object {
+        const val TIMEOUT = 10_000L
+    }
+}

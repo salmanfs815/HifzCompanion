@@ -3,6 +3,8 @@ package ca.salmanfs.hifzcompanion.ui.review
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -84,15 +86,46 @@ fun ReviewContent(
     onRate: (ReviewResult) -> Unit,
     onSkip: () -> Unit
 ) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        if (maxWidth >= 600.dp && maxHeight < 560.dp) {
+            // A phone held sideways: too short to stack everything.
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) { PageToReview(pageId, current, total, daysAhead, onSkip) }
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) { RatingButtons(onRate) }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 720.dp)
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                PageToReview(pageId, current, total, daysAhead, onSkip)
+                Spacer(modifier = Modifier.weight(1f))
+                RatingButtons(onRate)
+                Spacer(modifier = Modifier.height(32.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PageToReview(pageId: Int, current: Int, total: Int, daysAhead: Long, onSkip: () -> Unit) {
     val reference = remember(pageId) { QuranMetadata.referenceForPage(pageId) }
-    Column(
-        modifier = Modifier
-            .widthIn(max = 720.dp)
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = "Page",
             style = MaterialTheme.typography.labelLarge,
@@ -146,9 +179,12 @@ fun ReviewContent(
             Spacer(Modifier.width(6.dp))
             Text("Skip for now")
         }
+    }
+}
 
-        Spacer(modifier = Modifier.weight(1f))
-
+@Composable
+private fun RatingButtons(onRate: (ReviewResult) -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = "How was your recitation?",
             style = MaterialTheme.typography.titleMedium,
@@ -199,8 +235,6 @@ fun ReviewContent(
                 onClick = { onRate(ReviewResult.STRONG) }
             )
         }
-        
-        Spacer(modifier = Modifier.height(32.dp))
     }
 }
 
