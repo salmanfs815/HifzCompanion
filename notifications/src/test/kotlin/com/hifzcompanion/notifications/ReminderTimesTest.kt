@@ -42,14 +42,14 @@ class ReminderTimesTest {
     }
 
     @Test
-    fun `schedule tag changes only with the settings that affect that reminder`() {
+    fun `schedule key changes only with the settings that affect that reminder`() {
         fun changed(kind: NotificationKind, other: UserSettings) =
-            ReminderTimes.scheduleTag(kind, settings) != ReminderTimes.scheduleTag(kind, other)
+            ReminderTimes.scheduleKey(kind, settings) != ReminderTimes.scheduleKey(kind, other)
 
         val evening = settings.copy(eveningNotificationTime = "21:00", dailyCapacity = 33)
         assertEquals(listOf(false, true, true), NotificationKind.entries.map { changed(it, evening) })
         val day = settings.copy(weeklyNotificationDay = 1)
         assertEquals(listOf(false, false, true), NotificationKind.entries.map { changed(it, day) })
-        assertNotEquals(ReminderTimes.scheduleTag(NotificationKind.MORNING, settings), ReminderTimes.scheduleTag(NotificationKind.MORNING, settings.copy(morningNotificationTime = "06:41")))
+        assertNotEquals(ReminderTimes.scheduleKey(NotificationKind.MORNING, settings), ReminderTimes.scheduleKey(NotificationKind.MORNING, settings.copy(morningNotificationTime = "06:41")))
     }
 }

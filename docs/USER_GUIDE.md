@@ -55,11 +55,11 @@ The snapshot is stored in the app's private Google Drive AppData area. It does n
 
 ## Notifications
 
-Enable reminders in Settings and select morning/evening times plus a weekly summary day. Android 13 and newer also require notification permission. Battery optimization or manufacturer background restrictions can delay WorkManager notifications.
+Enable reminders in Settings and select morning/evening times plus a weekly summary day. Android 13 and newer also require notification permission. Without the "Alarms & reminders" permission, reminders may arrive up to an hour late; Settings offers a button to allow it.
 
 ## Troubleshooting
 
 - **OAuth configuration mismatch:** The installed APK's package name and signing SHA-1 must be registered in the app's Google Cloud project.
 - **Backup not found:** Confirm that the same Google Account created the backup.
 - **App will not update:** Confirm the new APK is newer and signed by the same release key.
-- **Reminders are late:** Remove restrictive battery settings for Hifz Companion and check notification permission.
+- **Reminders are late:** Allow "Alarms & reminders" from Settings, remove restrictive battery settings for Hifz Companion, and check notification permission.

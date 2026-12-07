@@ -12,7 +12,7 @@ class ReviewNotificationManager @Inject constructor(
 ) {
     fun dismissDailyReminders() {
         val manager = NotificationManagerCompat.from(context)
-        manager.cancel(ReviewNotificationWorker.MORNING_NOTIFICATION_ID)
-        manager.cancel(ReviewNotificationWorker.EVENING_NOTIFICATION_ID)
+        manager.cancel(ReminderNotifier.MORNING_NOTIFICATION_ID)
+        manager.cancel(ReminderNotifier.EVENING_NOTIFICATION_ID)
     }
 }

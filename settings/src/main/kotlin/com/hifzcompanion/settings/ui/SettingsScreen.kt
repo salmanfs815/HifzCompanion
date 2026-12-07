@@ -1,6 +1,10 @@
 package com.hifzcompanion.settings.ui
 
+import android.app.AlarmManager
 import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.app.PendingIntent
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -25,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.hifzcompanion.backup.BackupManager
@@ -192,6 +197,7 @@ fun SettingsScreen(
             TimeField("Morning", settings.morningNotificationTime) { viewModel.update { s -> s.copy(morningNotificationTime = it) } }
             TimeField("Evening", settings.eveningNotificationTime) { viewModel.update { s -> s.copy(eveningNotificationTime = it) } }
             WeeklyDaySlider(settings.weeklyNotificationDay) { viewModel.update { s -> s.copy(weeklyNotificationDay = it) } }
+            if (settings.notificationsEnabled) ExactAlarmPrompt()
 
             HorizontalDivider()
             Text("Appearance", style = MaterialTheme.typography.titleLarge)
@@ -254,6 +260,30 @@ fun SettingsScreen(
         Text("$label: $value$suffix")
         Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Slider(value.toFloat(), { onChange(it.toInt()) }, valueRange = range.first.toFloat()..range.last.toFloat())
+    }
+}
+
+/** Offers the "Alarms & reminders" permission, without which reminders may come up to an hour late. */
+@Composable private fun ExactAlarmPrompt() {
+    if (Build.VERSION.SDK_INT < 31) return
+    val context = LocalContext.current
+    val alarmManager = remember { context.getSystemService(AlarmManager::class.java) }
+    var allowed by remember { mutableStateOf(alarmManager.canScheduleExactAlarms()) }
+    LifecycleResumeEffect(Unit) {
+        allowed = alarmManager.canScheduleExactAlarms()
+        onPauseOrDispose { }
+    }
+    if (allowed) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            "Reminders may arrive up to an hour late. Allow alarms & reminders to get them on time.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedButton(onClick = {
+            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", context.packageName, null))
+            runCatching { context.startActivity(intent) }
+        }) { Text("Allow on-time reminders") }
     }
 }
 

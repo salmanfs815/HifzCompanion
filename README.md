@@ -65,8 +65,9 @@ flowchart LR
     Data --> Preferences["DataStore"]
     UI --> Backup["Backup feature"]
     Backup --> Drive["Google Drive AppData"]
+    UI --> Alarms["AlarmManager"]
+    Alarms --> Notifications["Notifications"]
     UI --> Work["WorkManager"]
-    Work --> Notifications["Notifications"]
     Work --> Backup
 ```
 
@@ -81,7 +82,7 @@ The project uses modular clean architecture:
 | `backup` | Google authorization, versioned snapshots, Drive storage, and background backup |
 | `settings` | Scheduler, notification, appearance, and backup controls |
 | `analytics` | Local health and progress calculations |
-| `notifications` | Reminder workers and notification channels |
+| `notifications` | Reminder alarms and notification channels |
 | `core-ui` | Shared Compose components and memorization selectors |
 
 More detail is available in [Architecture](docs/ARCHITECTURE.md).

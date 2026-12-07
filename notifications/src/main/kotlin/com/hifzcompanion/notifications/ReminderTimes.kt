@@ -20,9 +20,9 @@ internal object ReminderTimes {
     }
 
     /** Identifies when [kind] is set to fire, so a changed setting can be told apart from an unchanged one. */
-    fun scheduleTag(kind: NotificationKind, settings: UserSettings): String {
+    fun scheduleKey(kind: NotificationKind, settings: UserSettings): String {
         val time = timeOf(kind, settings)
-        return if (kind == NotificationKind.WEEKLY) "schedule:${weeklyDay(settings)}@$time" else "schedule:$time"
+        return if (kind == NotificationKind.WEEKLY) "${weeklyDay(settings)}@$time" else "$time"
     }
 
     private fun timeOf(kind: NotificationKind, settings: UserSettings): LocalTime {
