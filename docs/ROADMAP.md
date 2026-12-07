@@ -34,7 +34,7 @@ Options, not yet decided (could do one or both):
 
 ## Audit the scheduling engine and its default settings
 
-Check that the scheduler spreads reviews evenly over time with the default settings. A user reported that after several days of Strong ratings, nothing was due for about two weeks and every page offered was "Extra" (pulled forward early).
+Check that the scheduler spreads reviews evenly over time with the default settings. After several days of Strong ratings, nothing may be due for about two weeks, so every page offered is "Extra" (pulled forward early).
 
 Likely causes to check in `HifzScheduler`:
 
