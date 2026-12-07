@@ -24,6 +24,8 @@ class ReminderNotifier @Inject constructor(
     private val getStats: GetDashboardStatsUseCase
 ) {
     suspend fun show(kind: NotificationKind) {
+        // A new daily reminder replaces the previous one, even when nothing is left to review.
+        previousDailyReminderId(kind)?.let { NotificationManagerCompat.from(context).cancel(it) }
         val stats = getStats().first()
         if (kind != NotificationKind.WEEKLY && stats.todayReviewCount == 0) return
         val (title, body) = when (kind) {
@@ -70,6 +72,12 @@ class ReminderNotifier @Inject constructor(
             NotificationKind.MORNING -> MORNING_NOTIFICATION_ID
             NotificationKind.EVENING -> EVENING_NOTIFICATION_ID
             NotificationKind.WEEKLY -> 102
+        }
+
+        private fun previousDailyReminderId(kind: NotificationKind) = when (kind) {
+            NotificationKind.MORNING -> EVENING_NOTIFICATION_ID
+            NotificationKind.EVENING -> MORNING_NOTIFICATION_ID
+            NotificationKind.WEEKLY -> null
         }
     }
 }
