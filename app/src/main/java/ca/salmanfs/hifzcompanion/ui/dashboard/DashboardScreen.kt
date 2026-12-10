@@ -1,5 +1,6 @@
 package ca.salmanfs.hifzcompanion.ui.dashboard
 
+import ca.salmanfs.hifzcompanion.ui.components.dayCount
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -112,7 +113,7 @@ fun DashboardContent(
                 StatCard("Overdue", stats.overdueCount.toString(), Icons.Default.History) { onNavigateToQueue("OVERDUE") }
             }
             item {
-                StatCard("Streak", "${stats.currentStreak} Days", Icons.Default.Whatshot, onNavigateToStatistics)
+                StatCard("Streak", dayCount(stats.currentStreak, capitalized = true), Icons.Default.Whatshot, onNavigateToStatistics)
             }
             item {
                 StatCard("Health Score", "${stats.healthScore}%", Icons.Default.Favorite, onNavigateToStatistics)

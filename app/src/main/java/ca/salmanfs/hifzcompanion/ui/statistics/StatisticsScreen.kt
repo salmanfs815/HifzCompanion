@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import com.hifzcompanion.analytics.HifzAnalytics
+import ca.salmanfs.hifzcompanion.ui.components.dayCount
 
 @HiltViewModel
 class StatisticsViewModel @Inject constructor(getStats: GetDashboardStatsUseCase) : ViewModel() {
@@ -44,15 +45,16 @@ fun StatisticsScreen(viewModel: StatisticsViewModel, onBack: () -> Unit) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else {
             val values = listOf(
-                "Pages memorized" to stats.totalMemorizedPages.toString(),
-                "Pages due today" to stats.pagesDueToday.toString(),
-                "Average quality" to String.format(locale, "%.1f / 4", stats.averageQuality),
-                "Current streak" to "${stats.currentStreak} days",
-                "Longest streak" to "${stats.longestStreak} days",
-                "Missed review days" to stats.missedReviewDays.toString(),
-                "Backlog" to stats.backlogCount.toString(),
-                "Average reviews/day" to String.format(locale, "%.1f", stats.averageReviewsPerDay),
-                "Health score" to "${stats.healthScore}% • ${HifzAnalytics.healthLabel(stats.healthScore)}"
+                Stat("Pages memorized", stats.totalMemorizedPages.toString()),
+                Stat("Pages due today", stats.pagesDueToday.toString()),
+                Stat("Average quality", String.format(locale, "%.1f / 4", stats.averageQuality)),
+                Stat("Current streak", dayCount(stats.currentStreak)),
+                Stat("Longest streak", dayCount(stats.longestStreak)),
+                Stat("Missed review days", stats.missedReviewDays.toString()),
+                Stat("Backlog", stats.backlogCount.toString()),
+                Stat("Average reviews/day", String.format(locale, "%.1f", stats.averageReviewsPerDay)),
+                // The label goes on its own smaller line: as part of the headline it broke mid-word.
+                Stat("Health score", "${stats.healthScore}%", HifzAnalytics.healthLabel(stats.healthScore))
             )
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(160.dp),
@@ -60,10 +62,11 @@ fun StatisticsScreen(viewModel: StatisticsViewModel, onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(values) { (label, value) ->
+                items(values) { (label, value, detail) ->
                     ElevatedCard { Column(Modifier.padding(16.dp)) {
                         Text(label, style = MaterialTheme.typography.labelLarge)
                         Text(value, style = MaterialTheme.typography.headlineSmall)
+                        if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium)
                     } }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) { HealthCard(stats.health) }
@@ -71,6 +74,8 @@ fun StatisticsScreen(viewModel: StatisticsViewModel, onBack: () -> Unit) {
         }
     }
 }
+
+private data class Stat(val label: String, val value: String, val detail: String? = null)
 
 @Composable
 private fun HealthCard(health: HealthBreakdown) {

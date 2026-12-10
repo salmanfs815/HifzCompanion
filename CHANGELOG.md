@@ -13,6 +13,8 @@ All notable user-facing changes are documented here.
 - Reminders now arrive while the phone is asleep. Before, they could be held back until the app was next opened.
 - The evening reminder now replaces the morning one, and the next morning's reminder replaces the evening one, instead of both staying in the notification shade.
 - Reminders follow changes to the phone's time or time zone.
+- The health score label on the Statistics screen no longer breaks in the middle of a word.
+- A one-day streak now reads "1 day" instead of "1 days".
 
 ## [1.1.1] - 2026-12-04
 
