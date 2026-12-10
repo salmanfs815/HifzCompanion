@@ -52,6 +52,8 @@ Likely causes to check in `HifzScheduler`:
 - Pulled-forward "Extra" pages are rescheduled from today like any other review, so reviewing them early pushes them further out and adds to the gap instead of filling it.
 - How the defaults (`dailyCapacity` 20, `minimumPages` 10, `rotationDays` 14, overload 150%, the new, weak and failed step lists) behave together for small and large memorized totals.
 
+Settings should mean what they say. "Rotation days" is described as the number of days in which the app cycles through the memorized pages, so every long-term page should come up at least once in that many days, however well it went last time. Scheduling a Strong page `rotationDays * 2` days out breaks that promise and needs fixing as part of the audit. A Strong rating could instead move a page later within the rotation, but never past it. Check every other setting the same way: its label and description in Settings should match what the scheduler actually does.
+
 A proper audit would:
 
 - Simulate several months of reviews for typical users (a few juz, half the Quran, the whole Quran) with mostly-Strong, mixed and occasionally-missed ratings, and chart pages due per day.
