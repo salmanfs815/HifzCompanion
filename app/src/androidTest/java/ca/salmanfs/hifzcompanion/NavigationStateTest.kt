@@ -28,6 +28,8 @@ class NavigationStateTest {
     fun openScreenAndItsContentsSurviveRecreation() {
         reachDashboard()
 
+        // The dashboard's top bar can appear before its content has loaded.
+        compose.waitUntilAtLeastOneExists(hasText("Log memorization or extra review"), TIMEOUT)
         compose.onNodeWithText("Log memorization or extra review").performClick()
         compose.waitUntilAtLeastOneExists(hasText("First page"), TIMEOUT)
         compose.onNodeWithText("First page").performTextInput("510")
