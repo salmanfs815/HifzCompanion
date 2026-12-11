@@ -1,5 +1,7 @@
 package com.hifzcompanion.core.domain.usecase
 
+import com.hifzcompanion.core.domain.models.ReviewRecord
+import com.hifzcompanion.core.domain.models.UserSettings
 import com.hifzcompanion.core.domain.models.WeeklySummary
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
@@ -13,7 +15,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import java.time.LocalDate
+import com.hifzcompanion.scheduler.models.Progress
 import javax.inject.Inject
 
 /**
@@ -40,8 +44,7 @@ class SaveWeeklySummaryUseCase @Inject constructor(
 
 /**
  * The dashboard's summary card: shown on the weekly summary day only, until the end of the day or
- * until dismissed. Kept up to date during the day and saved each time it changes, so the week is
- * saved even when reminders are off.
+ * until dismissed. Reading the card never saves anything; [keepSaved] does that.
  */
 class GetWeeklySummaryCardUseCase @Inject constructor(
     private val repository: HifzRepository,
@@ -49,8 +52,16 @@ class GetWeeklySummaryCardUseCase @Inject constructor(
     private val getStats: GetDashboardStatsUseCase,
     private val summaries: WeeklySummaryRepository
 ) {
+    private class SummaryDay(
+        val settings: UserSettings,
+        val summary: WeeklySummary,
+        val events: List<ReviewRecord>,
+        val progress: List<Progress>
+    )
+
+    /** This week's summary while it is the summary day, kept up to date as reviews come in. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    operator fun invoke(): Flow<WeeklySummaryCard?> = systemDateFlow().flatMapLatest { today ->
+    private fun summaryDay(): Flow<SummaryDay?> = systemDateFlow().flatMapLatest { today ->
         combine(
             settingsRepository.getUserSettings(),
             getStats(),
@@ -58,18 +69,26 @@ class GetWeeklySummaryCardUseCase @Inject constructor(
             repository.getAllProgress()
         ) { settings, stats, events, progress ->
             if (!settings.onboardingCompleted || !WeeklySummaries.isSummaryDay(today, settings.weeklyNotificationDay)) {
-                return@combine null
+                null
+            } else {
+                SummaryDay(settings, WeeklySummaries.summarize(today, today, events, progress, stats.healthScore), events, progress)
             }
-            if (settings.dismissedWeeklySummary == today.toString()) return@combine null
-            val summary = WeeklySummaries.summarize(today, today, events, progress, stats.healthScore)
-            summaries.save(summary)
-            WeeklySummaryCard(
-                summary = summary,
-                previous = summaries.latestEndingBefore(summary.weekStart),
-                pagesReviewedLastWeek = WeeklySummaries.pagesReviewedBefore(summary.weekStart, events)
-            )
         }
+    }
+
+    operator fun invoke(): Flow<WeeklySummaryCard?> = summaryDay().map { day ->
+        if (day == null || day.settings.dismissedWeeklySummary == day.summary.weekEnd.toString()) return@map null
+        WeeklySummaries.card(day.summary, day.events, day.progress, summaries.latestEndingBefore(day.summary.weekStart))
     }.distinctUntilChanged()
+
+    /**
+     * Saves the week each time it changes during the summary day, for as long as the caller keeps
+     * this running (the app, while it is open). The saved week ends up with the day's last health
+     * score, which next week's card compares against, even when reminders are off.
+     */
+    suspend fun keepSaved() {
+        summaryDay().mapNotNull { it?.summary }.distinctUntilChanged().collect { summaries.save(it) }
+    }
 
     suspend fun dismiss(card: WeeklySummaryCard) {
         val settings = settingsRepository.getUserSettings().first()
@@ -92,14 +111,8 @@ class GetLatestWeeklySummaryUseCase @Inject constructor(
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(): Flow<WeeklySummaryCard?> = summaries.latest().flatMapLatest { latest ->
-        repository.getAllReviewEvents().map { events ->
-            latest?.let {
-                WeeklySummaryCard(
-                    summary = it,
-                    previous = summaries.latestEndingBefore(it.weekStart),
-                    pagesReviewedLastWeek = WeeklySummaries.pagesReviewedBefore(it.weekStart, events)
-                )
-            }
+        combine(repository.getAllReviewEvents(), repository.getAllProgress()) { events, progress ->
+            latest?.let { WeeklySummaries.card(it, events, progress, summaries.latestEndingBefore(it.weekStart)) }
         }
     }.distinctUntilChanged()
 }

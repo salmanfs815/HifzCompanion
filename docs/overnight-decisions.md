@@ -44,10 +44,10 @@ Branch `roadmap/overnight-2026-12-11`, worked on 10–11 Dec 2026. This file rec
 - **Settings shown:** review cycle (rotation days, 3–60) and daily goal. The daily goal slider starts at the minimum the cycle needs. When the goal and cycle don't match, a hint names the matching cycle ("At 60 pages a day, everything is reviewed in about 10 days"), with a button that applies it.
 - **Removed as settings:** daily target, auto target, daily capacity, minimum pages, maximum overload and the three step lists. The step lists keep their standard values in the scheduler. Old keys are deleted from DataStore on the next settings write, and old backups that contain them still restore (tested in `BackupEndToEndTest`).
 - **Daily goal 0 means "use what the cycle needs".** That is what onboarding saves and what accepting a suggestion saves, so the goal follows the memorized pages. Changing the cycle by hand also resets the goal to 0, so the two never disagree. Alternative: store the computed number. Rejected, because it would go stale as pages are memorized.
-- **Kept as settings:** review order, auto-advance, and "Strong reviews to exit recovery". The last one is arguably a step-list-like detail; see the open questions.
+- **Kept as settings:** review order and auto-advance. "Strong reviews to exit recovery" was removed after review (open question 2): the scheduler always needs 2.
 - **Suggestions** appear on the dashboard and at the top of the scheduler settings. They show what would change and why, with "Use these" and "Not now". A dismissal is remembered by the suggested values, so the same values aren't suggested again until the memorized pages change significantly.
 - **Significant change:** `max(20 pages, 10%)` since the values were last set or suggested.
-- **Monthly check:** computed on the fly from the date the settings were last checked, with no background job. Once 30 days have passed, the suggestion is recalculated and shown only if it differs.
+- **Monthly check:** computed on the fly from the date the settings were last checked, with no background job. Once 30 days have passed, the suggestion is recalculated and shown only if it differs. Hand-set values get one monthly suggestion; once it is dismissed, the same values aren't suggested again, so another suggestion only comes after the memorized pages change (confirmed in review).
 - **Existing users** get one suggestion after upgrading (their basis is unknown), rather than their settings being changed silently.
 
 ### Extra explanation
@@ -82,13 +82,13 @@ Branch `roadmap/overnight-2026-12-11`, worked on 10–11 Dec 2026. This file rec
 ## 4. Weekly summary
 
 - **The week** is the 7 days ending on the weekly summary day (the weekly reminder setting). The card shows only on that day, unless it was dismissed. It is computed live during the day, so it includes the day's reviews.
-- **Saved** to a new `weekly_summary` Room table (database version 3, migration `MIGRATION_2_3`). The week is saved when the weekly reminder fires and also whenever the dashboard card updates, so it is saved even with reminders turned off. A week is replaced by its end date, so the latest save wins.
-- **Arrows** compare against the latest saved week that ended before this one started, so changing the summary day doesn't break the comparison. The first summary has no saved week and shows no arrows. Health score and Strong % show green when up; Weak % and Failed % show green when down.
-- **Health score** is the score at the time of saving, the same number the dashboard shows. Past health scores can't be recomputed from history, which is why each week is saved.
-- **Pages reviewed last week** is counted from the review history, so it shows even on the first summary.
+- **Saved** to a new `weekly_summary` Room table (database version 3, migration `MIGRATION_2_3`, tested in `MigrationTest`). The week is saved when the weekly reminder fires, and while the app is open on summary day each time the week changes, so it is saved even with reminders turned off. Saving is its own job started by the app (`keepSaved`); reading the card never writes. A week is replaced by its end date, so the latest save wins.
+- **Arrows** compare against last week, the 7 days before this one, worked out again from the review history. So the Strong, Weak and Failed arrows and last week's page count show even if last week was never saved. Only the health score arrow needs last week's saved summary (one that ended in the 7 days before this week started), because past health scores can't be recomputed from history. The first week, with no history before it, shows no arrows. Health score and Strong % show green when up; Weak % and Failed % show green when down.
+- **Health score** is the score at the time of saving, the same number the dashboard shows.
+- **Pages reviewed** counts different pages: a page reviewed twice counts once. The Strong, Weak and Failed shares are out of all the week's reviews.
 - **Newly memorized** counts pages with a manual review on the day they were memorized. That matches Mark as memorized and logging a page as newly memorized. It excludes onboarding and the memorization status screen, which add pages without a review.
 - **Days with no reviews** doesn't count the summary day itself, since it isn't over when the summary is made.
-- **Not in backups.** Saved weeks are derived from history, and adding them would change the backup format. A restore deletes saved weeks, since they describe the history being replaced, so the first summary after a restore has no arrows.
+- **Backed up** (open question 6, changed after review). Backups now include saved weeks as a new `weeklySummaries` list, without changing the backup version: older backups restore with none, and older app versions ignore the list. A restore replaces the saved weeks with the backup's. After restoring an older backup, the rating arrows still show (they come from the history), but the first health arrow doesn't.
 - **Statistics** shows the latest saved week, with the same heading and arrows, below the health card.
 - **Notification text:** "Week of 1–7 Dec: 120 pages reviewed, health score 82%." Tapping it opens the dashboard on the card, and shows the card again if it was dismissed that day. It uses its own PendingIntent request code, so it doesn't replace the daily reminders' intent.
 - **Dashboard layout.** The weekly card and scheduler suggestions now scroll with the queue tiles, instead of sitting above them. Otherwise, on a small phone they could squeeze the tiles off the screen. The next-page card sits under the six queue tiles, not above them, because it shows every day and would otherwise push the queues below the fold on a small phone (the emulator test caught this).
@@ -97,13 +97,13 @@ Branch `roadmap/overnight-2026-12-11`, worked on 10–11 Dec 2026. This file rec
 
 Design notes only, in [review-history-suggestions.md](review-history-suggestions.md).
 
-## Open questions
+## Open questions, answered in review (2026-12-11)
 
-1. **Mixed ratings with a large hifz.** With frequent Weak and Failed ratings, the daily maximum is reached every day and long-term pages slip a few days past the rotation. Should the daily maximum grow with the recovery load, or should this be left to item 5's suggestions (a longer rotation)? The suggestion route is my recommendation.
-2. **"Strong reviews to exit recovery"** is still a setting (1–5, default 2). Remove it like the step lists, or keep it?
-3. **Which day in the window:** I used the latest day with room rather than the least busy day (reasoning above). Is that acceptable, or do you want the roadmap's least-busy rule?
-4. **The whole-Quran cap is 41 pages**, so that 604 pages fit in 15 days. Fine, or do you want exactly 40 with a 16-day cycle?
-5. **Pages per day** goes from 1 to 5, with no half page. Is a half-page option wanted? It would need tracking below page level.
-6. **Weekly summaries aren't backed up.** Should they be added to the backup format, so arrows survive a restore to a new phone?
-7. **Mark as memorized rates the page Good.** Would Strong, or asking for a rating, be better?
-8. **Monthly check.** It recalculates and suggests from the stored "last checked" date when the app is opened, with no background job. Is that enough?
+1. **Mixed ratings with a large hifz:** left to item 5's suggestions.
+2. **"Strong reviews to exit recovery":** removed as a setting; always 2. The saved value is deleted on the next settings write.
+3. **Latest day with room** rather than least busy: kept.
+4. **41-page whole-Quran cap:** kept.
+5. **Half a page a day:** not offered.
+6. **Weekly summaries in backups:** added (see Weekly summary above).
+7. **Mark as memorized rates Good:** kept.
+8. **Monthly check without a background job:** enough. Hand-set values get one monthly suggestion, then only when the memorized pages change.

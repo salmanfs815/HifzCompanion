@@ -3,9 +3,10 @@ name: CI
 # Runs the automated checks from docs/TESTING.md, plus the release matrix:
 # instrumented tests and a release-build upgrade and smoke test on the oldest
 # supported Android version (8.0, API 26) and a current one.
+# Pull requests run it for every push to their branch; main runs it again after each merge.
 on:
   push:
-    branches-ignore: [main]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 

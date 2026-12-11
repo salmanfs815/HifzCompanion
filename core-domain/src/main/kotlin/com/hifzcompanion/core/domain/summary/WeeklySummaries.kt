@@ -12,15 +12,23 @@ import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** The summary card: this week, and the saved week before it to compare against (none for the first). */
+/** The summary card: this week, and the week before it to compare against (none for the first). */
 data class WeeklySummaryCard(
     val summary: WeeklySummary,
+    /**
+     * The 7 days before this week, worked out from the review history; null when there is no
+     * history before this week. Its health score isn't used: see [previousHealthScore].
+     */
     val previous: WeeklySummary?,
-    /** Pages reviewed in the 7 days before this week, from the review history. */
-    val pagesReviewedLastWeek: Int
+    /**
+     * Last week's health score. It can't be worked out from the history afterwards, so it comes
+     * from the saved summary; null if last week wasn't saved.
+     */
+    val previousHealthScore: Int? = null
 ) {
     val heading: String get() = WeeklySummaries.heading(summary.weekStart, summary.weekEnd)
-    val healthTrend: Trend? get() = previous?.let { Trend.of(summary.healthScore, it.healthScore) }
+    val pagesReviewedLastWeek: Int? get() = previous?.pagesReviewed
+    val healthTrend: Trend? get() = previousHealthScore?.let { Trend.of(summary.healthScore, it) }
     val strongTrend: Trend? get() = previous?.let { Trend.of(summary.strongPercent, it.strongPercent) }
     val weakTrend: Trend? get() = previous?.let { Trend.of(summary.weakPercent, it.weakPercent) }
     val failedTrend: Trend? get() = previous?.let { Trend.of(summary.failedPercent, it.failedPercent) }
@@ -69,7 +77,7 @@ object WeeklySummaries {
             weekStart = start,
             weekEnd = weekEnd,
             healthScore = healthScore,
-            pagesReviewed = week.size,
+            pagesReviewed = week.map { it.pageId }.distinct().size,
             strong = week.count { it.quality == ReviewResult.STRONG },
             good = week.count { it.quality == ReviewResult.GOOD },
             weak = week.count { it.quality == ReviewResult.WEAK },
@@ -79,8 +87,26 @@ object WeeklySummaries {
         )
     }
 
-    fun pagesReviewedBefore(weekStart: LocalDate, events: List<ReviewRecord>, zone: ZoneId = ZoneId.systemDefault()): Int =
-        events.count { it.date(zone) in weekStart.minusDays(7)..weekStart.minusDays(1) }
+    /**
+     * The card for [summary]. Last week is worked out again from the review history, so the arrows
+     * don't depend on last week having been saved; only its health score comes from [saved], the
+     * latest saved week ending before this one.
+     */
+    fun card(
+        summary: WeeklySummary,
+        events: List<ReviewRecord>,
+        progress: List<Progress>,
+        saved: WeeklySummary?,
+        zone: ZoneId = ZoneId.systemDefault()
+    ): WeeklySummaryCard {
+        val start = summary.weekStart
+        val lastWeekEnd = start.minusDays(1)
+        val savedLastWeek = saved?.takeIf { it.weekEnd in start.minusDays(7)..lastWeekEnd }
+        val previous = if (events.any { it.date(zone) < start }) {
+            summarize(lastWeekEnd, start, events, progress, savedLastWeek?.healthScore ?: 0, zone)
+        } else null
+        return WeeklySummaryCard(summary, previous, savedLastWeek?.healthScore)
+    }
 
     /** "Week of 1–7 Dec", or "Week of 28 Nov – 4 Dec" across two months. */
     fun heading(start: LocalDate, end: LocalDate, locale: Locale = Locale.getDefault()): String {

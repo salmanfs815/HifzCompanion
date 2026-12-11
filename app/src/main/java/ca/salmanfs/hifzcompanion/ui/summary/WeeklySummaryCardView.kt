@@ -44,13 +44,13 @@ fun WeeklySummaryCardView(card: WeeklySummaryCard, modifier: Modifier = Modifier
                 }
             }
             SummaryLine("Health score", "${summary.healthScore}%", card.healthTrend, higherIsBetter = true)
-            if (summary.pagesReviewed > 0) {
+            if (summary.reviews > 0) {
                 SummaryLine("Strong", "${summary.strongPercent}%", card.strongTrend, higherIsBetter = true)
                 SummaryLine("Weak", "${summary.weakPercent}%", card.weakTrend, higherIsBetter = false)
                 SummaryLine("Failed", "${summary.failedPercent}%", card.failedTrend, higherIsBetter = false)
             }
             Text(
-                "${pages(summary.pagesReviewed)} reviewed (last week ${card.pagesReviewedLastWeek})",
+                pages(summary.pagesReviewed) + " reviewed" + (card.pagesReviewedLastWeek?.let { " (last week $it)" } ?: ""),
                 style = MaterialTheme.typography.bodyMedium
             )
             Text("${pages(summary.newlyMemorized)} newly memorized", style = MaterialTheme.typography.bodyMedium)

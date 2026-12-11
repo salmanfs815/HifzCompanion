@@ -36,7 +36,8 @@ class UserSettingsRepositoryImpl @Inject constructor(
             intPreferencesKey("maximum_overload_percent"),
             stringPreferencesKey("new_schedule"),
             stringPreferencesKey("weak_schedule"),
-            stringPreferencesKey("failed_schedule")
+            stringPreferencesKey("failed_schedule"),
+            intPreferencesKey("recovery_strong_reviews_required")
         )
         val REVIEW_ORDER = stringPreferencesKey("review_order")
         val ROTATION_DAYS = intPreferencesKey("rotation_days")
@@ -46,7 +47,6 @@ class UserSettingsRepositoryImpl @Inject constructor(
         val DISMISSED_SCHEDULER_SUGGESTION = stringPreferencesKey("dismissed_scheduler_suggestion")
         val SCHEDULE_VERSION = intPreferencesKey("schedule_version")
         val EXTRA_PAGES_EXPLAINED = booleanPreferencesKey("extra_pages_explained")
-        val RECOVERY_STRONG_REVIEWS_REQUIRED = intPreferencesKey("recovery_strong_reviews_required")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val MORNING_NOTIFICATION_TIME = stringPreferencesKey("morning_notification_time")
         val EVENING_NOTIFICATION_TIME = stringPreferencesKey("evening_notification_time")
@@ -75,7 +75,6 @@ class UserSettingsRepositoryImpl @Inject constructor(
                 dismissedSchedulerSuggestion = preferences[Keys.DISMISSED_SCHEDULER_SUGGESTION] ?: "",
                 scheduleVersion = preferences[Keys.SCHEDULE_VERSION] ?: 0,
                 extraPagesExplained = preferences[Keys.EXTRA_PAGES_EXPLAINED] ?: false,
-                recoveryStrongReviewsRequired = preferences[Keys.RECOVERY_STRONG_REVIEWS_REQUIRED] ?: 2,
                 notificationsEnabled = preferences[Keys.NOTIFICATIONS_ENABLED] ?: true,
                 morningNotificationTime = preferences[Keys.MORNING_NOTIFICATION_TIME] ?: "08:00",
                 eveningNotificationTime = preferences[Keys.EVENING_NOTIFICATION_TIME] ?: "20:00",
@@ -107,7 +106,6 @@ class UserSettingsRepositoryImpl @Inject constructor(
             preferences[Keys.DISMISSED_SCHEDULER_SUGGESTION] = settings.dismissedSchedulerSuggestion
             preferences[Keys.SCHEDULE_VERSION] = settings.scheduleVersion
             preferences[Keys.EXTRA_PAGES_EXPLAINED] = settings.extraPagesExplained
-            preferences[Keys.RECOVERY_STRONG_REVIEWS_REQUIRED] = settings.recoveryStrongReviewsRequired
             preferences[Keys.NOTIFICATIONS_ENABLED] = settings.notificationsEnabled
             preferences[Keys.MORNING_NOTIFICATION_TIME] = settings.morningNotificationTime
             preferences[Keys.EVENING_NOTIFICATION_TIME] = settings.eveningNotificationTime

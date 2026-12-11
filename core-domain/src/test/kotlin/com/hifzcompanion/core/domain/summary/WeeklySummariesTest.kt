@@ -2,7 +2,6 @@ package com.hifzcompanion.core.domain.summary
 
 import com.hifzcompanion.core.domain.models.ReviewRecord
 import com.hifzcompanion.core.domain.models.ReviewType
-import com.hifzcompanion.core.domain.models.WeeklySummary
 import com.hifzcompanion.scheduler.models.Progress
 import com.hifzcompanion.scheduler.models.QueueType
 import com.hifzcompanion.scheduler.models.ReviewResult
@@ -44,19 +43,20 @@ class WeeklySummariesTest {
             review(1, sunday.minusDays(7), ReviewResult.STRONG), // the week before
             review(1, sunday.minusDays(6), ReviewResult.STRONG),
             review(2, sunday.minusDays(6), ReviewResult.WEAK),
-            review(3, sunday.minusDays(2), ReviewResult.FAILED),
+            review(2, sunday.minusDays(2), ReviewResult.FAILED),
             review(4, sunday, ReviewResult.GOOD)
         )
         val summary = WeeklySummaries.summarize(sunday, sunday, events, emptyList(), healthScore = 80, zone = zone)
 
         assertEquals(sunday.minusDays(6), summary.weekStart)
-        assertEquals(4, summary.pagesReviewed)
+        // Page 2 was reviewed twice: 3 pages, 4 reviews.
+        assertEquals(3, summary.pagesReviewed)
+        assertEquals(4, summary.reviews)
         assertEquals(25, summary.strongPercent)
         assertEquals(25, summary.weakPercent)
         assertEquals(25, summary.failedPercent)
         // Reviews on Mon and Fri; Tue, Wed, Thu and Sat missed. Sunday isn't over, so it doesn't count.
         assertEquals(4, summary.daysWithoutReviews)
-        assertEquals(1, WeeklySummaries.pagesReviewedBefore(summary.weekStart, events, zone))
     }
 
     @Test
@@ -73,16 +73,39 @@ class WeeklySummariesTest {
     }
 
     @Test
-    fun theFirstSummaryHasNoArrows() {
-        val summary = WeeklySummary(sunday.minusDays(6), sunday, 80, 10, 6, 2, 1, 1, 0, 0)
-        val first = WeeklySummaryCard(summary, previous = null, pagesReviewedLastWeek = 0)
-        assertNull(first.healthTrend)
-        assertNull(first.strongTrend)
+    fun theFirstWeekHasNoArrows() {
+        val events = listOf(review(1, sunday.minusDays(3), ReviewResult.STRONG))
+        val summary = WeeklySummaries.summarize(sunday, sunday, events, emptyList(), healthScore = 80, zone = zone)
+        val card = WeeklySummaries.card(summary, events, emptyList(), saved = null, zone = zone)
+        assertNull(card.previous)
+        assertNull(card.pagesReviewedLastWeek)
+        assertNull(card.healthTrend)
+        assertNull(card.strongTrend)
+    }
 
-        val previous = summary.copy(weekStart = sunday.minusDays(13), weekEnd = sunday.minusDays(7), healthScore = 85, strong = 4)
-        val second = WeeklySummaryCard(summary, previous, pagesReviewedLastWeek = 10)
-        assertEquals(Trend.DOWN, second.healthTrend)
-        assertEquals(Trend.UP, second.strongTrend)
-        assertEquals(Trend.SAME, second.failedTrend)
+    @Test
+    fun lastWeekComesFromTheHistoryAndOnlyItsHealthScoreFromTheSavedWeek() {
+        val lastWeek = sunday.minusDays(7)
+        val events = listOf(
+            review(1, lastWeek.minusDays(2), ReviewResult.STRONG),
+            review(2, lastWeek.minusDays(1), ReviewResult.WEAK),
+            review(1, sunday.minusDays(3), ReviewResult.STRONG),
+            review(2, sunday.minusDays(2), ReviewResult.STRONG)
+        )
+        val summary = WeeklySummaries.summarize(sunday, sunday, events, emptyList(), healthScore = 80, zone = zone)
+
+        // Last week wasn't saved (the app wasn't opened, or a restore from an older backup): the
+        // rating arrows still show, the health arrow doesn't.
+        val unsaved = WeeklySummaries.card(summary, events, emptyList(), saved = null, zone = zone)
+        assertEquals(2, unsaved.pagesReviewedLastWeek)
+        assertEquals(Trend.UP, unsaved.strongTrend)
+        assertEquals(Trend.DOWN, unsaved.weakTrend)
+        assertNull(unsaved.healthTrend)
+
+        val saved = WeeklySummaries.summarize(lastWeek, lastWeek, events, emptyList(), healthScore = 85, zone = zone)
+        assertEquals(Trend.DOWN, WeeklySummaries.card(summary, events, emptyList(), saved, zone).healthTrend)
+        // A saved week from longer ago isn't last week.
+        val old = saved.copy(weekStart = sunday.minusDays(27), weekEnd = sunday.minusDays(21))
+        assertNull(WeeklySummaries.card(summary, events, emptyList(), old, zone).healthTrend)
     }
 }

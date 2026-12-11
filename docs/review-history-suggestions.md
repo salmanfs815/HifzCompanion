@@ -62,5 +62,9 @@ The same places and the same card as today's suggestions: the dashboard and the 
 ## Open questions
 
 - Thresholds: are 20% slipping, 15% Weak or Failed and 90% Strong the right lines? The simulation can show how often each one fires, but not what feels right to a hafiz.
-- Should the "very solid" rule be allowed to go past 30 days for a small hifz, where the cycle is short to begin with?
-- Should a history-based suggestion ever lower the daily goal below what the memorized amount needs (rule 1 does this by lengthening the cycle), or only ever suggest a longer cycle and leave the goal at the minimum?
+- Rule 3 ("very solid") suggests a longer cycle, which means fewer pages a day for someone who is keeping up. That goes against the answer below. Drop rule 3, or keep it?
+- If rule 3 stays: should it be allowed to go past 30 days for a small hifz, where the cycle is short to begin with?
+
+## Answered
+
+- **Lowering the daily goal** (2026-12-11): the app is there to encourage more revision, so suggestions never lower the goal for any other reason. The only exception is rule 1: when the user regularly falls short of the goal and isn't just missing days, a goal they can actually meet (with the longer cycle that goes with it) is better for motivation than never being on track. Rules 2 and 4 only ever raise it.

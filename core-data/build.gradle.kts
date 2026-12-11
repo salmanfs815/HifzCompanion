@@ -20,6 +20,11 @@ android {
     
 }
 
+// Exported schemas let MigrationTest check each migration against the database the entities describe.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 androidComponents {
     beforeVariants(selector().all()) { it.enableAndroidTest = false }
 }

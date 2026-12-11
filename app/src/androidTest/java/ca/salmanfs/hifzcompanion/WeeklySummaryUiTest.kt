@@ -22,10 +22,10 @@ class WeeklySummaryUiTest {
 
     @Test fun showsTheWeekAndArrowsAgainstLastWeek() {
         var dismissed = false
-        val previous = week.copy(weekStart = end.minusDays(13), weekEnd = end.minusDays(7), healthScore = 78)
+        val previous = week.copy(weekStart = end.minusDays(13), weekEnd = end.minusDays(7), pagesReviewed = 98)
         composeRule.setContent {
             HifzCompanionTheme {
-                WeeklySummaryCardView(WeeklySummaryCard(week, previous, pagesReviewedLastWeek = 98), onDismiss = { dismissed = true })
+                WeeklySummaryCardView(WeeklySummaryCard(week, previous, previousHealthScore = 78), onDismiss = { dismissed = true })
             }
         }
         composeRule.onNodeWithText("Week of", substring = true).assertIsDisplayed()
@@ -39,9 +39,10 @@ class WeeklySummaryUiTest {
 
     @Test fun firstWeekHasNoArrows() {
         composeRule.setContent {
-            HifzCompanionTheme { WeeklySummaryCardView(WeeklySummaryCard(week, null, 0)) }
+            HifzCompanionTheme { WeeklySummaryCardView(WeeklySummaryCard(week, previous = null)) }
         }
         composeRule.onNodeWithText("Health score").assertIsDisplayed()
+        composeRule.onNodeWithText("120 pages reviewed").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("up from last week").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("down from last week").assertDoesNotExist()
     }

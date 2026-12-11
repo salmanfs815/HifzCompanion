@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -198,8 +200,10 @@ class WeeklySummaryUseCaseTest {
 
         val card = useCase().first()!!
         assertEquals(summaryDay, card.summary.weekEnd)
-        assertEquals(lastWeek, card.previous)
-        // Saved while shown, so the week is kept even with reminders off.
+        assertEquals(50, card.previousHealthScore)
+        // Reading the card saves nothing; keepSaved does, so the week is kept even with reminders off.
+        assertEquals(null, summaries.saved[summaryDay])
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { useCase.keepSaved() }
         assertEquals(card.summary, summaries.saved.getValue(summaryDay))
 
         useCase.dismiss(card)

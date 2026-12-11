@@ -243,7 +243,6 @@ fun SettingsScreen(
                 onRotationDays = { viewModel.setRotationDays(it) },
                 onDailyGoal = { viewModel.setDailyGoal(it) }
             )
-            SettingSlider("Strong reviews to exit recovery", "Consecutive Strong ratings needed before a weak page returns to rotation.", settings.recoveryStrongReviewsRequired, 1..5) { viewModel.update { s -> s.copy(recoveryStrongReviewsRequired = it) } }
             Text("Review order")
             Text("Which long-term pages come first in a session. When more are due than the daily goal, the ones closest to the end of their review cycle always come first.", style = MaterialTheme.typography.bodySmall)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -362,14 +361,6 @@ fun SettingsScreen(
     ) {
         if (isBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
         message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
-    }
-}
-
-@Composable private fun SettingSlider(label: String, description: String, value: Int, range: IntRange, suffix: String = "", onChange: (Int) -> Unit) {
-    Column {
-        Text("$label: $value$suffix")
-        Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Slider(value.toFloat(), { onChange(it.toInt()) }, valueRange = range.first.toFloat()..range.last.toFloat())
     }
 }
 

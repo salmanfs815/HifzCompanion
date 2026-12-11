@@ -17,7 +17,6 @@ data class UserSettings(
      * (memorized ÷ rotationDays); 0 means exactly that.
      */
     val dailyGoal: Int = 0,
-    val recoveryStrongReviewsRequired: Int = 2,
     /** Memorized pages when the scheduler settings were last set or suggested; -1 if never. */
     val schedulerSettingsBasisPages: Int = -1,
     /** ISO date the scheduler settings were last set, suggested or checked; empty if never. */

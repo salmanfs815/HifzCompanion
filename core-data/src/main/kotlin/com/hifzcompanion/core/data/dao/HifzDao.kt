@@ -84,6 +84,12 @@ interface HifzDao {
     @Query("DELETE FROM weekly_summary")
     suspend fun deleteAllWeeklySummaries()
 
+    @Query("SELECT * FROM weekly_summary")
+    suspend fun getAllWeeklySummariesSnapshot(): List<WeeklySummaryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertWeeklySummaries(summaries: List<WeeklySummaryEntity>)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertUserPages(pages: List<UserPageEntity>)
 
@@ -101,18 +107,19 @@ interface HifzDao {
         pages: List<UserPageEntity>,
         events: List<ReviewEventEntity>,
         states: List<SchedulerStateEntity>,
-        settings: List<UserSettingsEntity>
+        settings: List<UserSettingsEntity>,
+        summaries: List<WeeklySummaryEntity>
     ) {
         deleteAllUserPages()
         deleteAllReviewEvents()
         deleteAllSchedulerState()
         deleteAllUserSettings()
-        // Saved weeks describe the history being replaced.
         deleteAllWeeklySummaries()
         insertUserPages(pages)
         insertReviewEvents(events)
         insertSchedulerStates(states)
         insertUserSettings(settings)
+        insertWeeklySummaries(summaries)
     }
 
     @Query("SELECT COUNT(DISTINCT pageId) FROM review_events WHERE timestamp >= :start AND timestamp < :end")

@@ -3,10 +3,12 @@ package com.hifzcompanion.core.data.entities
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.hifzcompanion.core.domain.models.WeeklySummary
+import kotlinx.serialization.Serializable
 import java.time.LocalDate
 
-/** A saved week; dates are epoch days. Not part of backups: it is derived from the review history. */
+/** A saved week; dates are epoch days. Included in backups, since its health score can't be worked out again. */
 @Entity(tableName = "weekly_summary")
+@Serializable
 data class WeeklySummaryEntity(
     @PrimaryKey val weekEnd: Long,
     val weekStart: Long,

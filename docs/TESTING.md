@@ -6,8 +6,8 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to othe
 
 - **Unit tests, lint and a release build:** `testDebugUnitTest :scheduler:test lintDebug assembleRelease`. Unit tests cover the scheduler and its sizing, scheduler suggestions, next-page suggestions, weekly summaries, onboarding page mapping, manual logging and rating correction, health scores, reminder and backup timing, backup failure counting, and end-to-end offline and backup journeys. The backup tests use in-memory Drive storage, including malformed and missing backups, so no Google account is needed.
 - **Scheduler simulation:** `:scheduler:simulateScheduler`, with its summary on the run page.
-- **Instrumented tests on Android 8.0 (API 26) and the newest emulator image:** `connectedDebugAndroidTest`, covering the Google Drive onboarding screens, the onboarding plan step, the next page card with Mark as memorized and Undo, the weekly summary card, scheduler suggestions, the Extra pages explanation, and keeping the open screen and its input when the activity is recreated.
-- **Release upgrade smoke test on both emulators** (`.github/scripts/release-smoke.sh`): installs a release build of `main`, uses it with random input, installs this branch's release build over it without uninstalling, and uses it again. It fails on any crash or "app not responding". This is the only automated check that runs R8-shrunk code.
+- **Instrumented tests on Android 8.0 (API 26) and the newest emulator image:** `connectedDebugAndroidTest`, covering the Google Drive onboarding screens, the onboarding plan step, the next page card with Mark as memorized and Undo, the weekly summary card, scheduler suggestions, the Extra pages explanation, upgrading the database from the previous release's version without losing data, and keeping the open screen and its input when the activity is recreated.
+- **Release upgrade smoke test on both emulators** (`.github/scripts/release-smoke.sh`): installs a release build of `main`, uses it with random input, installs this branch's release build over it without uninstalling, and uses it again. It fails on any crash or "app not responding". This is the only automated check that runs R8-shrunk code. On `main` after a merge, both builds are the same commit, so the upgrade part only means something on pull requests.
 
 To run the same checks locally:
 
@@ -23,7 +23,7 @@ With an emulator or device connected:
 
 ## Release checklist
 
-CI covers the unit and instrumented tests on both Android versions, and that the release build installs over the previous release and survives random use without crashing. Don't repeat those by hand.
+CI covers the unit and instrumented tests on both Android versions, the database upgrade from the previous release, and that the release build installs over the previous release and survives random use without crashing. Don't repeat those by hand.
 
 What CI doesn't cover, so check it by hand on the release build, on Android 8.0 (the oldest supported version) and a current version:
 

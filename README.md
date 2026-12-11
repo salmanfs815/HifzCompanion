@@ -11,6 +11,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/salmanfs815/HifzCompanion/actions/workflows/ci.yml"><img src="https://github.com/salmanfs815/HifzCompanion/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
+</p>
+
+<p align="center">
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-blue.svg"></a>

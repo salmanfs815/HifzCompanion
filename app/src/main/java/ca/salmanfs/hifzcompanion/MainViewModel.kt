@@ -18,6 +18,11 @@ class MainViewModel @Inject constructor(
     userSettingsRepository: UserSettingsRepository,
     private val weeklySummaryCard: GetWeeklySummaryCardUseCase
 ) : ViewModel() {
+    init {
+        // Saves the weekly summary while the app is open on summary day, whichever screen is showing.
+        viewModelScope.launch { weeklySummaryCard.keepSaved() }
+    }
+
     /** Opened from the weekly notification: show the card even if it was dismissed earlier today. */
     fun showWeeklySummary() {
         viewModelScope.launch { weeklySummaryCard.show() }
