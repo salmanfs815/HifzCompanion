@@ -50,6 +50,18 @@ Page numbers follow the 15-line, 604-page Madinah Mushaf.
 Hifz Companion is for anyone keeping up their memorization: huffaz maintaining the whole Qur'an, students part-way through hifz, and anyone revising the surahs they know.
 ```
 
+## Release notes for 1.1.2 (500 max)
+
+```
+<en-US>
+• Reminders now arrive while your phone is asleep, instead of waiting until you open the app
+• New: allow "Alarms & reminders" in Settings for on-time reminders
+• The evening reminder replaces the morning one instead of both staying
+• Reminders follow time and time zone changes
+• Small fixes on the Statistics screen and dashboard
+</en-US>
+```
+
 ## Release notes for 1.1.1 (500 max)
 
 ```

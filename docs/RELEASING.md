@@ -9,7 +9,7 @@ Hifz Companion is released only through Google Play. Keep signing keys and passw
 3. In Android Studio, select **Build → Generate Signed Bundle / APK → Android App Bundle**, choose the release build type, and sign with the upload key.
 4. Upload the `.aab` to **Internal testing** and install it from Play on a real device. Back up to Google Drive, clear the app's data, and restore.
 5. Check the pre-launch report for crashes and accessibility warnings.
-6. Promote the release to **Closed testing** or **Production**, with the changelog entry as release notes. Roll out to production gradually (for example 20%) and watch Android vitals before going to 100%.
+6. Write the release notes (500 characters max) in [`play-store/LISTING.md`](../play-store/LISTING.md), then promote the release to **Closed testing** or **Production** with them. Roll out to production gradually (for example 20%) and watch Android vitals before going to 100%.
 7. Tag the released source:
 
    ```powershell
