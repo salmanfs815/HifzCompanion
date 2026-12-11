@@ -6,7 +6,7 @@ Suggested order (agreed 2026-12-10):
 
 1. Fix the scheduling engine, together with setting scheduler settings from how much is memorized.
 2. The two backup items together, since both change `BackupWorker`.
-3. Suggest the next page to memorize.
+3. Simplify onboarding, together with suggesting the next page to memorize, since both change onboarding.
 4. Better weekly summary.
 5. Suggest scheduler settings from review history, which depends on 1.
 
@@ -30,30 +30,42 @@ Suggested order (agreed 2026-12-10):
 - **Spread newly added pages.** Pages selected at onboarding, or added later in the memorization status screen, get first due dates spread across the rotation instead of all being due on day 1.
 - **Early reviews don't push pages out.** Reviewing an "Extra" page early never schedules it later than it was already due.
 - **Existing users.** On upgrade, run once over pages already scheduled past `rotationDays` (from the old `rotationDays * 2` rule) and spread them back inside the rotation.
-- **Labels match behavior.** Check every scheduler setting's label and description in Settings against what the scheduler actually does, and fix whichever is wrong.
+- **Explain "Extra" once, then on request.** Days with nothing due should be rare after these changes, but can still happen (for example a small hifz just after a review round). The minimum pages are still offered, labelled "Extra". The first time Extra pages appear, show a short explanation: nothing is due today, these are pages reviewed ahead of time, and when the next page is actually due. After that, don't repeat it; tapping the "Extra" label shows the explanation again. Existing users see it once after upgrading, since the behavior changed.
 - **Prove it with the simulation.** Rerun the same scenarios on the new scheduler and compare against the numbers above, and add scheduler tests for each case found.
-
-**Open questions.**
-
-- Whether the dashboard should explain why there is nothing due, when it happens at all after these changes.
 
 ## Set scheduler settings from how much is memorized
 
-**Problem.** The scheduler settings have fixed defaults (daily capacity 20, minimum 10 pages, rotation 14 days, overload 150%) that only suit a middle-sized hifz. The simulation shows them failing at both ends: 30 juz can't be kept on a 14-day rotation with a daily maximum of 30, and 2 juz gets every page as "Extra" because of the 10-page minimum. Users shouldn't have to work out the right numbers themselves.
+**Problem.** The scheduler settings have fixed defaults (daily capacity 20, minimum 10 pages, rotation 14 days, overload 150%) that only suit a middle-sized hifz. The simulation shows them failing at both ends: 30 juz can't be kept on a 14-day rotation with a daily maximum of 30, and 2 juz gets every page as "Extra" because of the 10-page minimum. There are also too many overlapping numbers in Settings ("daily capacity", "minimum pages", "rotation days", "maximum overload", three step lists), and none of them is the "daily goal" a user actually thinks in. Users shouldn't have to work out the right numbers themselves.
 
 **Decided.**
 
-- **Defaults from onboarding.** When onboarding finishes, set every scheduler setting from the number of pages memorized, instead of using fixed defaults. Rotation days, daily capacity, overload and minimum pages all depend on the size of the hifz, and the daily maximum must always be high enough for the rotation to be met. The new, weak and failed step lists keep their standard values unless the simulation shows they should depend on size too. Show these settings in the onboarding step that shows the inferred memorization settings (see "Suggest the next page to memorize"), labelled as suggested from the memorized pages.
-- **Suggest updates when the memorized pages change significantly.** For example, after a whole juz is added or removed in the memorization status screen, suggest the recalculated values.
-- **Suggest updates periodically as new pages are memorized.** Pages memorized one at a time never cause one big change, so also check regularly (for example every month, or every 20 newly memorized pages) and suggest updated values when they differ from the current ones.
+- **Every value comes from how much is memorized.** At onboarding, and in every later suggestion, all scheduler values are calculated from the number of memorized pages, never taken from fixed defaults. That includes the rotation, the daily long-term load, the daily maximum and the minimum pages. The new, weak and failed step lists keep their standard values unless the simulation shows they should depend on size too.
+- **Reference points.** Small hifz: rotation as short as 5–7 days and minimum pages as low as 3–5, so pages come up often without every page being "Extra". Middle: a 14-day rotation. Whole Quran: a 15-day rotation, about 40 long-term pages a day, and a daily maximum of about 60 pages (3 juz). These are points on a scale, not fixed values: the daily maximum, for example, is much lower for a small hifz.
+- **Long-term load tops out at about 40 pages a day.** Above that, the rotation gets longer instead of the load getting heavier.
+- **Room for new pages and recovery.** The daily maximum sits above the long-term load to leave room for new-page and recovery reviews. A page in the new schedule is reviewed on many of its first 30 days, so memorizing 1 page a day adds several reviews a day.
+- **Simplify Settings.** Show only the settings a user understands and would want to change, and derive everything else. Likely just a review cycle (rotation days) and a daily goal, which are linked: daily goal ≈ memorized pages ÷ rotation days. Values that can be derived (daily maximum, minimum pages, overload) are not shown as settings. Settings that remain must say exactly what the scheduler does.
+- **Hide the step lists, or remove them.** The new, weak and failed step lists are unintelligible to users. At minimum, hide them from Settings. Remove them as settings altogether if nothing needs them to be adjustable (backups and old settings that contain them must still restore).
+- **Changing one setting suggests the others.** When the user changes a setting by hand, suggest matching values for the others, even if the memorized pages haven't changed. For example, with 30 juz memorized: raising the daily goal to 3 juz suggests a 10-day rotation, so there aren't many days of "Extra" pages; lowering it to 20 pages suggests a 20- to 30-day rotation.
+- **Suggest updates when the memorized pages change significantly.** A significant change is a juz (20 pages) or 10% of the memorized total, whichever is larger, since the settings were last set or suggested. It can happen at once (a juz added in the memorization status screen) or gradually (pages memorized one at a time).
+- **Also check monthly.** Once a month, recalculate the values and suggest them only if they differ from the current ones.
 - **Always a suggestion.** Show what would change and why ("You've memorized 3 more juz since these were set"), and let the user accept or dismiss it. Never change settings without asking. After a dismissal, don't suggest the same values again until the memorized pages change significantly again.
-- **Include new-page reviews in the load.** A page in the new schedule is reviewed on many of its first 30 days, so memorizing 1 page a day adds several reviews a day. The daily capacity must account for this, not just the long-term rotation.
+- **Not asked at onboarding.** Onboarding sets these values without asking. The onboarding step that shows the inferred memorization settings (see "Suggest the next page to memorize") shows the resulting review plan in one line, for example "About 40 pages a day, all 30 juz every 15 days", labelled as based on the memorized pages. Changes are made later in Settings.
 
 **Open questions, to settle with the simulation once the scheduler is fixed.**
 
-- The formula for each setting. In particular, whether a large hifz should get a longer rotation rather than a high daily maximum: a 14-day rotation for 30 juz is 43 pages a day, a heavy load, while one juz a day (about 20 pages, a 30-day rotation) is a common routine.
-- How far the minimum pages should drop for a small hifz.
-- What counts as a significant change, and how often the periodic check runs.
+- The formula between the reference points: exactly where the rotation, minimum pages and daily maximum sit for each size of hifz.
+- The final list of settings shown, and whether the step lists can be removed rather than hidden.
+
+## Simplify onboarding
+
+**Problem.** Onboarding should ask only what the app can't work out and needs on day 1. Today it has three steps: connect Google Drive (with Restore and Skip), choose a mushaf, and select memorized pages. The mushaf step offers a single option, since only the Madinah layout is supported.
+
+**Decided.**
+
+- **Ask only what's needed to start.** Besides the Google Drive step, the memorized pages are the only question. Everything else is inferred from them (scheduler settings, memorization direction and unit) or left to Settings.
+- **Keep the Google Drive step.** Connecting backups, restoring and skipping all stay on the first screen.
+- **No mushaf question while there is one layout.** Drop the mushaf step and use Madinah. Keep the "No mushaf built in" note with the Quran for Android link, moved next to the memorized pages step. Bring the question back only if a second layout is added.
+- **Review every remaining screen** (including the app guide pages) for questions or text that can be dropped or shortened.
 
 ## Suggest the next page to memorize
 
@@ -61,7 +73,7 @@ Suggested order (agreed 2026-12-10):
 
 **Decided.**
 
-- **Onboarding infers, the user confirms.** Add a step right after the user selects their memorized pages. It shows the inferred settings and the first suggested page, labelled as suggested from their memorized pages (for example "Based on what you've memorized: backward, surah by surah, 1 page a day"), with a way to change each one. The defaults should be good enough that most people tap Next without changing anything. All of it can be changed later in Settings.
+- **Onboarding infers, nothing to answer.** Add a step right after the user selects their memorized pages. It shows the inferred settings, the review plan (see "Set scheduler settings from how much is memorized") and the first suggested page, labelled as based on their memorized pages (for example "Based on what you've memorized: backward, surah by surah, 1 page a day"). Nothing on it has to be answered: the defaults should be good enough that people just tap Finish. Each inferred memorization setting can be tapped to change it there, and everything can be changed later in Settings.
 - **Direction.** Forward from Al-Fatihah or backward from An-Nas. Infer backward if most memorized pages are in the second half of the mushaf (for example starting from Juz 'Amma), otherwise forward.
 - **Memorize by surah, juz or page.** Most people memorize surah by surah or juz by juz, so add a "Memorize by" setting (Surah, Juz or Page). Infer Juz if the memorized pages are whole juz, otherwise Surah. Suggestions follow the chosen unit: "Surah Al-Mulk, page 563 (2 of 3)" rather than a bare page number.
 - **Direction applies to units, not pages.** Going backward means the order of surahs or juz (An-Nas, then Al-Falaq, ...), but the pages within a surah or juz are still suggested front to back.
@@ -80,13 +92,11 @@ Suggested order (agreed 2026-12-10):
 
 - **Show it on the dashboard.** A summary card appears on the weekly summary day only, and disappears at the end of that day or earlier if dismissed, so it never shows a stale week. It is headed with the week it covers (for example "Week of 1–7 Dec").
 - **Show the change since last week.** Include the health score and the Strong / Weak / Failed proportions with up or down arrows against the previous week. The first summary has nothing to compare against, so it shows no arrows.
+- **Show the week's activity.** Pages reviewed this week against last week, pages newly memorized this week, and days with no reviews this week.
+- **Keep it in Statistics.** After summary day, the latest summary stays viewable from the Statistics screen, with the same week heading.
 - **Save each week.** Store each week's snapshot in a new Room table (`weekly_summary`, with a database migration). Compute it when the weekly alarm fires, so there is a week to compare against even if the app isn't opened that day.
 - **Notification opens the card.** Tapping the notification opens the dashboard with the summary card, not just the app.
-
-**Open questions.**
-
-- Whether to add pages reviewed this week against last week, pages newly memorized, and pages that moved into or out of recovery.
-- Whether to keep the latest summary reachable from the Statistics screen after summary day, with the same week heading.
+- **Not included.** Pages moving into or out of recovery; the Strong / Weak / Failed proportions already show this.
 
 ## Back up at a set time of day
 
@@ -114,9 +124,9 @@ Suggested order (agreed 2026-12-10):
 
 Ideas for what to suggest:
 
-- **Daily capacity and minimum pages:** from how many pages the user actually reviews on a typical day, and how often they stop with pages still due.
+- **Daily goal:** from how many pages the user actually reviews on a typical day, and how often they stop with pages still due.
 - **Rotation days:** longer if long-term pages are almost always rated Strong, shorter if they are often Weak or Failed.
-- **New, weak and failed step lists:** from how pages rated at each step do at their next review (for example, add a step if many pages fail just after leaving the new schedule).
+- Not the new, weak and failed step lists: they are hidden or removed (see "Set scheduler settings from how much is memorized"), so there is nothing to suggest.
 
 **Decided.**
 
