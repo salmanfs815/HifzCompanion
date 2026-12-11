@@ -48,11 +48,11 @@ class NavigationStateTest {
             }
         } catch (e: ComposeTimeoutException) {
             // Say where the line ended up, since the emulator's screen can't be seen from CI.
-            val count = compose.onNodeWithText("3 pages selected").fetchSemanticsNode()
+            val count = runCatching { compose.onNodeWithText("3 pages selected").fetchSemanticsNode().boundsInWindow }
             val roots = compose.onAllNodes(isRoot()).fetchSemanticsNodes().map { it.boundsInWindow }
             throw AssertionError(
-                "\"3 pages selected\" not displayed. Its bounds: ${count.boundsInWindow}, windows: $roots\n" +
-                    compose.onAllNodes(isRoot()).printToString(),
+                "\"3 pages selected\" not displayed. Its bounds: $count, windows: $roots\n" +
+                    compose.onAllNodes(isRoot(), useUnmergedTree = true).printToString(),
                 e
             )
         }
