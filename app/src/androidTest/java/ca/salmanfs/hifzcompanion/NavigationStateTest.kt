@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -37,7 +38,10 @@ class NavigationStateTest {
         compose.onNodeWithText("First page").performTextInput("510")
         compose.onNodeWithText("Last page").performTextInput("512")
         compose.onNodeWithText("Use page range").performClick()
-        compose.onNodeWithText("3 pages selected").assertIsDisplayed()
+        // The keyboard closes after the range is used and the screen settles back, so wait for that.
+        compose.waitUntil(TIMEOUT) {
+            runCatching { compose.onNodeWithText("3 pages selected").performScrollTo().assertIsDisplayed() }.isSuccess
+        }
 
         compose.activityRule.scenario.recreate()
         compose.waitUntilAtLeastOneExists(hasText("3 pages selected"), TIMEOUT)
