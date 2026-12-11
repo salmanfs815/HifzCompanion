@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
@@ -40,7 +41,10 @@ class NavigationStateTest {
         compose.waitUntilAtLeastOneExists(hasText("First page"), TIMEOUT)
         compose.onNodeWithText("First page").performTextInput("510")
         compose.onNodeWithText("Last page").performTextInput("512")
-        compose.onNodeWithText("Use page range").performClick()
+        // On a small screen the keyboard covers the button and scrolls the count away.
+        Espresso.closeSoftKeyboard()
+        compose.waitForIdle()
+        compose.onNodeWithText("Use page range").performScrollTo().performClick()
         // The keyboard closes after the range is used and the screen settles back, so wait for that.
         try {
             compose.waitUntil(TIMEOUT) {
@@ -52,7 +56,7 @@ class NavigationStateTest {
             val roots = compose.onAllNodes(isRoot()).fetchSemanticsNodes().map { it.boundsInWindow }
             throw AssertionError(
                 "\"3 pages selected\" not displayed. Its bounds: $count, windows: $roots\n" +
-                    compose.onAllNodes(isRoot(), useUnmergedTree = true).printToString(),
+                    compose.onAllNodes(isRoot(), useUnmergedTree = true).printToString(maxDepth = Int.MAX_VALUE),
                 e
             )
         }
