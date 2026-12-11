@@ -9,6 +9,9 @@ import com.hifzcompanion.core.domain.models.UserSettings
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.scheduling.withRecommendedScheduler
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
+import com.hifzcompanion.core.domain.repository.WeeklySummaryRepository
+import com.hifzcompanion.core.domain.models.WeeklySummary
+import com.hifzcompanion.core.domain.summary.WeeklySummaries
 import com.hifzcompanion.scheduler.HifzScheduler
 import com.hifzcompanion.scheduler.models.Progress
 import com.hifzcompanion.scheduler.models.QueueType
@@ -178,4 +181,41 @@ class NextPagesUseCaseTest {
         mark(580)
         assertEquals(listOf(581), GetNextPagesUseCase(repository, settings)().first().pages.map { it.page })
     }
+}
+
+class WeeklySummaryUseCaseTest {
+    private val summaryDay = LocalDate.now()
+
+    @Test
+    fun cardShowsOnTheSummaryDayUntilDismissedAndComparesWithTheSavedWeek() = runTest {
+        val repository = MemoryRepository(listOf(Progress(1, QueueType.LONG_TERM, 0, summaryDay.plusDays(5), null, null, dateMemorized = summaryDay.minusDays(40))))
+        val settings = MemorySettings(UserSettings(onboardingCompleted = true, weeklyNotificationDay = summaryDay.dayOfWeek.value))
+        val summaries = MemorySummaries()
+        val stats = GetDashboardStatsUseCase(repository, HifzScheduler(), settings)
+        val lastWeek = WeeklySummaries.summarize(summaryDay.minusDays(7), summaryDay.minusDays(7), emptyList(), emptyList(), healthScore = 50)
+        summaries.save(lastWeek)
+        val useCase = GetWeeklySummaryCardUseCase(repository, settings, stats, summaries)
+
+        val card = useCase().first()!!
+        assertEquals(summaryDay, card.summary.weekEnd)
+        assertEquals(lastWeek, card.previous)
+        // Saved while shown, so the week is kept even with reminders off.
+        assertEquals(card.summary, summaries.saved.getValue(summaryDay))
+
+        useCase.dismiss(card)
+        assertEquals(null, useCase().first())
+        useCase.show()
+        assertTrue(useCase().first() != null)
+
+        settings.value.update { it.copy(weeklyNotificationDay = summaryDay.plusDays(1).dayOfWeek.value) }
+        assertEquals(null, useCase().first())
+    }
+}
+
+private class MemorySummaries : WeeklySummaryRepository {
+    val saved = sortedMapOf<LocalDate, WeeklySummary>()
+    private val latest = MutableStateFlow<WeeklySummary?>(null)
+    override suspend fun save(summary: WeeklySummary) { saved[summary.weekEnd] = summary; latest.value = saved.values.last() }
+    override fun latest(): Flow<WeeklySummary?> = latest
+    override suspend fun latestEndingBefore(date: LocalDate): WeeklySummary? = saved.headMap(date).values.lastOrNull()
 }

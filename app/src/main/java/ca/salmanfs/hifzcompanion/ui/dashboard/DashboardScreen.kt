@@ -3,6 +3,7 @@ package ca.salmanfs.hifzcompanion.ui.dashboard
 import ca.salmanfs.hifzcompanion.ui.components.dayCount
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
 import com.hifzcompanion.core.domain.usecase.NextPagesToday
+import ca.salmanfs.hifzcompanion.ui.summary.WeeklySummaryCardView
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,6 +39,7 @@ fun DashboardScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val schedulerSuggestion by viewModel.schedulerSuggestion.collectAsStateWithLifecycle()
     val nextPages by viewModel.nextPages.collectAsStateWithLifecycle()
+    val weeklySummary by viewModel.weeklySummary.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) {
         viewModel.markedPages.collect { undo ->
@@ -81,6 +84,9 @@ fun DashboardScreen(
                     onNavigateToQueue = onNavigateToQueue,
                     modifier = Modifier.padding(padding),
                     notices = {
+                        weeklySummary?.let { card ->
+                            WeeklySummaryCardView(card, onDismiss = { viewModel.dismissWeeklySummary(card) })
+                        }
                         schedulerSuggestion?.let { suggestion ->
                             SchedulerSuggestionCard(
                                 suggestion = suggestion,
@@ -121,9 +127,7 @@ fun DashboardContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        notices()
         TodayProgressCard(stats.todayProgressPages, stats.totalProgressPages)
-        nextPages()
 
         val columns = if (isExpanded) 3 else 2
         LazyVerticalGrid(
@@ -132,6 +136,13 @@ fun DashboardContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.weight(1f)
         ) {
+            // Cards that come and go scroll with the queues, so they never squeeze them off screen.
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    notices()
+                    nextPages()
+                }
+            }
             item {
                 StatCard("Today's Review", stats.todayReviewCount.toString(), Icons.Default.Refresh) { onNavigateToQueue("DUE") }
             }

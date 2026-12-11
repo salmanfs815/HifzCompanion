@@ -32,6 +32,8 @@ data class UserSettings(
     val morningNotificationTime: String = "08:00",
     val eveningNotificationTime: String = "20:00",
     val weeklyNotificationDay: Int = 7,
+    /** End date (ISO) of the weekly summary the user dismissed from the dashboard. */
+    val dismissedWeeklySummary: String = "",
     /** Order of surahs or juz for new memorization; inferred at onboarding. */
     val memorizationDirection: MemorizationDirection = MemorizationDirection.BACKWARD,
     /** Unit new memorization follows; inferred at onboarding. */

@@ -8,6 +8,7 @@ import com.hifzcompanion.core.data.entities.ReviewEventEntity
 import com.hifzcompanion.core.data.entities.SchedulerStateEntity
 import com.hifzcompanion.core.data.entities.UserPageEntity
 import com.hifzcompanion.core.data.entities.UserSettingsEntity
+import com.hifzcompanion.core.data.entities.WeeklySummaryEntity
 
 @Database(
     entities = [
@@ -15,9 +16,10 @@ import com.hifzcompanion.core.data.entities.UserSettingsEntity
         UserPageEntity::class,
         ReviewEventEntity::class,
         SchedulerStateEntity::class,
-        UserSettingsEntity::class
+        UserSettingsEntity::class,
+        WeeklySummaryEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

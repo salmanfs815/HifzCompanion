@@ -53,6 +53,7 @@ class UserSettingsRepositoryImpl @Inject constructor(
         val WEEKLY_NOTIFICATION_DAY = intPreferencesKey("weekly_notification_day")
         val AUTOMATIC_BACKUP_ENABLED = booleanPreferencesKey("automatic_backup_enabled")
         val BACKUP_TIME = stringPreferencesKey("backup_time")
+        val DISMISSED_WEEKLY_SUMMARY = stringPreferencesKey("dismissed_weekly_summary")
         val MEMORIZATION_DIRECTION = stringPreferencesKey("memorization_direction")
         val MEMORIZE_BY = stringPreferencesKey("memorize_by")
         val NEW_PAGES_PER_DAY = intPreferencesKey("new_pages_per_day")
@@ -81,6 +82,7 @@ class UserSettingsRepositoryImpl @Inject constructor(
                 weeklyNotificationDay = preferences[Keys.WEEKLY_NOTIFICATION_DAY] ?: 7,
                 automaticBackupEnabled = preferences[Keys.AUTOMATIC_BACKUP_ENABLED] ?: false,
                 backupTime = preferences[Keys.BACKUP_TIME] ?: "02:00",
+                dismissedWeeklySummary = preferences[Keys.DISMISSED_WEEKLY_SUMMARY] ?: "",
                 memorizationDirection = enumValueOrDefault(preferences[Keys.MEMORIZATION_DIRECTION], MemorizationDirection.BACKWARD),
                 memorizeBy = enumValueOrDefault(preferences[Keys.MEMORIZE_BY], MemorizeBy.SURAH),
                 newPagesPerDay = preferences[Keys.NEW_PAGES_PER_DAY] ?: 1,
@@ -112,6 +114,7 @@ class UserSettingsRepositoryImpl @Inject constructor(
             preferences[Keys.WEEKLY_NOTIFICATION_DAY] = settings.weeklyNotificationDay
             preferences[Keys.AUTOMATIC_BACKUP_ENABLED] = settings.automaticBackupEnabled
             preferences[Keys.BACKUP_TIME] = settings.backupTime
+            preferences[Keys.DISMISSED_WEEKLY_SUMMARY] = settings.dismissedWeeklySummary
             preferences[Keys.MEMORIZATION_DIRECTION] = settings.memorizationDirection.name
             preferences[Keys.MEMORIZE_BY] = settings.memorizeBy.name
             preferences[Keys.NEW_PAGES_PER_DAY] = settings.newPagesPerDay

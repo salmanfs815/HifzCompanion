@@ -135,6 +135,7 @@ class MainActivity : ComponentActivity() {
                             }
                             AppLinks.OPEN_WEEKLY_SUMMARY -> {
                                 // The summary card is at the top of the dashboard.
+                                mainViewModel.showWeeklySummary()
                                 while (backStack.size > 1) backStack.removeLastOrNull()
                             }
                         }

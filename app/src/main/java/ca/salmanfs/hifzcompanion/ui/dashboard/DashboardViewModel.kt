@@ -15,6 +15,8 @@ import com.hifzcompanion.core.domain.usecase.GetNextPagesUseCase
 import com.hifzcompanion.core.domain.usecase.MarkPageMemorizedUseCase
 import com.hifzcompanion.core.domain.usecase.NextPagesToday
 import kotlinx.coroutines.channels.Channel
+import com.hifzcompanion.core.domain.summary.WeeklySummaryCard
+import com.hifzcompanion.core.domain.usecase.GetWeeklySummaryCardUseCase
 import javax.inject.Inject
 
 sealed interface DashboardUiState {
@@ -30,8 +32,17 @@ class DashboardViewModel @Inject constructor(
     getSchedulerSuggestion: GetSchedulerSuggestionUseCase,
     private val schedulerSettings: UpdateSchedulerSettingsUseCase,
     getNextPages: GetNextPagesUseCase,
-    private val markPageMemorized: MarkPageMemorizedUseCase
+    private val markPageMemorized: MarkPageMemorizedUseCase,
+    private val weeklySummaryCard: GetWeeklySummaryCardUseCase
 ) : ViewModel() {
+
+    /** The weekly summary, on the summary day only. */
+    val weeklySummary: StateFlow<WeeklySummaryCard?> = weeklySummaryCard()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun dismissWeeklySummary(card: WeeklySummaryCard) {
+        viewModelScope.launch { weeklySummaryCard.dismiss(card) }
+    }
 
     /** Today's suggested new pages; null while loading. */
     val nextPages: StateFlow<NextPagesToday?> = getNextPages()

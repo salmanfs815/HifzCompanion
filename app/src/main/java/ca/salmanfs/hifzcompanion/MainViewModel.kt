@@ -10,11 +10,19 @@ import kotlinx.coroutines.flow.map
 import com.hifzcompanion.core.domain.models.UserSettings
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
+import com.hifzcompanion.core.domain.usecase.GetWeeklySummaryCardUseCase
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
-    userSettingsRepository: UserSettingsRepository
+    userSettingsRepository: UserSettingsRepository,
+    private val weeklySummaryCard: GetWeeklySummaryCardUseCase
 ) : ViewModel() {
+    /** Opened from the weekly notification: show the card even if it was dismissed earlier today. */
+    fun showWeeklySummary() {
+        viewModelScope.launch { weeklySummaryCard.show() }
+    }
+
     val userSettings: StateFlow<UserSettings?> = userSettingsRepository.getUserSettings()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 

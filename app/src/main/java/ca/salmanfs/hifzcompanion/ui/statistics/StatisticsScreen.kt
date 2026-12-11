@@ -18,6 +18,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.hifzcompanion.core.domain.usecase.GetDashboardStatsUseCase
 import com.hifzcompanion.core.domain.usecase.HealthBreakdown
+import com.hifzcompanion.core.domain.usecase.GetLatestWeeklySummaryUseCase
+import ca.salmanfs.hifzcompanion.ui.summary.WeeklySummaryCardView
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -26,14 +28,20 @@ import com.hifzcompanion.analytics.HifzAnalytics
 import ca.salmanfs.hifzcompanion.ui.components.dayCount
 
 @HiltViewModel
-class StatisticsViewModel @Inject constructor(getStats: GetDashboardStatsUseCase) : ViewModel() {
+class StatisticsViewModel @Inject constructor(
+    getStats: GetDashboardStatsUseCase,
+    getLatestWeeklySummary: GetLatestWeeklySummaryUseCase
+) : ViewModel() {
     val stats = getStats().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    /** The latest saved week, kept here after the summary day. */
+    val weeklySummary = getLatestWeeklySummary().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatisticsScreen(viewModel: StatisticsViewModel, onBack: () -> Unit) {
     val stats = viewModel.stats.collectAsStateWithLifecycle().value
+    val weeklySummary = viewModel.weeklySummary.collectAsStateWithLifecycle().value
     val locale = LocalConfiguration.current.locales[0]
     Scaffold(topBar = {
         TopAppBar(
@@ -70,6 +78,9 @@ fun StatisticsScreen(viewModel: StatisticsViewModel, onBack: () -> Unit) {
                     } }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) { HealthCard(stats.health) }
+                weeklySummary?.let { card ->
+                    item(span = { GridItemSpan(maxLineSpan) }) { WeeklySummaryCardView(card) }
+                }
             }
         }
     }

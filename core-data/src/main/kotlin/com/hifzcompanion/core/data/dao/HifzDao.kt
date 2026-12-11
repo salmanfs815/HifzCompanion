@@ -10,6 +10,7 @@ import com.hifzcompanion.core.data.entities.ReviewEventEntity
 import com.hifzcompanion.core.data.entities.SchedulerStateEntity
 import com.hifzcompanion.core.data.entities.UserPageEntity
 import com.hifzcompanion.core.data.entities.UserSettingsEntity
+import com.hifzcompanion.core.data.entities.WeeklySummaryEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -72,6 +73,18 @@ interface HifzDao {
     suspend fun deleteAllUserSettings()
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWeeklySummary(summary: WeeklySummaryEntity)
+
+    @Query("SELECT * FROM weekly_summary ORDER BY weekEnd DESC LIMIT 1")
+    fun getLatestWeeklySummary(): Flow<WeeklySummaryEntity?>
+
+    @Query("SELECT * FROM weekly_summary WHERE weekEnd < :epochDay ORDER BY weekEnd DESC LIMIT 1")
+    suspend fun getLatestWeeklySummaryEndingBefore(epochDay: Long): WeeklySummaryEntity?
+
+    @Query("DELETE FROM weekly_summary")
+    suspend fun deleteAllWeeklySummaries()
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertUserPages(pages: List<UserPageEntity>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -94,6 +107,8 @@ interface HifzDao {
         deleteAllReviewEvents()
         deleteAllSchedulerState()
         deleteAllUserSettings()
+        // Saved weeks describe the history being replaced.
+        deleteAllWeeklySummaries()
         insertUserPages(pages)
         insertReviewEvents(events)
         insertSchedulerStates(states)
