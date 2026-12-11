@@ -132,7 +132,7 @@ jobs:
                       name = re.search(r'name="([^"]+)"', case.group(1)).group(1)
                       cls = re.search(r'classname="([^"]+)"', case.group(1)).group(1)
                       print(f"::error::{cls}.{name} failed")
-                      print(failure.group(1)[:4000])
+                      print(failure.group(1)[:20000])
           PY
       - uses: actions/upload-artifact@v5
         if: always()

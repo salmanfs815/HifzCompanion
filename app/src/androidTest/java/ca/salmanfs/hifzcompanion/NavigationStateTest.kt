@@ -2,11 +2,13 @@ package ca.salmanfs.hifzcompanion
 
 import android.Manifest
 import android.os.Build
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -14,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
@@ -39,8 +42,19 @@ class NavigationStateTest {
         compose.onNodeWithText("Last page").performTextInput("512")
         compose.onNodeWithText("Use page range").performClick()
         // The keyboard closes after the range is used and the screen settles back, so wait for that.
-        compose.waitUntil(TIMEOUT) {
-            runCatching { compose.onNodeWithText("3 pages selected").performScrollTo().assertIsDisplayed() }.isSuccess
+        try {
+            compose.waitUntil(TIMEOUT) {
+                runCatching { compose.onNodeWithText("3 pages selected").performScrollTo().assertIsDisplayed() }.isSuccess
+            }
+        } catch (e: ComposeTimeoutException) {
+            // Say where the line ended up, since the emulator's screen can't be seen from CI.
+            val count = compose.onNodeWithText("3 pages selected").fetchSemanticsNode()
+            val roots = compose.onAllNodes(isRoot()).fetchSemanticsNodes().map { it.boundsInWindow }
+            throw AssertionError(
+                "\"3 pages selected\" not displayed. Its bounds: ${count.boundsInWindow}, windows: $roots\n" +
+                    compose.onAllNodes(isRoot()).printToString(),
+                e
+            )
         }
 
         compose.activityRule.scenario.recreate()
