@@ -14,34 +14,42 @@ It needs Android 8.0 or newer.
 
 Hifz Companion plans and tracks your revision but doesn't include the Qur'an text. Recite from a printed 15-line Madinah mushaf, or a mushaf app with the same page numbers such as [Quran for Android](https://play.google.com/store/apps/details?id=com.quran.labs.androidquran).
 
-During setup, choose the pages you have memorized by page range, Surah, or Juz. Connecting Google Drive is optional; everything else works offline. When you memorize a new page later, log it with **Log memorization or extra review** on the dashboard so it starts on the new-page schedule.
+During setup, choose the pages you have memorized by page range, Surah, or Juz. Connecting Google Drive is optional; everything else works offline. The last step shows the plan the app worked out from your pages: how much to review each day, and the order for new memorization. You can just tap **Finish**, and change any of it later in **Settings**.
+
+## New memorization
+
+The dashboard suggests the next page to memorize, following the direction (forward from Al-Fatihah or backward from An-Nas) and the unit (surah, juz or page) in **Settings → Memorization**. It finishes a surah or juz you're partway through before starting another. When you've memorized the page, tap **Mark as memorized** so it starts on the new-page schedule. Tapped it by mistake? Tap **Undo**.
 
 ## Daily revision
 
 Pages are in three groups:
 
 - **New:** recently memorized pages, reviewed often until they settle.
-- **Long-term:** settled pages, reviewed in a regular rotation.
+- **Long-term:** settled pages. Every one comes up at least once per review cycle, which the app sets from how much you've memorized (for example about 40 pages a day, all 30 juz every 15 days). You can change the cycle or the daily goal in **Settings**, and the app suggests new values as you memorize more.
 - **Recovery:** pages rated Weak or Failed, reviewed at short intervals until they are strong again.
 
 Rate each recitation honestly:
 
 | Rating | Meaning | Effect |
 |---|---|---|
-| Strong | Fluent and confident | Next review is further away |
-| Good | Correct with minor hesitation | Next review on the normal schedule |
+| Strong | Fluent and confident | Next review late in the review cycle |
+| Good | Correct with minor hesitation | Next review a little sooner |
 | Weak | Needed prompting or hesitated often | Moves to recovery |
 | Failed | Couldn't complete it reliably | Moves to recovery, with more review steps than Weak |
 
 To fix a rating by mistake, open **Today's activity** and change it.
 
-Use **Log memorization or extra review** for pages reviewed outside today's session or newly memorized.
+Use **Log memorization or extra review** for pages reviewed outside today's session, or newly memorized pages that weren't the suggested one.
+
+On a day with nothing due, the app offers a few pages ahead of time, marked **Extra**. Tap the label to see when the next page is due.
+
+On your weekly summary day, the dashboard shows how the week went compared with the week before. The latest week stays in **Statistics**.
 
 ## Back up and restore
 
 Backups go to a private area of your Google Drive that only Hifz Companion can see; they don't appear among your Drive files.
 
-- **Back up:** open **Settings → Backup & restore** and tap **Back up to Google Drive**. You can also turn on automatic daily backup there.
+- **Back up:** open **Settings → Backup & restore** and tap **Back up to Google Drive**. You can also turn on automatic daily backup there and choose its time (2 AM by default). If automatic backups keep failing, Settings shows why, and you get a notification after 3 days, or straight away if you need to sign in to Google Drive again.
 - **Restore** (after reinstalling or on a new phone): tap **Restore from Cloud** during setup, or use **Settings → Backup & restore**, and choose the same Google account.
 
 Each backup replaces the previous one.

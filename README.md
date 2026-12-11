@@ -29,7 +29,7 @@ Hifz Companion is in closed testing on Google Play (Android 8.0 or newer):
 ## Features
 
 - Three purpose-built queues: new, long-term, and recovery
-- Configurable spaced-repetition schedules and daily capacity
+- A review cycle and daily goal set from how much is memorized, with suggestions as it grows
 - Strong, Good, Weak, and Failed recitation ratings
 - Same-day activity history with rating correction
 - Manual review logging by page, Surah, or Juz
@@ -41,7 +41,7 @@ Hifz Companion is in closed testing on Google Play (Android 8.0 or newer):
 
 ## How scheduling works
 
-New pages follow a short schedule until they settle, then join a long-term rotation. A Weak or Failed rating moves a page to recovery, where it needs consecutive Strong ratings to return to rotation. Recovery comes first, and daily capacity settings keep the workload realistic. See the [user guide](docs/USER_GUIDE.md).
+New pages follow a short schedule until they settle, then join a long-term rotation. A Weak or Failed rating moves a page to recovery, where it needs consecutive Strong ratings to return to rotation. Recovery comes first, and every long-term page comes up at least once per review cycle without the daily load going past what the cycle needs. See the [user guide](docs/USER_GUIDE.md).
 
 ## Privacy
 

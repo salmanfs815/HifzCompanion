@@ -10,6 +10,8 @@ Suggested order (agreed 2026-12-10):
 4. Better weekly summary.
 5. Suggest scheduler settings from review history, which depends on 1.
 
+Items 1–4 are built on the `roadmap/overnight-2026-12-11` branch, with the decisions made along the way and open questions in [overnight-decisions.md](overnight-decisions.md). Item 5 has design notes in [review-history-suggestions.md](review-history-suggestions.md).
+
 ## Fix the scheduling engine
 
 **Problem.** With the default settings the scheduler doesn't spread reviews evenly. After several days of Strong ratings nothing is due for weeks, so every page offered is "Extra" (pulled forward early), and then a large batch comes due at once. Settings also don't mean what they say: "Rotation days" promises that every long-term page comes up at least once in that many days, but a Strong rating schedules a page `rotationDays * 2` days out (28 by default).
@@ -136,4 +138,4 @@ Ideas for what to suggest:
 
 **Open questions.**
 
-- How these suggestions and the ones from the memorized amount combine when both apply.
+- How these suggestions and the ones from the memorized amount combine when both apply. Proposed in [review-history-suggestions.md](review-history-suggestions.md): one card with one set of values and up to two reasons.

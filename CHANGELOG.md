@@ -2,6 +2,23 @@
 
 All notable user-facing changes are documented here.
 
+## [Unreleased]
+
+### Added
+
+- The dashboard suggests the next page to memorize, and **Mark as memorized** adds it in one tap, with Undo. Settings has the direction, unit (surah, juz or page) and pages per day.
+- A weekly summary card on the dashboard on summary day: health score, Strong / Weak / Failed shares with arrows against last week, pages reviewed and memorized, and days with no reviews. The latest week stays in Statistics, and the weekly notification opens the card.
+- Automatic backups run at a chosen time, 2 AM by default.
+- Settings shows when the last automatic backup failed and why, with a button to sign in again or back up now. A notification follows after 3 failed days, or straight away when Google Drive needs signing in again.
+- Suggested review settings when the memorized pages change a lot, and once a month.
+- An explanation of "Extra" pages the first time they appear, and when the label is tapped.
+
+### Changed
+
+- Every long-term page now comes up at least once per review cycle, and reviews are spread evenly instead of arriving in waves. Pages selected at setup are spread across the cycle instead of all being due on day 1.
+- The review cycle, daily goal and daily limits are worked out from how much is memorized. Settings now shows just the review cycle and daily goal; daily capacity, minimum pages, overload and the step lists are gone.
+- Setup no longer asks for the mushaf layout, and ends with a summary of the plan the app worked out, which can be changed there or later.
+
 ## [1.1.2] - 2026-12-09
 
 ### Added
