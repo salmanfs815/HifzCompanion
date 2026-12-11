@@ -50,6 +50,7 @@ class UserSettingsRepositoryImpl @Inject constructor(
         val EVENING_NOTIFICATION_TIME = stringPreferencesKey("evening_notification_time")
         val WEEKLY_NOTIFICATION_DAY = intPreferencesKey("weekly_notification_day")
         val AUTOMATIC_BACKUP_ENABLED = booleanPreferencesKey("automatic_backup_enabled")
+        val BACKUP_TIME = stringPreferencesKey("backup_time")
         val AUTO_ADVANCE = booleanPreferencesKey("auto_advance")
         val THEME = stringPreferencesKey("theme")
         val SESSION_SORT_ORDER = stringPreferencesKey("session_sort_order")
@@ -74,6 +75,7 @@ class UserSettingsRepositoryImpl @Inject constructor(
                 eveningNotificationTime = preferences[Keys.EVENING_NOTIFICATION_TIME] ?: "20:00",
                 weeklyNotificationDay = preferences[Keys.WEEKLY_NOTIFICATION_DAY] ?: 7,
                 automaticBackupEnabled = preferences[Keys.AUTOMATIC_BACKUP_ENABLED] ?: false,
+                backupTime = preferences[Keys.BACKUP_TIME] ?: "02:00",
                 autoAdvance = preferences[Keys.AUTO_ADVANCE] ?: true,
                 theme = enumValueOrDefault(preferences[Keys.THEME], AppTheme.SYSTEM),
                 sessionSortOrder = enumValueOrDefault(preferences[Keys.SESSION_SORT_ORDER], SessionSortOrder.PRIORITY)
@@ -101,6 +103,7 @@ class UserSettingsRepositoryImpl @Inject constructor(
             preferences[Keys.EVENING_NOTIFICATION_TIME] = settings.eveningNotificationTime
             preferences[Keys.WEEKLY_NOTIFICATION_DAY] = settings.weeklyNotificationDay
             preferences[Keys.AUTOMATIC_BACKUP_ENABLED] = settings.automaticBackupEnabled
+            preferences[Keys.BACKUP_TIME] = settings.backupTime
             preferences[Keys.AUTO_ADVANCE] = settings.autoAdvance
             preferences[Keys.THEME] = settings.theme.name
             preferences[Keys.SESSION_SORT_ORDER] = settings.sessionSortOrder.name

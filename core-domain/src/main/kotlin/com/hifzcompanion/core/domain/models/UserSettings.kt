@@ -33,6 +33,8 @@ data class UserSettings(
     val eveningNotificationTime: String = "20:00",
     val weeklyNotificationDay: Int = 7,
     val automaticBackupEnabled: Boolean = false,
+    /** Time of day ("HH:mm") the automatic backup aims for. */
+    val backupTime: String = "02:00",
     val autoAdvance: Boolean = true,
     val theme: AppTheme = AppTheme.SYSTEM,
     val sessionSortOrder: SessionSortOrder = SessionSortOrder.PRIORITY

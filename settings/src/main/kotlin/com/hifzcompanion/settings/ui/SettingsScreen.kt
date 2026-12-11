@@ -32,6 +32,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.hifzcompanion.backup.BackupFailure
+import com.hifzcompanion.backup.BackupFailureNotifier
 import com.hifzcompanion.backup.BackupManager
 import com.hifzcompanion.backup.auth.BackupSessionStore
 import com.hifzcompanion.backup.auth.GoogleAuthManager
@@ -62,7 +64,8 @@ data class SettingsUiState(
     val message: String? = null,
     val lastSuccessfulBackup: Long? = null,
     val memorizedPages: Int = 0,
-    val schedulerSuggestion: SchedulerSuggestion? = null
+    val schedulerSuggestion: SchedulerSuggestion? = null,
+    val lastBackupFailure: BackupFailure? = null
 )
 
 @HiltViewModel
@@ -71,6 +74,7 @@ class SettingsViewModel @Inject constructor(
     private val authManager: GoogleAuthManager,
     private val sessionStore: BackupSessionStore,
     private val backupManager: BackupManager,
+    private val failureNotifier: BackupFailureNotifier,
     hifzRepository: HifzRepository,
     getSchedulerSuggestion: GetSchedulerSuggestionUseCase,
     private val schedulerSettings: UpdateSchedulerSettingsUseCase
@@ -80,9 +84,12 @@ class SettingsViewModel @Inject constructor(
     private val scheduler = combine(hifzRepository.memorizedPageCount(), getSchedulerSuggestion()) { pages, suggestion ->
         pages to suggestion
     }
-    val state = combine(repository.getUserSettings(), busy, message, sessionStore.lastSuccessfulBackup, scheduler) {
-            settings, isBusy, status, lastBackup, (pages, suggestion) ->
-        SettingsUiState(settings, isBusy, status, lastBackup, pages, suggestion)
+    private val backupStatus = combine(sessionStore.lastSuccessfulBackup, sessionStore.lastFailure) { success, failure ->
+        success to failure
+    }
+    val state = combine(repository.getUserSettings(), busy, message, backupStatus, scheduler) {
+            settings, isBusy, status, (lastBackup, lastFailure), (pages, suggestion) ->
+        SettingsUiState(settings, isBusy, status, lastBackup, pages, suggestion, lastFailure)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -148,23 +155,37 @@ class SettingsViewModel @Inject constructor(
             if (restore) "Restore complete" else "Backup complete"
         } else result.exceptionOrNull()?.message ?: "Operation failed"
         if (!restore && result.isSuccess) sessionStore.recordSuccessfulBackup()
-        if (!restore && result.isSuccess && state.value.settings.automaticBackupEnabled) BackupWorker.schedule(context)
+        if (!restore && result.isSuccess) failureNotifier.dismiss()
+        if (!restore && result.isSuccess && state.value.settings.automaticBackupEnabled) {
+            BackupWorker.schedule(context, state.value.settings.backupTime)
+        }
         busy.value = false
     }
 
     fun setAutomaticBackup(context: Context, enabled: Boolean) {
         update { it.copy(automaticBackupEnabled = enabled) }
-        if (enabled && sessionStore.getAccessToken() != null) BackupWorker.schedule(context) else BackupWorker.cancel(context)
+        if (enabled && sessionStore.getAccessToken() != null) {
+            BackupWorker.schedule(context, state.value.settings.backupTime)
+        } else BackupWorker.cancel(context)
+    }
+
+    fun setBackupTime(context: Context, time: String) {
+        update { it.copy(backupTime = time) }
+        if (state.value.settings.automaticBackupEnabled && sessionStore.getAccessToken() != null) {
+            BackupWorker.schedule(context, time)
+        }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun SettingsScreen(
     onBackClick: () -> Unit,
     onEditMemorization: () -> Unit,
     launchAuthorization: (PendingIntent) -> Unit,
-    viewModel: SettingsViewModel = hiltViewModel()
+    viewModel: SettingsViewModel = hiltViewModel(),
+    /** Opened from the "backups are failing" notification. */
+    scrollToBackup: Boolean = false
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val settings = state.settings
@@ -214,8 +235,8 @@ fun SettingsScreen(
             HorizontalDivider()
             Text("Notifications", style = MaterialTheme.typography.titleLarge)
             SwitchSetting("Enable reminders", settings.notificationsEnabled) { viewModel.update { s -> s.copy(notificationsEnabled = it) } }
-            TimeField("Morning", settings.morningNotificationTime) { viewModel.update { s -> s.copy(morningNotificationTime = it) } }
-            TimeField("Evening", settings.eveningNotificationTime) { viewModel.update { s -> s.copy(eveningNotificationTime = it) } }
+            TimeField("Morning reminder", settings.morningNotificationTime) { viewModel.update { s -> s.copy(morningNotificationTime = it) } }
+            TimeField("Evening reminder", settings.eveningNotificationTime) { viewModel.update { s -> s.copy(eveningNotificationTime = it) } }
             WeeklyDaySlider(settings.weeklyNotificationDay) { viewModel.update { s -> s.copy(weeklyNotificationDay = it) } }
             if (settings.notificationsEnabled) ExactAlarmPrompt()
 
@@ -232,7 +253,14 @@ fun SettingsScreen(
             }
 
             HorizontalDivider()
-            Text("Backup & restore", style = MaterialTheme.typography.titleLarge)
+            val backupSection = remember { BringIntoViewRequester() }
+            if (scrollToBackup) {
+                LaunchedEffect(Unit) {
+                    withFrameNanos { }
+                    backupSection.bringIntoView()
+                }
+            }
+            Text("Backup & restore", style = MaterialTheme.typography.titleLarge, modifier = Modifier.bringIntoViewRequester(backupSection))
             Text(
                 state.lastSuccessfulBackup?.let { timestamp ->
                     "Last successful backup: " + java.time.Instant.ofEpochMilli(timestamp)
@@ -242,7 +270,18 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            state.lastBackupFailure?.let { failure ->
+                BackupFailureNote(failure, enabled = !state.isBusy) { viewModel.backup(context, launchAuthorization) }
+            }
             SwitchSetting("Automatic daily backup", settings.automaticBackupEnabled) { viewModel.setAutomaticBackup(context, it) }
+            if (settings.automaticBackupEnabled) {
+                TimeField("Back up at", settings.backupTime) { viewModel.setBackupTime(context, it) }
+                Text(
+                    "Android may run the backup somewhat later than this, for example when the phone has no connection or its battery is low.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Button(
                 onClick = { viewModel.backup(context, launchAuthorization) },
                 enabled = !state.isBusy,
@@ -254,6 +293,30 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Restore from Google Drive") }
             if (state.isBusy || state.message != null) BackupStatus(state.isBusy, state.message)
+        }
+    }
+}
+
+@Composable private fun BackupFailureNote(failure: BackupFailure, enabled: Boolean, onRetry: () -> Unit) {
+    val time = java.time.Instant.ofEpochMilli(failure.at)
+        .atZone(java.time.ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("MMM d 'at' h:mm a", Locale.getDefault()))
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Last backup failed", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+            Text(
+                "$time. ${failure.reason}".trim(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer
+            )
+            if (failure.consecutiveFailedDays > 1) {
+                Text(
+                    "Automatic backups have failed ${failure.consecutiveFailedDays} days in a row.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+            Button(onClick = onRetry, enabled = enabled) { Text(if (failure.needsSignIn) "Sign in again" else "Back up now") }
         }
     }
 }
@@ -344,7 +407,7 @@ private fun DayOfWeek.displayName(): String = name.lowercase().replaceFirstChar(
     val display = remember(parsed) { parsed.format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())) }
     OutlinedButton(onClick = { showPicker = true }, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()) {
-            Text("$label reminder", style = MaterialTheme.typography.labelSmall)
+            Text(label, style = MaterialTheme.typography.labelSmall)
             Text(display, style = MaterialTheme.typography.titleMedium)
         }
     }
@@ -352,7 +415,7 @@ private fun DayOfWeek.displayName(): String = name.lowercase().replaceFirstChar(
         val pickerState = rememberTimePickerState(initialHour = parsed.hour, initialMinute = parsed.minute, is24Hour = false)
         AlertDialog(
             onDismissRequest = { showPicker = false },
-            title = { Text("Select $label time") },
+            title = { Text(label) },
             text = { TimePicker(state = pickerState) },
             confirmButton = {
                 TextButton(onClick = {

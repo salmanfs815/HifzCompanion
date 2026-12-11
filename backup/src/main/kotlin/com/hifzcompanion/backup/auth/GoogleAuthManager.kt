@@ -60,8 +60,8 @@ class GoogleAuthManager @Inject constructor(
     suspend fun requestDriveAuthorization(activityContext: Context): String {
         return when (val authorization = beginDriveAuthorization(activityContext)) {
             is DriveAuthorizationResult.Granted -> authorization.session.accessToken
-            is DriveAuthorizationResult.RequiresConsent -> error(
-                "Google Drive access needs renewed consent. Open Hifz Companion Settings and run a manual backup."
+            is DriveAuthorizationResult.RequiresConsent -> throw com.hifzcompanion.backup.DriveSignInRequiredException(
+                "Google Drive needs you to sign in again."
             )
         }
     }
