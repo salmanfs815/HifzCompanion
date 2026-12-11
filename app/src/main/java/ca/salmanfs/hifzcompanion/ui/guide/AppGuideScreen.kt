@@ -67,7 +67,7 @@ private val guidePages = listOf(
     ),
     GuidePage(
         title = "Your daily routine",
-        intro = "A few minutes each day is all it takes:",
+        intro = "How long it takes depends on how much you've memorized. Each day:",
         points = listOf(
             GuidePoint(Icons.Default.PlayArrow, "Start today's session", "Open the dashboard and start your review. Recite each page, then rate it."),
             GuidePoint(Icons.Default.PostAdd, "Log everything else", "Revised outside the plan, or memorized a new page? Use \"Log memorization or extra review\" so the schedule knows."),
