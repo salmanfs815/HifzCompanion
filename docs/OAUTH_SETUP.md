@@ -1,29 +1,17 @@
-# Google Drive OAuth Setup
+# Google Drive setup
 
-Google sign-in is optional. The app remains fully usable offline when OAuth is not configured.
+Google Drive backup is optional; the app works fully without it. For backup and restore to work, each signing certificate the app is installed with must be registered in a Google Cloud project. This is a one-time setup.
 
-OAuth publishing is separate from Google Play or Android developer registration. Directly distributed APKs can use Google Drive authorization as long as their package/signing-certificate pair is registered here.
+1. In the [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Drive API**.
+2. Under **Google Auth Platform**:
+   - **Branding:** enter the app name, a support email, and the homepage and privacy policy links.
+   - **Audience:** choose **External**, then **Publish app** so it is **In production**. In Testing, only listed test users can sign in, and their access expires after seven days.
+   - **Data access:** add the scope `https://www.googleapis.com/auth/drive.appdata`. It is non-sensitive, so Google doesn't need to verify the app.
+3. Under **Clients**, create an **Android** client for each certificate, with package name `ca.salmanfs.hifzcompanion` and that certificate's SHA-1:
+   - **Google Play:** the app signing key certificate from Play Console → **Test and release → App integrity**. This is the one users need.
+   - **Debug builds:** run `.\gradlew.bat :app:signingReport` and use the SHA-1 listed for the `debug` variant.
+4. Wait a few minutes for the changes to take effect.
 
-To enable Google Drive AppData backup and restore:
+No Web client or client secret is needed.
 
-1. Create or select a Google Cloud project and enable the Google Drive API.
-2. Configure the OAuth consent screen.
-3. Create an **Android** OAuth client (not only a Web client) with:
-
-   - Package name: `ca.salmanfs.hifzcompanion`
-   - Current debug SHA-1: `FB:63:0B:7F:5C:37:42:06:C5:CD:7E:8F:DB:CB:A9:CC:31:42:49:25`
-
-4. If the OAuth app is in Testing mode, add the device's Google account under **Audience → Test users**.
-5. Wait a few minutes for Google Cloud configuration to propagate, uninstall the prior debug app if necessary, then install the newly built APK and connect again.
-
-For release distribution, publish the OAuth audience to **In production**. The app requests only the non-sensitive `drive.appdata` scope. Leaving the audience in Testing limits access to listed test users and makes their authorizations expire after seven days.
-
-The Drive-only flow now uses Google Identity Services `AuthorizationClient` directly and launches its consent resolution. A Web client ID and `HIFZ_GOOGLE_SERVER_CLIENT_ID` are not required for AppData backup. A separately signed release build must have its release certificate SHA-1 registered as another Android OAuth client.
-
-Do not commit OAuth secrets or access tokens. Access tokens obtained at runtime are encrypted with a Tink key protected by Android Keystore before local persistence.
-
-## Release certificate
-
-Create a second Android OAuth client for the signed release APK. Use the same package name and the SHA-1 fingerprint of the release signing certificate. Keep the debug client for Android Studio builds. No Web OAuth client or client secret is used by this app.
-
-If an APK is ever distributed through Google Play, register the Play app-signing certificate SHA-1 instead of the local upload certificate. Google Play re-signs delivered APKs.
+If connecting to Google Drive fails with a configuration error, the installed app's signing certificate isn't registered: add an Android client for its SHA-1.

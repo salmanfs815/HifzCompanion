@@ -1,7 +1,6 @@
 ---
 description: Hifz Companion turns the pages you have memorized into a manageable daily revision plan, so nothing quietly slips away. Private, offline, and free.
 ---
-{% assign has_play = false %}{% if site.play_store_url != "" %}{% assign has_play = true %}{% endif %}
 {% assign has_beta = false %}{% if site.beta_url != "" %}{% assign has_beta = true %}{% endif %}
 
 <section class="hero">
@@ -15,12 +14,10 @@ description: Hifz Companion turns the pages you have memorized into a manageable
         nothing quietly slips away.
       </p>
       <div class="actions">
-        {% if has_play %}
-        <a class="btn btn-primary" href="{{ site.play_store_url }}">Get it on Google Play</a>
-        {% elsif has_beta %}
+        {% if has_beta %}
         <a class="btn btn-primary" href="#beta">Join the beta</a>
         {% else %}
-        <a class="btn btn-primary" href="#download">Download for Android</a>
+        <a class="btn btn-primary" href="{{ site.play_store_url }}">Get it on Google Play</a>
         {% endif %}
         <a class="btn btn-secondary" href="#how-it-works">See how it works</a>
       </div>
@@ -251,6 +248,7 @@ description: Hifz Companion turns the pages you have memorized into a manageable
   </div>
 </section>
 
+{% if has_beta %}
 <section id="beta">
   <div class="wrap">
     <div class="beta">
@@ -259,10 +257,8 @@ description: Hifz Companion turns the pages you have memorized into a manageable
           <span class="eyebrow">Beta testing</span>
           <h2>Help shape Hifz Companion</h2>
           <p>
-            Hifz Companion is heading to the Google Play Store, and before that it needs people
-            who revise regularly to try it in their real routine. If you are doing hifz, have
-            completed it, or are maintaining part of the Qur'an, your feedback is exactly what
-            is needed.
+            Hifz Companion is in closed testing on Google Play before its public release.
+            If you revise regularly, your feedback is exactly what is needed.
           </p>
           <h3>What we ask of testers</h3>
           <ul>
@@ -273,34 +269,21 @@ description: Hifz Companion turns the pages you have memorized into a manageable
         </div>
         <div class="box">
           <h3>How to join</h3>
-          {% if has_beta %}
           <ol>
-            <li>Open the testing link below on your Android phone, signed in to the Google account you use for the Play Store.</li>
-            <li>Tap <b>Become a tester</b>.</li>
-            <li>Follow the link to install Hifz Companion from Google Play. Updates arrive automatically.</li>
+            <li>Join the <a href="{{ site.testers_group_url }}">testers group</a> with the Google account you use for the Play Store.</li>
+            <li>On your phone, open the <a href="{{ site.beta_url }}">testing link</a> and tap <b>Become a tester</b>.</li>
+            <li>Install <a href="{{ site.play_store_url }}">Hifz Companion from Google Play</a>. Updates arrive automatically.</li>
           </ol>
           <div class="actions">
-            <a class="btn btn-primary" href="{{ site.beta_url }}">Join the beta</a>
+            <a class="btn btn-primary" href="{{ site.testers_group_url }}">Join the testers group</a>
             <a class="btn btn-secondary" href="{{ site.feedback_url }}">Send feedback</a>
           </div>
-          {% elsif has_play %}
-          <p>The beta has wrapped up, and Hifz Companion is now on Google Play. Thank you to everyone who tested it! Feedback is always welcome.</p>
-          <div class="actions">
-            <a class="btn btn-primary" href="{{ site.play_store_url }}">Get it on Google Play</a>
-            <a class="btn btn-secondary" href="{{ site.feedback_url }}">Send feedback</a>
-          </div>
-          {% else %}
-          <p>Google Play beta sign-up is opening soon. In the meantime, you can install the latest version directly from GitHub and start revising today.</p>
-          <div class="actions">
-            <a class="btn btn-primary" href="{{ site.apk_url }}">Download the APK</a>
-            <a class="btn btn-secondary" href="{{ site.feedback_url }}">Send feedback</a>
-          </div>
-          {% endif %}
         </div>
       </div>
     </div>
   </div>
 </section>
+{% endif %}
 
 <section class="alt" id="faq">
   <div class="wrap">
@@ -352,17 +335,11 @@ description: Hifz Companion turns the pages you have memorized into a manageable
     <h2>Start revising with Hifz Companion</h2>
     <p class="lede">Set it up in a couple of minutes, then just open it each day.</p>
     <div class="actions">
-      {% if has_play %}
-      <a class="btn btn-primary" href="{{ site.play_store_url }}">Get it on Google Play</a>
-      {% elsif has_beta %}
-      <a class="btn btn-primary" href="{{ site.beta_url }}">Join the beta on Google Play</a>
-      <a class="btn btn-secondary" href="{{ site.apk_url }}">Or download the APK</a>
+      {% if has_beta %}
+      <a class="btn btn-primary" href="#beta">Join the beta</a>
       {% else %}
-      <a class="btn btn-primary" href="{{ site.apk_url }}">Download the APK</a>
+      <a class="btn btn-primary" href="{{ site.play_store_url }}">Get it on Google Play</a>
       {% endif %}
     </div>
-    {% unless has_play %}
-    <p class="hero-note">Installing the APK directly? Android will ask you to allow installs from your browser once. See the <a href="{{ '/guide/' | relative_url }}">guide</a> for update tips.</p>
-    {% endunless %}
   </div>
 </section>

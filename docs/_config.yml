@@ -5,13 +5,14 @@ url: https://salmanfs815.github.io
 baseurl: /HifzCompanion
 repository_url: https://github.com/salmanfs815/HifzCompanion
 
-# Calls to action. Fill these in as the release progresses; the site adapts.
-#   beta_url:       Google Play closed/open testing opt-in link (or a sign-up form).
-#                   While set, the site invites people to join the beta.
-#   play_store_url: Public Google Play listing. Once set, it becomes the main download.
-beta_url: ""
-play_store_url: ""
-apk_url: https://github.com/salmanfs815/HifzCompanion/releases/latest
+# Download links.
+#   play_store_url:  Google Play listing.
+#   beta_url:        Closed testing opt-in link. While set, the site asks people to join the test
+#                    (join the testers group, opt in, then install). Clear it once the app is public.
+#   testers_group_url: Google Group that closed testers join first.
+play_store_url: https://play.google.com/store/apps/details?id=ca.salmanfs.hifzcompanion
+beta_url: https://play.google.com/apps/testing/ca.salmanfs.hifzcompanion/
+testers_group_url: https://groups.google.com/g/hifz-companion-testers
 feedback_url: https://github.com/salmanfs815/HifzCompanion/issues/new
 
 markdown: kramdown

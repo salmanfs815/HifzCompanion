@@ -1,6 +1,6 @@
 # Architecture
 
-Hifz Companion is a modular, local-first Android application. UI code depends on domain contracts; persistence and Google services remain behind implementations. The scheduling engine is a pure Kotlin module with no Android dependency, allowing deterministic JVM tests.
+Hifz Companion is a modular, local-first Android app. UI code depends on domain contracts, with persistence and Google services behind implementations. The scheduler is a pure Kotlin module with no Android dependency, so it is tested on the JVM.
 
 ## Module boundaries
 
@@ -23,13 +23,17 @@ flowchart TD
     Domain --> Scheduler
 ```
 
-Hilt connects repository contracts, Drive storage, local cryptography, ViewModels, and WorkManager workers at the application boundary.
+Hilt wires repositories, Drive storage, local cryptography, ViewModels, the backup worker, and the reminder receivers.
 
-## Local data flow
+## Local data
 
-Compose observes ViewModel state exposed through Kotlin Flow. Use cases read repository contracts and pass scheduling decisions to `HifzScheduler`. Repository implementations persist progress, review history, and scheduler state through Room; preferences such as theme and capacity are stored through DataStore.
+Compose observes ViewModel state through Kotlin Flow. Use cases read repositories and pass scheduling decisions to `HifzScheduler`. Progress, review history, and scheduler state are stored in Room; settings in DataStore.
 
-Review corrections replay recorded history rather than only overwriting the current state. This preserves the invariant that a page's queue, strength, stage, and next date are derived from its review sequence.
+Correcting a rating replays the page's review history, so its queue, strength, stage, and next date always follow from its reviews.
+
+## Reminders
+
+Reminders are AlarmManager alarms allowed while the device is idle: exact when the user allows "Alarms & reminders", otherwise within an hour. Each alarm schedules the next one when it fires. Alarms are set again after a reboot, an app update, or a change to the time, time zone, or alarm permission.
 
 ## Backup flow
 
@@ -46,10 +50,10 @@ sequenceDiagram
     UI->>Drive: Upload versioned hifz_backup.json
 ```
 
-Drive backups are versioned JSON snapshots stored in the user's private AppData area. Decoding and snapshot-version validation complete before repository restore, so a malformed or unsupported file cannot partially overwrite local data.
+Backups are versioned JSON snapshots in the user's private Drive AppData area. A backup is fully decoded and its version checked before anything is restored, so a malformed or unsupported file can't partially overwrite local data. Automatic daily backup runs as a WorkManager job.
 
-Runtime OAuth access tokens are encrypted locally with a Tink key protected by Android Keystore. Tokens are disposable and deliberately excluded from Android system backup.
+OAuth access tokens are encrypted with a Tink key protected by Android Keystore, and are excluded from Android system backup.
 
-## Offline guarantees
+## Offline
 
-Room and DataStore are authoritative for normal operation. Network access is used only for user-initiated or scheduled Google Drive backup. Authorization failure never prevents onboarding from being skipped or revision features from working.
+The network is used only for Google Drive backup and restore. If Google authorization fails, onboarding can still be skipped and every revision feature still works.

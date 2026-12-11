@@ -27,12 +27,10 @@
         <a href="{{ '/#how-it-works' | relative_url }}">How it works</a>
         <a href="{{ '/guide/' | relative_url }}">Guide</a>
         <a href="{{ '/privacy/' | relative_url }}">Privacy</a>
-        {% if site.play_store_url != "" %}
-        <a class="nav-cta" href="{{ site.play_store_url }}">Get the app</a>
-        {% elsif site.beta_url != "" %}
+        {% if site.beta_url != "" %}
         <a class="nav-cta" href="{{ '/#beta' | relative_url }}">Join the beta</a>
         {% else %}
-        <a class="nav-cta" href="{{ '/#download' | relative_url }}">Download</a>
+        <a class="nav-cta" href="{{ site.play_store_url }}">Get the app</a>
         {% endif %}
       </nav>
     </div>

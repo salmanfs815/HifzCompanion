@@ -1,66 +1,30 @@
 # Testing
 
-The suite is organized around fast policy tests, cross-layer workflow tests, Android UI tests, and a small manual release matrix.
-
-## Automated JVM tests
-
-Run all module unit tests:
+## Automated checks
 
 ```powershell
-.\gradlew.bat testDebugUnitTest
+.\gradlew.bat testDebugUnitTest lintDebug assembleRelease
 ```
 
-Coverage includes:
+Unit tests cover the scheduler, onboarding page mapping, manual logging and rating correction, health scores, reminder timing, and end-to-end offline and backup journeys. The backup tests use in-memory Drive storage, including malformed and missing backups, so no Google account is needed.
 
-- Scheduler transitions, queue priority, capacity, overload, custom intervals, recovery exit, inactive pages, and review ordering
-- Onboarding page/Surah mapping
-- Manual logging and activity-rating correction
-- Health-label boundaries
-- End-to-end offline journey: onboarding → daily queue → review → recovery/history
-- End-to-end backup journey: snapshot → JSON encoding → upload → download → decoding → repository restore
-- Malformed and missing backup handling without partial local restore
-
-The backup end-to-end test uses in-memory Drive storage and separate source/destination repositories. This models a restore on a fresh installation without placing live Google credentials in CI.
-
-## Android instrumentation tests
-
-Start an emulator or connect a device, then run:
+With an emulator or device connected:
 
 ```powershell
 .\gradlew.bat connectedDebugAndroidTest
 ```
 
-Compose tests cover the optional Google Drive onboarding surface, actionable authorization errors, restore availability, and the offline skip path. Instrumentation also verifies the installed application ID.
+These cover the Google Drive onboarding screens and keeping the open screen and its input when the activity is recreated.
 
-## Static and build verification
+## Release checklist
 
-```powershell
-.\gradlew.bat lintDebug
-.\gradlew.bat assembleDebug
-.\gradlew.bat assembleRelease
-```
+Release builds are shrunk and obfuscated by R8, and the automated tests don't run that code, so test the release build on Android 8.0 (the oldest supported version) and a current Android version:
 
-The release APK produced by a normal Gradle build is unsigned unless a local signing configuration is provided. Use Android Studio's **Build → Generate Signed Bundle / APK** flow for distribution.
-
-Release builds are shrunk and obfuscated by R8; debug builds are not. The JVM and instrumentation tests run unobfuscated code, so they can't catch code that R8 removed or renamed by mistake. Only testing the release build can.
-
-## Manual release matrix
-
-Before publishing an APK, test the exact signed artifact:
-
-- Clean install on the oldest supported version (Android 8/API 26)
-- Current Android phone profile
-- Dark theme and large font/display scaling
-- Rotate the phone on each screen, including mid-review and on a half-filled form: it should stay put and keep what was entered
-- Onboarding with Google Drive skipped
-- Manual Google Drive backup using the release OAuth client
-- Clear data or install on a second device, then restore from the same Google Account
-- Restore a backup made by the previous release; do this before backing up, because a backup replaces the previous one
-- Back up a second time and confirm it succeeds
-- Open every screen once, including Statistics, each dashboard queue, page details, and the guide
-- A malformed or interrupted backup fails without replacing local data
-- Upgrade over the previous signed release without uninstalling
-- Morning/evening notification permission and delivery, including changing a reminder's time after it has gone off
-- Airplane-mode dashboard, review, history, statistics, and settings
-
-Live Google OAuth and notification timing remain manual tests because they depend on an external account, consent UI, Play Services, and OS scheduling.
+- Upgrade over the previous release without uninstalling, and confirm progress, history and settings are kept
+- Fresh install with Google Drive skipped, in airplane mode
+- Open every screen, including Statistics, each dashboard queue, page details and the guide
+- Rotate the phone on each screen, including mid-review and on a half-filled form: it should stay on the same screen and keep what was entered
+- Dark theme with large font and display size
+- Restore a backup made by the previous release, then back up twice
+- A malformed backup fails without changing local data
+- Morning, evening and weekly reminders arrive with the app closed and the phone idle, and after a reboot; changing a reminder's time takes effect even after it has gone off

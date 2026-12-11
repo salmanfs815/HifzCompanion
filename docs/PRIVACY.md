@@ -1,44 +1,37 @@
 # Privacy and data use
 
-Hifz Companion is designed for private, personal use. It has no advertising SDK, behavioral tracking, or analytics upload service.
+Hifz Companion has no ads, no tracking, and no analytics. The developer has no servers and never receives your data.
 
-## Data stored on the device
+## Data on your phone
 
-The app stores memorized-page selections, revision schedules, review history, notes, preferences, and reminder settings in its private Android storage. Other apps cannot normally access this data.
+The app stores your memorized pages, revision schedule, review history, notes, and settings in its private storage on your phone. If you connect Google Drive, it also stores a Google access token, encrypted with a key held in Android Keystore. This data is excluded from Android's own cloud backup and device transfer; use the app's Google Drive backup to move to a new phone.
 
-Google OAuth access tokens are encrypted locally with a Tink key protected by Android Keystore. Local database and preference files are excluded from Android cloud backup and device transfer so unusable Keystore ciphertext is not silently restored.
+## Optional Google Drive backup
 
-## Optional Google Drive access
-
-Google Drive backup is optional. The app requests only:
+Backup is off unless you turn it on. The app requests only this permission:
 
 `https://www.googleapis.com/auth/drive.appdata`
 
-This permits Hifz Companion to create and manage its own private application data. It does not permit the app to browse or modify ordinary files in the user's Drive.
+It lets Hifz Companion store its own backup file in a private area of your Google Drive. It can't see or change any of your other Drive files.
 
-The uploaded snapshot contains the app data described above as versioned JSON. Hifz Companion does not apply an additional end-to-end encryption layer; access is controlled by the user's Google Account and the private Drive AppData permission.
+The backup is a single file, `hifz_backup.json`, containing the data listed above (except the access token). It is protected by your Google account but isn't separately encrypted by Hifz Companion. Each backup replaces the previous one.
 
-## Network communication
+## Network use
 
-The app communicates with Google only for OAuth authorization and optional Drive backup/restore. Normal scheduling, statistics, review logging, settings, and notifications work offline.
+The app connects to the internet only to sign in to Google and to back up or restore with Google Drive. Everything else works offline.
 
-## Data deletion
+## Deleting your data
 
-You can delete all of your Hifz Companion data yourself at any time; there is nothing to request from the developer. Hifz Companion has no servers and the developer never receives or keeps a copy of your data, so once you complete the steps below nothing is retained anywhere.
+You can delete all your data yourself at any time; there is nothing to request from the developer.
 
-**Data on your phone** (memorized pages, revision schedule, review history, notes, settings, and the encrypted Google access token):
+**On your phone:** open Android **Settings → Apps → Hifz Companion → Storage** and tap **Clear storage**, or uninstall the app.
 
-1. Open Android **Settings → Apps → Hifz Companion → Storage**.
-2. Tap **Clear storage** (or simply uninstall the app).
+**In Google Drive:**
 
-**Google Drive backup** (a single `hifz_backup.json` snapshot of the same data, if you turned on backup):
-
-1. On a computer, open [Google Drive](https://drive.google.com) and select **Settings (gear icon) → Settings → Manage apps**.
+1. On a computer, open [Google Drive](https://drive.google.com) and go to **Settings → Manage apps**.
 2. Find **Hifz Companion**, open **Options**, and choose **Delete hidden app data**.
-3. Optionally, choose **Disconnect from Drive**, or remove Hifz Companion under [Google Account → Security → Your connections to third-party apps & services](https://myaccount.google.com/connections), so the app can no longer access Drive.
+3. Optionally, choose **Disconnect from Drive**, or remove Hifz Companion under [Google Account → Your connections to third-party apps & services](https://myaccount.google.com/connections).
 
-Creating a new backup replaces the previous `hifz_backup.json`; older snapshots are not kept.
+## Source code
 
-## Open-source notice
-
-The source code is publicly available under the MIT License. Users can inspect how local data, OAuth authorization, token protection, and backup are implemented.
+Hifz Companion is open source under the MIT License, so anyone can check how it handles data: https://github.com/salmanfs815/HifzCompanion
