@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -323,9 +324,10 @@ fun SettingsScreen(
 }
 
 @Composable private fun BackupFailureNote(failure: BackupFailure, enabled: Boolean, onRetry: () -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
     val time = java.time.Instant.ofEpochMilli(failure.at)
         .atZone(java.time.ZoneId.systemDefault())
-        .format(DateTimeFormatter.ofPattern("MMM d 'at' h:mm a", Locale.getDefault()))
+        .format(DateTimeFormatter.ofPattern("MMM d 'at' h:mm a", locale))
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Last backup failed", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
