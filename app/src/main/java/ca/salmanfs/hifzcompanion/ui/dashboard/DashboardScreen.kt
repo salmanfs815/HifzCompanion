@@ -20,6 +20,7 @@ import com.hifzcompanion.core.domain.usecase.DashboardStats
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
+import com.hifzcompanion.core.domain.usecase.NextPagesToday
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,10 +36,23 @@ fun DashboardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val schedulerSuggestion by viewModel.schedulerSuggestion.collectAsStateWithLifecycle()
+    val nextPages by viewModel.nextPages.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(viewModel) {
+        viewModel.markedPages.collect { undo ->
+            val result = snackbarHostState.showSnackbar(
+                message = "Page ${undo.page} marked as memorized",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoMarkMemorized(undo)
+        }
+    }
     val windowSize = LocalWindowInfo.current.containerSize
     val isExpanded = with(LocalDensity.current) { windowSize.width.toDp() >= 840.dp }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Dashboard") },
@@ -74,6 +88,9 @@ fun DashboardScreen(
                                 onDismiss = { viewModel.dismissSchedulerSuggestion(suggestion) }
                             )
                         }
+                    },
+                    nextPages = {
+                        nextPages?.let { NextToMemorizeCard(it, onMarkMemorized = viewModel::markMemorized) }
                     }
                 )
             }
@@ -95,7 +112,8 @@ fun DashboardContent(
     onNavigateToStatistics: () -> Unit,
     onNavigateToQueue: (String) -> Unit,
     modifier: Modifier = Modifier,
-    notices: @Composable ColumnScope.() -> Unit = {}
+    notices: @Composable ColumnScope.() -> Unit = {},
+    nextPages: @Composable ColumnScope.() -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -105,6 +123,7 @@ fun DashboardContent(
     ) {
         notices()
         TodayProgressCard(stats.todayProgressPages, stats.totalProgressPages)
+        nextPages()
 
         val columns = if (isExpanded) 3 else 2
         LazyVerticalGrid(
@@ -193,6 +212,33 @@ fun SchedulerSuggestionCard(suggestion: SchedulerSuggestion, onAccept: () -> Uni
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onDismiss) { Text("Not now") }
                 TextButton(onClick = onAccept) { Text("Use these") }
+            }
+        }
+    }
+}
+
+/** The next pages to memorize, from the memorization settings. Hidden once everything is memorized. */
+@Composable
+fun NextToMemorizeCard(next: NextPagesToday, onMarkMemorized: (Int) -> Unit) {
+    if (next.pages.isEmpty() && next.upNext == null) return
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                if (next.pagesPerDay == 1) "Next to memorize" else "Next to memorize today",
+                style = MaterialTheme.typography.titleMedium
+            )
+            if (next.pages.isEmpty()) {
+                Text(
+                    "Done for today. Next: ${next.upNext?.label}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            next.pages.forEach { page ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(page.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { onMarkMemorized(page.page) }) { Text("Mark as memorized") }
+                }
             }
         }
     }

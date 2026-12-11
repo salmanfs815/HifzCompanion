@@ -11,6 +11,10 @@ import kotlinx.coroutines.launch
 import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
 import com.hifzcompanion.core.domain.usecase.GetSchedulerSuggestionUseCase
 import com.hifzcompanion.core.domain.usecase.UpdateSchedulerSettingsUseCase
+import com.hifzcompanion.core.domain.usecase.GetNextPagesUseCase
+import com.hifzcompanion.core.domain.usecase.MarkPageMemorizedUseCase
+import com.hifzcompanion.core.domain.usecase.NextPagesToday
+import kotlinx.coroutines.channels.Channel
 import javax.inject.Inject
 
 sealed interface DashboardUiState {
@@ -24,8 +28,26 @@ class DashboardViewModel @Inject constructor(
     getDashboardStatsUseCase: GetDashboardStatsUseCase,
     notificationManager: ReviewNotificationManager,
     getSchedulerSuggestion: GetSchedulerSuggestionUseCase,
-    private val schedulerSettings: UpdateSchedulerSettingsUseCase
+    private val schedulerSettings: UpdateSchedulerSettingsUseCase,
+    getNextPages: GetNextPagesUseCase,
+    private val markPageMemorized: MarkPageMemorizedUseCase
 ) : ViewModel() {
+
+    /** Today's suggested new pages; null while loading. */
+    val nextPages: StateFlow<NextPagesToday?> = getNextPages()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    private val _markedPages = Channel<MarkPageMemorizedUseCase.Undo>(Channel.BUFFERED)
+    /** A page just marked memorized, for the snackbar that offers Undo. */
+    val markedPages: Flow<MarkPageMemorizedUseCase.Undo> = _markedPages.receiveAsFlow()
+
+    fun markMemorized(page: Int) {
+        viewModelScope.launch { _markedPages.send(markPageMemorized(page)) }
+    }
+
+    fun undoMarkMemorized(undo: MarkPageMemorizedUseCase.Undo) {
+        viewModelScope.launch { markPageMemorized.undo(undo) }
+    }
 
     /** A suggested review plan when the memorized pages have changed a lot, or at the monthly check. */
     val schedulerSuggestion: StateFlow<SchedulerSuggestion?> = getSchedulerSuggestion()

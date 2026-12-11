@@ -1,6 +1,8 @@
 package com.hifzcompanion.core.domain.usecase
 
 import com.hifzcompanion.core.domain.models.CURRENT_SCHEDULE_VERSION
+import com.hifzcompanion.core.domain.models.MemorizationDirection
+import com.hifzcompanion.core.domain.models.MemorizeBy
 import com.hifzcompanion.core.domain.models.ReviewRecord
 import com.hifzcompanion.core.domain.models.ReviewType
 import com.hifzcompanion.core.domain.models.UserSettings
@@ -11,6 +13,8 @@ import com.hifzcompanion.scheduler.HifzScheduler
 import com.hifzcompanion.scheduler.models.Progress
 import com.hifzcompanion.scheduler.models.QueueType
 import com.hifzcompanion.scheduler.models.ReviewResult
+import com.hifzcompanion.scheduler.models.SchedulerStage
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -106,4 +110,72 @@ private class MemoryRepository(initial: List<Progress>) : HifzRepository {
     override suspend fun recordReview(unitId: Int, result: ReviewResult, date: LocalDate, reviewType: ReviewType, durationSeconds: Int, notes: String?) = Unit
     override fun getReviewCountForDate(date: LocalDate): Flow<Int> = flowOf(0)
     override suspend fun deleteProgressAndHistory(unitId: Int) { progress.update { it - unitId } }
+}
+
+class NextPagesUseCaseTest {
+    private val today = LocalDate.now()
+    private val juzAmma = (582..604).toList()
+
+    private fun onboarded(page: Int) = Progress(
+        page, QueueType.LONG_TERM, 0, today.plusDays((page % 14).toLong()), null, null,
+        stage = SchedulerStage.ROTATING, dateMemorized = today
+    )
+
+    @Test
+    fun upgradeInfersTheMemorizationPlanFromMemorizedPages() = runTest {
+        val repository = MemoryRepository(juzAmma.map(::onboarded))
+        val settings = MemorySettings(UserSettings(onboardingCompleted = true, memorizationDirection = MemorizationDirection.FORWARD))
+
+        UpgradeSavedScheduleUseCase(repository, settings, HifzScheduler())(today)
+
+        assertEquals(MemorizationDirection.BACKWARD, settings.value.value.memorizationDirection)
+        assertEquals(MemorizeBy.JUZ, settings.value.value.memorizeBy)
+    }
+
+    @Test
+    fun pagesAddedAtOnboardingDoNotCountAsMemorizedToday() = runTest {
+        val repository = MemoryRepository(juzAmma.map(::onboarded))
+        val settings = MemorySettings(UserSettings(onboardingCompleted = true))
+
+        val next = GetNextPagesUseCase(repository, settings)().first()
+
+        assertEquals(0, next.memorizedToday)
+        assertEquals(listOf(580), next.pages.map { it.page })
+        assertEquals(null, next.upNext)
+    }
+
+    @Test
+    fun markAsMemorizedMovesOnForTheDayAndUndoPutsThePageBack() = runTest {
+        val repository = MemoryRepository(juzAmma.map(::onboarded))
+        val settings = MemorySettings(UserSettings(onboardingCompleted = true, scheduleVersion = CURRENT_SCHEDULE_VERSION))
+        val mark = MarkPageMemorizedUseCase(repository, LogManualReviewUseCase(repository, settings, HifzScheduler()))
+        val nextPages = GetNextPagesUseCase(repository, settings)
+
+        val undo = mark(580)
+
+        val marked = repository.progress.value.getValue(580)
+        assertEquals(QueueType.NEW, marked.queueType)
+        assertEquals(today, marked.dateMemorized)
+        assertTrue(marked.nextReviewDate > today)
+        val afterMark = nextPages().first()
+        assertEquals(1, afterMark.memorizedToday)
+        assertTrue(afterMark.pages.isEmpty())
+        assertEquals(581, afterMark.upNext?.page)
+
+        mark.undo(undo)
+
+        assertEquals(null, repository.progress.value[580])
+        assertEquals(listOf(580), nextPages().first().pages.map { it.page })
+    }
+
+    @Test
+    fun twoPagesADaySuggestsTwoAndCountsDown() = runTest {
+        val repository = MemoryRepository(juzAmma.map(::onboarded))
+        val settings = MemorySettings(UserSettings(onboardingCompleted = true, newPagesPerDay = 2))
+        val mark = MarkPageMemorizedUseCase(repository, LogManualReviewUseCase(repository, settings, HifzScheduler()))
+
+        assertEquals(listOf(580, 581), GetNextPagesUseCase(repository, settings)().first().pages.map { it.page })
+        mark(580)
+        assertEquals(listOf(581), GetNextPagesUseCase(repository, settings)().first().pages.map { it.page })
+    }
 }

@@ -43,6 +43,9 @@ import com.hifzcompanion.backup.worker.BackupWorker
 import com.hifzcompanion.core.domain.models.AppTheme
 import com.hifzcompanion.core.domain.models.UserSettings
 import com.hifzcompanion.core.domain.models.ReviewOrder
+import com.hifzcompanion.core.domain.models.MemorizationDirection
+import com.hifzcompanion.core.domain.models.MemorizeBy
+import com.hifzcompanion.core.ui.ChoiceSetting
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
@@ -201,10 +204,32 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text("Memorization", style = MaterialTheme.typography.titleLarge)
-            Text("Correct pages, Surahs, or Juz selected during onboarding.", style = MaterialTheme.typography.bodySmall)
+            Text("Add or remove pages you've memorized.", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = onEditMemorization, modifier = Modifier.fillMaxWidth()) {
                 Text("Update current memorization")
             }
+            Text("The dashboard suggests the next pages to memorize using these.", style = MaterialTheme.typography.bodySmall)
+            ChoiceSetting(
+                label = "Direction",
+                selected = settings.memorizationDirection,
+                options = MemorizationDirection.entries,
+                optionLabel = { it.label },
+                onSelect = { direction -> viewModel.update { it.copy(memorizationDirection = direction) } }
+            )
+            ChoiceSetting(
+                label = "Memorize",
+                selected = settings.memorizeBy,
+                options = MemorizeBy.entries,
+                optionLabel = { it.label },
+                onSelect = { unit -> viewModel.update { it.copy(memorizeBy = unit) } }
+            )
+            ChoiceSetting(
+                label = "New pages a day",
+                selected = settings.newPagesPerDay,
+                options = (1..5).toList(),
+                optionLabel = { if (it == 1) "1 page" else "$it pages" },
+                onSelect = { pages -> viewModel.update { it.copy(newPagesPerDay = pages) } }
+            )
 
             HorizontalDivider()
             Text("Scheduler", style = MaterialTheme.typography.titleLarge)

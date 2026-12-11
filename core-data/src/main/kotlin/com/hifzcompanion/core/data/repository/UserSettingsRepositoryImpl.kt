@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.domain.models.AppTheme
 import com.hifzcompanion.core.domain.models.ReviewOrder
+import com.hifzcompanion.core.domain.models.MemorizationDirection
+import com.hifzcompanion.core.domain.models.MemorizeBy
 import com.hifzcompanion.core.domain.models.SessionSortOrder
 import com.hifzcompanion.core.domain.models.UserSettings
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
@@ -51,6 +53,9 @@ class UserSettingsRepositoryImpl @Inject constructor(
         val WEEKLY_NOTIFICATION_DAY = intPreferencesKey("weekly_notification_day")
         val AUTOMATIC_BACKUP_ENABLED = booleanPreferencesKey("automatic_backup_enabled")
         val BACKUP_TIME = stringPreferencesKey("backup_time")
+        val MEMORIZATION_DIRECTION = stringPreferencesKey("memorization_direction")
+        val MEMORIZE_BY = stringPreferencesKey("memorize_by")
+        val NEW_PAGES_PER_DAY = intPreferencesKey("new_pages_per_day")
         val AUTO_ADVANCE = booleanPreferencesKey("auto_advance")
         val THEME = stringPreferencesKey("theme")
         val SESSION_SORT_ORDER = stringPreferencesKey("session_sort_order")
@@ -76,6 +81,9 @@ class UserSettingsRepositoryImpl @Inject constructor(
                 weeklyNotificationDay = preferences[Keys.WEEKLY_NOTIFICATION_DAY] ?: 7,
                 automaticBackupEnabled = preferences[Keys.AUTOMATIC_BACKUP_ENABLED] ?: false,
                 backupTime = preferences[Keys.BACKUP_TIME] ?: "02:00",
+                memorizationDirection = enumValueOrDefault(preferences[Keys.MEMORIZATION_DIRECTION], MemorizationDirection.BACKWARD),
+                memorizeBy = enumValueOrDefault(preferences[Keys.MEMORIZE_BY], MemorizeBy.SURAH),
+                newPagesPerDay = preferences[Keys.NEW_PAGES_PER_DAY] ?: 1,
                 autoAdvance = preferences[Keys.AUTO_ADVANCE] ?: true,
                 theme = enumValueOrDefault(preferences[Keys.THEME], AppTheme.SYSTEM),
                 sessionSortOrder = enumValueOrDefault(preferences[Keys.SESSION_SORT_ORDER], SessionSortOrder.PRIORITY)
@@ -104,6 +112,9 @@ class UserSettingsRepositoryImpl @Inject constructor(
             preferences[Keys.WEEKLY_NOTIFICATION_DAY] = settings.weeklyNotificationDay
             preferences[Keys.AUTOMATIC_BACKUP_ENABLED] = settings.automaticBackupEnabled
             preferences[Keys.BACKUP_TIME] = settings.backupTime
+            preferences[Keys.MEMORIZATION_DIRECTION] = settings.memorizationDirection.name
+            preferences[Keys.MEMORIZE_BY] = settings.memorizeBy.name
+            preferences[Keys.NEW_PAGES_PER_DAY] = settings.newPagesPerDay
             preferences[Keys.AUTO_ADVANCE] = settings.autoAdvance
             preferences[Keys.THEME] = settings.theme.name
             preferences[Keys.SESSION_SORT_ORDER] = settings.sessionSortOrder.name

@@ -32,6 +32,12 @@ data class UserSettings(
     val morningNotificationTime: String = "08:00",
     val eveningNotificationTime: String = "20:00",
     val weeklyNotificationDay: Int = 7,
+    /** Order of surahs or juz for new memorization; inferred at onboarding. */
+    val memorizationDirection: MemorizationDirection = MemorizationDirection.BACKWARD,
+    /** Unit new memorization follows; inferred at onboarding. */
+    val memorizeBy: MemorizeBy = MemorizeBy.SURAH,
+    /** Pages the dashboard suggests memorizing each day. */
+    val newPagesPerDay: Int = 1,
     val automaticBackupEnabled: Boolean = false,
     /** Time of day ("HH:mm") the automatic backup aims for. */
     val backupTime: String = "02:00",
@@ -65,3 +71,17 @@ enum class AppTheme { SYSTEM, LIGHT, DARK }
 /** Display order of today's already-selected review pages; does not change which pages are selected. */
 @Serializable
 enum class SessionSortOrder { PRIORITY, PAGE_NUMBER }
+
+/** Forward from Al-Fatihah, or backward from An-Nas. Applies to surahs or juz, not to pages within them. */
+@Serializable
+enum class MemorizationDirection(val label: String) {
+    FORWARD("Forward from Al-Fatihah"),
+    BACKWARD("Backward from An-Nas")
+}
+
+@Serializable
+enum class MemorizeBy(val label: String) {
+    SURAH("Surah by surah"),
+    JUZ("Juz by juz"),
+    PAGE("Page by page")
+}

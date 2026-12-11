@@ -18,7 +18,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.salmanfs.hifzcompanion.ui.components.HifzLogo
 import ca.salmanfs.hifzcompanion.ui.guide.AppGuideScreen
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.hifzcompanion.core.domain.models.MushafType
+import com.hifzcompanion.core.domain.models.MemorizationDirection
+import com.hifzcompanion.core.domain.models.MemorizeBy
+import com.hifzcompanion.core.ui.ChoiceSetting
 import com.hifzcompanion.core.ui.MemorizationSelector
 import android.app.Activity
 import android.app.PendingIntent
@@ -96,14 +98,15 @@ fun OnboardingScreen(
                             isBusy = uiState.isBusy,
                             message = uiState.message
                         )
-                        2 -> ChooseMushafStep(
-                            selected = uiState.mushafType,
-                            onSelect = { viewModel.setMushafType(it) }
-                        )
-                        3 -> ProgressInputStep(
+                        2 -> ProgressInputStep(
                             selectedPages = uiState.memorizedPages,
-                            reviewPlan = uiState.reviewPlan,
                             onSetPages = { viewModel.setMemorizedPages(it) }
+                        )
+                        3 -> PlanStep(
+                            state = uiState,
+                            onDirection = viewModel::setDirection,
+                            onMemorizeBy = viewModel::setMemorizeBy,
+                            onPagesPerDay = viewModel::setPagesPerDay
                         )
                     }
                 }
@@ -182,50 +185,21 @@ fun GoogleSignInStep(
     }
 }
 
-@Composable
-fun ChooseMushafStep(selected: MushafType, onSelect: (MushafType) -> Unit) {
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Choose Mushaf Type", style = MaterialTheme.typography.headlineSmall)
-        MushafType.supported.forEach { type ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(selected = selected == type, onClick = { onSelect(type) })
-                Text(type.label)
-            }
-        }
-        Text(
-            "Page numbers follow this layout. Other mushaf layouts are not supported yet.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        MushafCompanionNote()
-    }
-}
-
 private const val QURAN_FOR_ANDROID_URL = "https://play.google.com/store/apps/details?id=com.quran.labs.androidquran"
 
 /** Hifz Companion has no Qur'an text, so point people to a mushaf app with the same page layout. */
 @Composable
-private fun MushafCompanionNote() {
+internal fun MushafCompanionNote(modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text("No mushaf built in", style = MaterialTheme.typography.titleMedium)
-            Text(
-                "Hifz Companion plans and tracks your revision, but it doesn't include the Qur'an text. " +
-                    "Recite from a printed 15-line Madinah mushaf, or pair it with Quran for Android, " +
-                    "a free mushaf app with the same page numbers.",
-                style = MaterialTheme.typography.bodyMedium
-            )
-            OutlinedButton(onClick = { runCatching { uriHandler.openUri(QURAN_FOR_ANDROID_URL) } }) {
-                Text("Get Quran for Android")
-            }
+    Column(modifier = modifier) {
+        Text(
+            "Pages follow the 15-line Madinah mushaf. The app doesn't include the Qur'an text, so recite " +
+                "from a printed mushaf or from Quran for Android, a free app with the same page numbers.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        TextButton(onClick = { runCatching { uriHandler.openUri(QURAN_FOR_ANDROID_URL) } }) {
+            Text("Get Quran for Android")
         }
     }
 }
@@ -233,23 +207,81 @@ private fun MushafCompanionNote() {
 @Composable
 fun ProgressInputStep(
     selectedPages: List<Int>,
-    reviewPlan: String,
     onSetPages: (List<Int>) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("How much have you memorized?", style = MaterialTheme.typography.headlineSmall)
-        Text("Choose by page, scroll through Surah names, or select complete Juz.", style = MaterialTheme.typography.bodyMedium)
+        Text("Choose by page, surah or juz. Leave it empty if you're just starting.", style = MaterialTheme.typography.bodyMedium)
         MemorizationSelector(
             selectedPages = selectedPages,
             onSelectionChange = onSetPages,
             modifier = Modifier.fillMaxWidth().weight(1f)
         )
-        if (selectedPages.isNotEmpty()) {
+        MushafCompanionNote()
+    }
+}
+
+/** What the app inferred from the memorized pages. Nothing here has to be answered. */
+@Composable
+fun PlanStep(
+    state: OnboardingUiState,
+    onDirection: (MemorizationDirection) -> Unit,
+    onMemorizeBy: (MemorizeBy) -> Unit,
+    onPagesPerDay: (Int) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Your plan", style = MaterialTheme.typography.headlineSmall)
+        if (state.memorizedPages.isNotEmpty()) {
             Text(
-                "$reviewPlan, based on the pages you've memorized. You can change this later in Settings.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                "Review: ${state.reviewPlan}, based on the pages you've memorized.",
+                style = MaterialTheme.typography.bodyLarge
             )
         }
+        Text(
+            if (state.memorizedPages.isEmpty()) {
+                "New memorization: you haven't selected any pages, so you'll start with the short surahs at the end of the Qur'an."
+            } else {
+                "New memorization, based on what you've memorized:"
+            },
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                ChoiceSetting(
+                    label = "Direction",
+                    selected = state.direction,
+                    options = MemorizationDirection.entries,
+                    optionLabel = { it.label },
+                    onSelect = onDirection
+                )
+                ChoiceSetting(
+                    label = "Memorize",
+                    selected = state.memorizeBy,
+                    options = MemorizeBy.entries,
+                    optionLabel = { it.label },
+                    onSelect = onMemorizeBy
+                )
+                ChoiceSetting(
+                    label = "New pages a day",
+                    selected = state.pagesPerDay,
+                    options = (1..OnboardingViewModel.MAX_PAGES_PER_DAY).toList(),
+                    optionLabel = { if (it == 1) "1 page" else "$it pages" },
+                    onSelect = onPagesPerDay
+                )
+            }
+        }
+        Text(
+            state.firstSuggestion?.let { "First page to memorize: ${it.label}" }
+                ?: "You've memorized the whole Qur'an, so there's no new page to suggest.",
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Text(
+            "You can change any of this later in Settings.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
