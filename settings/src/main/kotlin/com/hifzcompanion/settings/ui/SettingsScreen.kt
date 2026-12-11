@@ -42,6 +42,11 @@ import com.hifzcompanion.core.domain.models.AppTheme
 import com.hifzcompanion.core.domain.models.UserSettings
 import com.hifzcompanion.core.domain.models.ReviewOrder
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
+import com.hifzcompanion.core.domain.repository.HifzRepository
+import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
+import com.hifzcompanion.core.domain.usecase.GetSchedulerSuggestionUseCase
+import com.hifzcompanion.core.domain.usecase.UpdateSchedulerSettingsUseCase
+import com.hifzcompanion.core.domain.usecase.memorizedPageCount
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -55,7 +60,9 @@ data class SettingsUiState(
     val settings: UserSettings = UserSettings(),
     val isBusy: Boolean = false,
     val message: String? = null,
-    val lastSuccessfulBackup: Long? = null
+    val lastSuccessfulBackup: Long? = null,
+    val memorizedPages: Int = 0,
+    val schedulerSuggestion: SchedulerSuggestion? = null
 )
 
 @HiltViewModel
@@ -63,15 +70,26 @@ class SettingsViewModel @Inject constructor(
     private val repository: UserSettingsRepository,
     private val authManager: GoogleAuthManager,
     private val sessionStore: BackupSessionStore,
-    private val backupManager: BackupManager
+    private val backupManager: BackupManager,
+    hifzRepository: HifzRepository,
+    getSchedulerSuggestion: GetSchedulerSuggestionUseCase,
+    private val schedulerSettings: UpdateSchedulerSettingsUseCase
 ) : ViewModel() {
     private val busy = MutableStateFlow(false)
     private val message = MutableStateFlow<String?>(null)
-    val state = combine(repository.getUserSettings(), busy, message, sessionStore.lastSuccessfulBackup) {
-            settings, isBusy, status, lastBackup ->
-        SettingsUiState(settings, isBusy, status, lastBackup)
+    private val scheduler = combine(hifzRepository.memorizedPageCount(), getSchedulerSuggestion()) { pages, suggestion ->
+        pages to suggestion
+    }
+    val state = combine(repository.getUserSettings(), busy, message, sessionStore.lastSuccessfulBackup, scheduler) {
+            settings, isBusy, status, lastBackup, (pages, suggestion) ->
+        SettingsUiState(settings, isBusy, status, lastBackup, pages, suggestion)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
+
+    fun acceptSchedulerSuggestion(suggestion: SchedulerSuggestion) = viewModelScope.launch { schedulerSettings.accept(suggestion) }
+    fun dismissSchedulerSuggestion(suggestion: SchedulerSuggestion) = viewModelScope.launch { schedulerSettings.dismiss(suggestion) }
+    fun setRotationDays(days: Int) = viewModelScope.launch { schedulerSettings.setRotationDays(days) }
+    fun setDailyGoal(pages: Int) = viewModelScope.launch { schedulerSettings.setDailyGoal(pages) }
 
     fun update(transform: (UserSettings) -> UserSettings) = viewModelScope.launch {
         repository.updateUserSettings(transform(state.value.settings))
@@ -169,13 +187,18 @@ fun SettingsScreen(
 
             HorizontalDivider()
             Text("Scheduler", style = MaterialTheme.typography.titleLarge)
-            SettingSlider("Daily capacity", "Usual maximum number of review pages assigned per day.", settings.dailyCapacity, 10..60) { viewModel.update { s -> s.copy(dailyCapacity = it) } }
-            SettingSlider("Minimum pages", "On light days, pages due soonest are pulled forward to reach this. Skipping them never makes them overdue.", settings.minimumPages, 1..30) { viewModel.update { s -> s.copy(minimumPages = it) } }
-            SettingSlider("Rotation days", "Number of days in which the app aims to cycle through memorized pages.", settings.rotationDays, 7..60) { viewModel.update { s -> s.copy(rotationDays = it) } }
-            SettingSlider("Maximum overload", "Allows urgent recovery and backlog work to exceed daily capacity.", settings.maximumOverloadPercent, 100..200, "%") { viewModel.update { s -> s.copy(maximumOverloadPercent = it) } }
+            SchedulerSettingsSection(
+                settings = settings,
+                memorizedPages = state.memorizedPages,
+                suggestion = state.schedulerSuggestion,
+                onAcceptSuggestion = { viewModel.acceptSchedulerSuggestion(it) },
+                onDismissSuggestion = { viewModel.dismissSchedulerSuggestion(it) },
+                onRotationDays = { viewModel.setRotationDays(it) },
+                onDailyGoal = { viewModel.setDailyGoal(it) }
+            )
             SettingSlider("Strong reviews to exit recovery", "Consecutive Strong ratings needed before a weak page returns to rotation.", settings.recoveryStrongReviewsRequired, 1..5) { viewModel.update { s -> s.copy(recoveryStrongReviewsRequired = it) } }
             Text("Review order")
-            Text("Controls how long-term pages are prioritized when more pages are due than fit today.", style = MaterialTheme.typography.bodySmall)
+            Text("Which long-term pages come first in a session. When more are due than the daily goal, the ones closest to the end of their review cycle always come first.", style = MaterialTheme.typography.bodySmall)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 ReviewOrder.entries.forEachIndexed { index, order ->
                     SegmentedButton(
@@ -187,9 +210,6 @@ fun SettingsScreen(
             }
             SwitchSetting("Auto-advance after rating", settings.autoAdvance) { viewModel.update { s -> s.copy(autoAdvance = it) } }
             Text("Move automatically to the next page after choosing a strength.", style = MaterialTheme.typography.bodySmall)
-            ScheduleField("New schedule", "Day intervals used while newly memorized pages stabilize.", settings.newSchedule) { viewModel.update { s -> s.copy(newSchedule = it) } }
-            ScheduleField("Weak schedule", "Day intervals used to rebuild pages rated Weak.", settings.weakSchedule) { viewModel.update { s -> s.copy(weakSchedule = it) } }
-            ScheduleField("Failed schedule", "Day intervals used after a Failed recitation.", settings.failedSchedule) { viewModel.update { s -> s.copy(failedSchedule = it) } }
 
             HorizontalDivider()
             Text("Notifications", style = MaterialTheme.typography.titleLarge)
@@ -316,17 +336,6 @@ fun SettingsScreen(
 }
 
 private fun DayOfWeek.displayName(): String = name.lowercase().replaceFirstChar(Char::uppercase)
-
-@Composable private fun ScheduleField(label: String, description: String, values: List<Int>, onChange: (List<Int>) -> Unit) {
-    Column {
-        OutlinedTextField(
-            value = values.joinToString(","),
-            onValueChange = { text -> text.split(',').mapNotNull(String::trim).mapNotNull(String::toIntOrNull).takeIf(List<Int>::isNotEmpty)?.let(onChange) },
-            label = { Text("$label (days)") }, modifier = Modifier.fillMaxWidth(), singleLine = true
-        )
-        Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun TimeField(label: String, value: String, onChange: (String) -> Unit) {

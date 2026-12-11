@@ -102,6 +102,7 @@ fun OnboardingScreen(
                         )
                         3 -> ProgressInputStep(
                             selectedPages = uiState.memorizedPages,
+                            reviewPlan = uiState.reviewPlan,
                             onSetPages = { viewModel.setMemorizedPages(it) }
                         )
                     }
@@ -232,6 +233,7 @@ private fun MushafCompanionNote() {
 @Composable
 fun ProgressInputStep(
     selectedPages: List<Int>,
+    reviewPlan: String,
     onSetPages: (List<Int>) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -242,5 +244,12 @@ fun ProgressInputStep(
             onSelectionChange = onSetPages,
             modifier = Modifier.fillMaxWidth().weight(1f)
         )
+        if (selectedPages.isNotEmpty()) {
+            Text(
+                "$reviewPlan, based on the pages you've memorized. You can change this later in Settings.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }

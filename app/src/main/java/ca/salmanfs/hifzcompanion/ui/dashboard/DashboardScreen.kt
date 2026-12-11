@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hifzcompanion.core.domain.usecase.DashboardStats
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,6 +34,7 @@ fun DashboardScreen(
     onNavigateToQueue: (String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val schedulerSuggestion by viewModel.schedulerSuggestion.collectAsStateWithLifecycle()
     val windowSize = LocalWindowInfo.current.containerSize
     val isExpanded = with(LocalDensity.current) { windowSize.width.toDp() >= 840.dp }
 
@@ -63,7 +65,16 @@ fun DashboardScreen(
                     onNavigateToManualLog = onNavigateToManualLog,
                     onNavigateToStatistics = onNavigateToStatistics,
                     onNavigateToQueue = onNavigateToQueue,
-                    modifier = Modifier.padding(padding)
+                    modifier = Modifier.padding(padding),
+                    notices = {
+                        schedulerSuggestion?.let { suggestion ->
+                            SchedulerSuggestionCard(
+                                suggestion = suggestion,
+                                onAccept = { viewModel.acceptSchedulerSuggestion(suggestion) },
+                                onDismiss = { viewModel.dismissSchedulerSuggestion(suggestion) }
+                            )
+                        }
+                    }
                 )
             }
             is DashboardUiState.Error -> {
@@ -83,7 +94,8 @@ fun DashboardContent(
     onNavigateToManualLog: () -> Unit,
     onNavigateToStatistics: () -> Unit,
     onNavigateToQueue: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    notices: @Composable ColumnScope.() -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -91,6 +103,7 @@ fun DashboardContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        notices()
         TodayProgressCard(stats.todayProgressPages, stats.totalProgressPages)
 
         val columns = if (isExpanded) 3 else 2
@@ -164,6 +177,23 @@ fun StatCard(label: String, value: String, icon: ImageVector, onClick: () -> Uni
             Spacer(modifier = Modifier.height(4.dp))
             Text(label, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+fun SchedulerSuggestionCard(suggestion: SchedulerSuggestion, onAccept: () -> Unit, onDismiss: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Suggested review plan", style = MaterialTheme.typography.titleMedium)
+            Text("${suggestion.reason} ${suggestion.changes}", style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismiss) { Text("Not now") }
+                TextButton(onClick = onAccept) { Text("Use these") }
+            }
         }
     }
 }

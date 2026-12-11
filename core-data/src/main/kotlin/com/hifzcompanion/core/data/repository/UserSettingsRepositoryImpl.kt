@@ -25,16 +25,25 @@ class UserSettingsRepositoryImpl @Inject constructor(
         val MUSHAF_TYPE = stringPreferencesKey("mushaf_type")
         /** No longer used; removed from saved settings on the next write. */
         val LEGACY_MEMORIZATION_ORDER = stringPreferencesKey("memorization_order")
-        val DAILY_TARGET_PAGES = intPreferencesKey("daily_target_pages")
-        val IS_AUTO_TARGET = booleanPreferencesKey("is_auto_target")
+        /** Settings the scheduler now derives itself; removed from saved settings on the next write. */
+        val LEGACY_KEYS = listOf(
+            intPreferencesKey("daily_target_pages"),
+            booleanPreferencesKey("is_auto_target"),
+            intPreferencesKey("daily_capacity"),
+            intPreferencesKey("minimum_pages"),
+            intPreferencesKey("maximum_overload_percent"),
+            stringPreferencesKey("new_schedule"),
+            stringPreferencesKey("weak_schedule"),
+            stringPreferencesKey("failed_schedule")
+        )
         val REVIEW_ORDER = stringPreferencesKey("review_order")
-        val DAILY_CAPACITY = intPreferencesKey("daily_capacity")
-        val MINIMUM_PAGES = intPreferencesKey("minimum_pages")
         val ROTATION_DAYS = intPreferencesKey("rotation_days")
-        val MAXIMUM_OVERLOAD_PERCENT = intPreferencesKey("maximum_overload_percent")
-        val NEW_SCHEDULE = stringPreferencesKey("new_schedule")
-        val WEAK_SCHEDULE = stringPreferencesKey("weak_schedule")
-        val FAILED_SCHEDULE = stringPreferencesKey("failed_schedule")
+        val DAILY_GOAL = intPreferencesKey("daily_goal")
+        val SCHEDULER_SETTINGS_BASIS_PAGES = intPreferencesKey("scheduler_settings_basis_pages")
+        val SCHEDULER_SETTINGS_CHECKED_ON = stringPreferencesKey("scheduler_settings_checked_on")
+        val DISMISSED_SCHEDULER_SUGGESTION = stringPreferencesKey("dismissed_scheduler_suggestion")
+        val SCHEDULE_VERSION = intPreferencesKey("schedule_version")
+        val EXTRA_PAGES_EXPLAINED = booleanPreferencesKey("extra_pages_explained")
         val RECOVERY_STRONG_REVIEWS_REQUIRED = intPreferencesKey("recovery_strong_reviews_required")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val MORNING_NOTIFICATION_TIME = stringPreferencesKey("morning_notification_time")
@@ -51,16 +60,14 @@ class UserSettingsRepositoryImpl @Inject constructor(
             UserSettings(
                 onboardingCompleted = preferences[Keys.ONBOARDING_COMPLETED] ?: false,
                 mushafType = MushafType.valueOf(preferences[Keys.MUSHAF_TYPE] ?: MushafType.MADINAH.name),
-                dailyTargetPages = preferences[Keys.DAILY_TARGET_PAGES] ?: 1,
-                isAutoTarget = preferences[Keys.IS_AUTO_TARGET] ?: true,
                 reviewOrder = enumValueOrDefault(preferences[Keys.REVIEW_ORDER], ReviewOrder.OLDEST_FIRST),
-                dailyCapacity = preferences[Keys.DAILY_CAPACITY] ?: 20,
-                minimumPages = preferences[Keys.MINIMUM_PAGES] ?: 10,
                 rotationDays = preferences[Keys.ROTATION_DAYS] ?: 14,
-                maximumOverloadPercent = preferences[Keys.MAXIMUM_OVERLOAD_PERCENT] ?: 150,
-                newSchedule = parseSchedule(preferences[Keys.NEW_SCHEDULE], listOf(0, 1, 2, 3, 4, 5, 6, 7, 10, 14, 21, 30)),
-                weakSchedule = parseSchedule(preferences[Keys.WEAK_SCHEDULE], listOf(1, 3, 7)),
-                failedSchedule = parseSchedule(preferences[Keys.FAILED_SCHEDULE], listOf(0, 1, 3, 7, 14, 30)),
+                dailyGoal = preferences[Keys.DAILY_GOAL] ?: 0,
+                schedulerSettingsBasisPages = preferences[Keys.SCHEDULER_SETTINGS_BASIS_PAGES] ?: -1,
+                schedulerSettingsCheckedOn = preferences[Keys.SCHEDULER_SETTINGS_CHECKED_ON] ?: "",
+                dismissedSchedulerSuggestion = preferences[Keys.DISMISSED_SCHEDULER_SUGGESTION] ?: "",
+                scheduleVersion = preferences[Keys.SCHEDULE_VERSION] ?: 0,
+                extraPagesExplained = preferences[Keys.EXTRA_PAGES_EXPLAINED] ?: false,
                 recoveryStrongReviewsRequired = preferences[Keys.RECOVERY_STRONG_REVIEWS_REQUIRED] ?: 2,
                 notificationsEnabled = preferences[Keys.NOTIFICATIONS_ENABLED] ?: true,
                 morningNotificationTime = preferences[Keys.MORNING_NOTIFICATION_TIME] ?: "08:00",
@@ -79,16 +86,15 @@ class UserSettingsRepositoryImpl @Inject constructor(
             preferences[Keys.ONBOARDING_COMPLETED] = settings.onboardingCompleted
             preferences[Keys.MUSHAF_TYPE] = settings.mushafType.name
             preferences.remove(Keys.LEGACY_MEMORIZATION_ORDER)
-            preferences[Keys.DAILY_TARGET_PAGES] = settings.dailyTargetPages
-            preferences[Keys.IS_AUTO_TARGET] = settings.isAutoTarget
+            Keys.LEGACY_KEYS.forEach { preferences.remove(it) }
             preferences[Keys.REVIEW_ORDER] = settings.reviewOrder.name
-            preferences[Keys.DAILY_CAPACITY] = settings.dailyCapacity
-            preferences[Keys.MINIMUM_PAGES] = settings.minimumPages
             preferences[Keys.ROTATION_DAYS] = settings.rotationDays
-            preferences[Keys.MAXIMUM_OVERLOAD_PERCENT] = settings.maximumOverloadPercent
-            preferences[Keys.NEW_SCHEDULE] = settings.newSchedule.joinToString(",")
-            preferences[Keys.WEAK_SCHEDULE] = settings.weakSchedule.joinToString(",")
-            preferences[Keys.FAILED_SCHEDULE] = settings.failedSchedule.joinToString(",")
+            preferences[Keys.DAILY_GOAL] = settings.dailyGoal
+            preferences[Keys.SCHEDULER_SETTINGS_BASIS_PAGES] = settings.schedulerSettingsBasisPages
+            preferences[Keys.SCHEDULER_SETTINGS_CHECKED_ON] = settings.schedulerSettingsCheckedOn
+            preferences[Keys.DISMISSED_SCHEDULER_SUGGESTION] = settings.dismissedSchedulerSuggestion
+            preferences[Keys.SCHEDULE_VERSION] = settings.scheduleVersion
+            preferences[Keys.EXTRA_PAGES_EXPLAINED] = settings.extraPagesExplained
             preferences[Keys.RECOVERY_STRONG_REVIEWS_REQUIRED] = settings.recoveryStrongReviewsRequired
             preferences[Keys.NOTIFICATIONS_ENABLED] = settings.notificationsEnabled
             preferences[Keys.MORNING_NOTIFICATION_TIME] = settings.morningNotificationTime
@@ -100,12 +106,6 @@ class UserSettingsRepositoryImpl @Inject constructor(
             preferences[Keys.SESSION_SORT_ORDER] = settings.sessionSortOrder.name
         }
     }
-
-    private fun parseSchedule(value: String?, default: List<Int>): List<Int> = value
-        ?.split(',')
-        ?.mapNotNull(String::toIntOrNull)
-        ?.takeIf { it.isNotEmpty() }
-        ?: default
 
     private inline fun <reified T : Enum<T>> enumValueOrDefault(value: String?, default: T): T =
         value?.let { runCatching { enumValueOf<T>(it) }.getOrNull() } ?: default

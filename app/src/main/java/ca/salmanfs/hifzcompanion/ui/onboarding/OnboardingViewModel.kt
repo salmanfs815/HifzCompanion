@@ -6,6 +6,8 @@ import com.hifzcompanion.backup.BackupManager
 import com.hifzcompanion.backup.auth.GoogleAuthManager
 import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.domain.models.UserSettings
+import com.hifzcompanion.core.domain.scheduling.describeReviewPlan
+import com.hifzcompanion.core.domain.scheduling.withRecommendedScheduler
 import com.hifzcompanion.core.domain.usecase.InitializeUserProgressUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,8 +27,8 @@ data class OnboardingUiState(
     val currentStep: Int = 1,
     val mushafType: MushafType = MushafType.MADINAH,
     val memorizedPages: List<Int> = emptyList(),
-    val dailyTargetPages: Int = 1,
-    val isAutoTarget: Boolean = true,
+    /** The review plan the selected pages give, e.g. "About 41 pages a day, all 30 juz every 15 days". */
+    val reviewPlan: String = "",
     val isOnboardingComplete: Boolean = false,
     val isBusy: Boolean = false,
     val message: String? = null
@@ -130,11 +132,9 @@ class OnboardingViewModel @Inject constructor(
         viewModelScope.launch {
             val state = _uiState.value
             initializeUserProgressUseCase(
-                settings = UserSettings(
-                    mushafType = state.mushafType,
-                    dailyTargetPages = state.dailyTargetPages,
-                    isAutoTarget = state.isAutoTarget
-                ),
+                // Not asked at onboarding: the review cycle comes from the memorized pages.
+                settings = UserSettings(mushafType = state.mushafType)
+                    .withRecommendedScheduler(state.memorizedPages.size),
                 memorizedPageIds = state.memorizedPages
             )
             _uiState.update { it.copy(isOnboardingComplete = true) }
@@ -143,8 +143,6 @@ class OnboardingViewModel @Inject constructor(
 
     private fun OnboardingUiState.withPages(pages: List<Int>) = copy(
         memorizedPages = pages,
-        dailyTargetPages = if (isAutoTarget) autoTarget(pages.size) else dailyTargetPages
+        reviewPlan = describeReviewPlan(pages.size, UserSettings().withRecommendedScheduler(pages.size))
     )
-
-    private fun autoTarget(memorizedCount: Int) = maxOf(10, memorizedCount / 14).coerceAtMost(60)
 }

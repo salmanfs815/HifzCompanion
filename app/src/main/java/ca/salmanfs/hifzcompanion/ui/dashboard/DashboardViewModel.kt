@@ -7,6 +7,10 @@ import com.hifzcompanion.core.domain.usecase.GetDashboardStatsUseCase
 import com.hifzcompanion.notifications.ReviewNotificationManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
+import com.hifzcompanion.core.domain.usecase.GetSchedulerSuggestionUseCase
+import com.hifzcompanion.core.domain.usecase.UpdateSchedulerSettingsUseCase
 import javax.inject.Inject
 
 sealed interface DashboardUiState {
@@ -18,8 +22,22 @@ sealed interface DashboardUiState {
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
     getDashboardStatsUseCase: GetDashboardStatsUseCase,
-    notificationManager: ReviewNotificationManager
+    notificationManager: ReviewNotificationManager,
+    getSchedulerSuggestion: GetSchedulerSuggestionUseCase,
+    private val schedulerSettings: UpdateSchedulerSettingsUseCase
 ) : ViewModel() {
+
+    /** A suggested review plan when the memorized pages have changed a lot, or at the monthly check. */
+    val schedulerSuggestion: StateFlow<SchedulerSuggestion?> = getSchedulerSuggestion()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun acceptSchedulerSuggestion(suggestion: SchedulerSuggestion) {
+        viewModelScope.launch { schedulerSettings.accept(suggestion) }
+    }
+
+    fun dismissSchedulerSuggestion(suggestion: SchedulerSuggestion) {
+        viewModelScope.launch { schedulerSettings.dismiss(suggestion) }
+    }
 
     val uiState: StateFlow<DashboardUiState> = getDashboardStatsUseCase()
         .onEach { if (it.todayReviewCount == 0) notificationManager.dismissDailyReminders() }

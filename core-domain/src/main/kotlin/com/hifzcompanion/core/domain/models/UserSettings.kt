@@ -2,21 +2,32 @@ package com.hifzcompanion.core.domain.models
 
 import kotlinx.serialization.Serializable
 
+/** Saved schedules from before this version may have pages past the review cycle. */
+const val CURRENT_SCHEDULE_VERSION = 2
+
 @Serializable
 data class UserSettings(
     val onboardingCompleted: Boolean = false,
     val mushafType: MushafType = MushafType.MADINAH,
-    val dailyTargetPages: Int = 1,
-    val isAutoTarget: Boolean = true,
     val reviewOrder: ReviewOrder = ReviewOrder.OLDEST_FIRST,
-    val dailyCapacity: Int = 20,
-    val minimumPages: Int = 10,
+    /** Review cycle: every long-term page comes up at least once in this many days. */
     val rotationDays: Int = 14,
-    val maximumOverloadPercent: Int = 150,
-    val newSchedule: List<Int> = listOf(0, 1, 2, 3, 4, 5, 6, 7, 10, 14, 21, 30),
-    val weakSchedule: List<Int> = listOf(1, 3, 7),
-    val failedSchedule: List<Int> = listOf(0, 1, 3, 7, 14, 30),
+    /**
+     * Long-term pages a day. The scheduler never offers fewer than the review cycle needs
+     * (memorized ÷ rotationDays); 0 means exactly that.
+     */
+    val dailyGoal: Int = 0,
     val recoveryStrongReviewsRequired: Int = 2,
+    /** Memorized pages when the scheduler settings were last set or suggested; -1 if never. */
+    val schedulerSettingsBasisPages: Int = -1,
+    /** ISO date the scheduler settings were last set, suggested or checked; empty if never. */
+    val schedulerSettingsCheckedOn: String = "",
+    /** The last suggestion dismissed, as "rotationDays/dailyGoal"; empty if none. */
+    val dismissedSchedulerSuggestion: String = "",
+    /** Bumped by one-off upgrades of saved schedules ([CURRENT_SCHEDULE_VERSION]). */
+    val scheduleVersion: Int = 0,
+    /** Whether the "Extra" pages explanation has been shown since the scheduler changed. */
+    val extraPagesExplained: Boolean = false,
     val notificationsEnabled: Boolean = true,
     val morningNotificationTime: String = "08:00",
     val eveningNotificationTime: String = "20:00",

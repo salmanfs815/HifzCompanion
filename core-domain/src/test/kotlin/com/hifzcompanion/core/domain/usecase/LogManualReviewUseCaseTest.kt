@@ -45,7 +45,7 @@ class LogManualReviewUseCaseTest {
         val today = LocalDate.now()
         val legacySuggestion = Progress(50, QueueType.NEW, 0, today, null, null)
         val repository = FakeHifzRepository(legacySuggestion)
-        val useCase = UpdateMemorizationStatusUseCase(repository)
+        val useCase = UpdateMemorizationStatusUseCase(repository, FakeSettingsRepository(), HifzScheduler())
 
         useCase((100..110).toList())
 
@@ -61,7 +61,7 @@ class LogManualReviewUseCaseTest {
         )
         repository.events += ReviewRecord(1, 10, 0, ReviewResult.GOOD, ReviewType.SCHEDULED)
 
-        UpdateMemorizationStatusUseCase(repository)(emptyList())
+        UpdateMemorizationStatusUseCase(repository, FakeSettingsRepository(), HifzScheduler())(emptyList())
 
         assertFalse(repository.progress.value.containsKey(10))
         assertTrue(repository.events.none { it.pageId == 10 })

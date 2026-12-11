@@ -5,6 +5,7 @@ import com.hifzcompanion.core.domain.models.ReviewType
 import com.hifzcompanion.core.domain.models.toSchedulerConfig
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
+import com.hifzcompanion.scheduler.DueLoad
 import com.hifzcompanion.scheduler.HifzScheduler
 import com.hifzcompanion.scheduler.models.*
 import kotlinx.coroutines.flow.first
@@ -40,9 +41,12 @@ class EditReviewEventUseCase @Inject constructor(
             notes = current.notes
         )
 
-        history.forEach { review ->
+        // Only the last review's placement matters today; it goes on a day with room.
+        val load = DueLoad.forReview(repository.getAllProgress().first(), config, event.pageId)
+        history.forEachIndexed { index, review ->
             val reviewDate = review.reviewDate()
-            replayed = scheduler.scheduleNext(replayed, review.quality, reviewDate, config)
+            val dayLoad = if (index == history.lastIndex) load else DueLoad.NONE
+            replayed = scheduler.scheduleNext(replayed, review.quality, reviewDate, config, dayLoad)
             if (review.reviewType == ReviewType.MANUAL && replayed.nextReviewDate <= reviewDate) {
                 replayed = replayed.copy(nextReviewDate = reviewDate.plusDays(1))
             }

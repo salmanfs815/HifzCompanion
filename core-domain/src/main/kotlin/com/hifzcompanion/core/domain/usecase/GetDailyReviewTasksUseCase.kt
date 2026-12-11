@@ -25,11 +25,12 @@ class GetDailyReviewTasksUseCase @Inject constructor(
                 repository.getReviewCountForDate(today)
             ) { allProgress, settings, completedToday ->
                 val config = settings.toSchedulerConfig()
-                val remainingAllowance = (scheduler.maximumDailyTasks(config) - completedToday).coerceAtLeast(0)
+                val memorized = allProgress.count { it.active && it.dateMemorized != null }
+                val remainingAllowance = (scheduler.maximumDailyTasks(memorized, config) - completedToday).coerceAtLeast(0)
                 scheduler.getDailyTasks(
                     allProgress = allProgress,
                     today = today,
-                    memorizedPagesCount = allProgress.count { it.active && it.dateMemorized != null },
+                    memorizedPagesCount = memorized,
                     config = config
                 ).take(remainingAllowance)
             }

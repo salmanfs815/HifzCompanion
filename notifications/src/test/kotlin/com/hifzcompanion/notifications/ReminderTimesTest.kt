@@ -46,7 +46,7 @@ class ReminderTimesTest {
         fun changed(kind: NotificationKind, other: UserSettings) =
             ReminderTimes.scheduleKey(kind, settings) != ReminderTimes.scheduleKey(kind, other)
 
-        val evening = settings.copy(eveningNotificationTime = "21:00", dailyCapacity = 33)
+        val evening = settings.copy(eveningNotificationTime = "21:00", rotationDays = 20)
         assertEquals(listOf(false, true, true), NotificationKind.entries.map { changed(it, evening) })
         val day = settings.copy(weeklyNotificationDay = 1)
         assertEquals(listOf(false, false, true), NotificationKind.entries.map { changed(it, day) })
