@@ -10,6 +10,7 @@ Branch `roadmap/overnight-2026-12-11`, worked on 10–11 Dec 2026. This file rec
 - **Why the throwaway key:** the upgrade test needs both APKs signed with the same key, and the real release key isn't (and shouldn't be) in CI.
 - **Concurrency:** a new push cancels the previous run on the branch, so the matrix only reports on the latest commit.
 - **Failed instrumented tests are printed in the job log**, because the uploaded reports can't be read from where this work ran.
+- **Two changes to tests that were already on main**, both in `NavigationStateTest`. It now waits for the log screen to settle (and scrolls) before checking "3 pages selected", because after typing a page range the keyboard had scrolled that line off a small screen. It also scrolls the dashboard grid to the Overdue tile before tapping it. The log screen itself now closes the keyboard after "Use page range", so the selected count comes back into view for users too.
 - **Not covered by CI:** the manual checklist in `docs/TESTING.md` (reminders with the phone idle, Google Drive restore with a real account, rotation on every screen, dark theme with large fonts). CI does cover upgrading over main's release without a crash, but it doesn't check the upgraded data in detail.
 
 ## 1. Scheduling engine fix and settings from the memorized amount
@@ -87,7 +88,7 @@ Branch `roadmap/overnight-2026-12-11`, worked on 10–11 Dec 2026. This file rec
 - **Not in backups.** Saved weeks are derived from history, and adding them would change the backup format. A restore deletes saved weeks, since they describe the history being replaced, so the first summary after a restore has no arrows.
 - **Statistics** shows the latest saved week, with the same heading and arrows, below the health card.
 - **Notification text:** "Week of 1–7 Dec: 120 pages reviewed, health score 82%." Tapping it opens the dashboard on the card, and shows the card again if it was dismissed that day. It uses its own PendingIntent request code, so it doesn't replace the daily reminders' intent.
-- **Dashboard layout.** The weekly card, scheduler suggestions and the next-page card now scroll with the queue tiles, instead of sitting above them. Otherwise, on a small phone they could squeeze the tiles off the screen.
+- **Dashboard layout.** The weekly card and scheduler suggestions now scroll with the queue tiles, instead of sitting above them. Otherwise, on a small phone they could squeeze the tiles off the screen. The next-page card sits under the six queue tiles, not above them, because it shows every day and would otherwise push the queues below the fold on a small phone (the emulator test caught this).
 
 ## 5. Suggestions from review history
 
