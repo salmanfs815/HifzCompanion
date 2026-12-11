@@ -136,12 +136,9 @@ fun DashboardContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.weight(1f)
         ) {
-            // Cards that come and go scroll with the queues, so they never squeeze them off screen.
+            // Notices come and go, and scroll with the queues so they never squeeze them off screen.
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    notices()
-                    nextPages()
-                }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { notices() }
             }
             item {
                 StatCard("Today's Review", stats.todayReviewCount.toString(), Icons.Default.Refresh) { onNavigateToQueue("DUE") }
@@ -160,6 +157,10 @@ fun DashboardContent(
             }
             item {
                 StatCard("Health Score", "${stats.healthScore}%", Icons.Default.Favorite, onNavigateToStatistics)
+            }
+            // The next page to memorize sits under the queues, so the queues stay in view on small phones.
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column { nextPages() }
             }
         }
 

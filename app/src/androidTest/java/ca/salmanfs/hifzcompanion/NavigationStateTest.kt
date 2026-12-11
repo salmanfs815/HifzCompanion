@@ -5,11 +5,13 @@ import android.os.Build
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -41,6 +43,9 @@ class NavigationStateTest {
         compose.waitUntilAtLeastOneExists(hasText("3 pages selected"), TIMEOUT)
 
         compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Today's Review"), TIMEOUT)
+        // On a small screen the queue cards can sit below the fold of the dashboard's grid.
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Overdue"))
         compose.waitUntilAtLeastOneExists(hasText("Overdue"), TIMEOUT)
 
         // A screen that takes an argument.
