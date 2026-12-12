@@ -1,6 +1,6 @@
 # Roadmap
 
-Nothing here is scheduled for a release yet. Last updated 2026-12-11.
+Nothing here is scheduled for a release yet. Last updated 2026-12-12.
 
 ## Where things stand
 
@@ -10,7 +10,7 @@ What's left, in suggested order:
 
 | | Work | Ready to build? |
 |---|---|---|
-| A | [Weekly summary: rating shares out of pages](#a-weekly-summary-rating-shares-out-of-pages) | No: one detail to decide |
+| A | [Weekly summary: rating shares out of pages](#a-weekly-summary-rating-shares-out-of-pages) | Yes |
 | B | [Show the recommended review plan in Settings](#b-show-the-recommended-review-plan-in-settings) | Yes |
 | C | [Move manual release checks into CI](#c-move-manual-release-checks-into-ci) | Yes |
 | D | [Suggest scheduler settings from review history](#d-suggest-scheduler-settings-from-review-history) | Yes |
@@ -27,13 +27,11 @@ What's left, in suggested order:
 
 **Problem.** The card says "120 pages reviewed", counting each page once, but the Strong, Weak and Failed percentages beside it are out of all reviews. A page in recovery is reviewed several times in a week, so it weighs more than a solid page. A user would read "Weak 10%" as 10% of those 120 pages.
 
-**Decided.** Percentages are out of the same different pages as the page count.
+**Decided (2026-12-12).** Percentages are out of the same different pages as the page count, and **each page counts once, split across its ratings.** A page rated Failed, Good, Good, Strong counts as a quarter Failed, half Good and a quarter Strong. Every review still shows, but a page reviewed four times weighs no more than one reviewed once.
 
-**To decide: how a page reviewed more than once counts.** Using its lowest rating was rejected. Its latest, median or average rating would each hide most failures, because a failed page comes back the same day and the next day, usually with better ratings.
+Rejected: a page's lowest rating, which ignores any improvement during the week, and its latest, median or average rating, which hide most failures because a failed page comes back the same day and the next day, usually with better ratings.
 
-Recommended: **each page counts once, split across its ratings.** A page rated Failed, Good, Good, Strong counts as a quarter Failed, half Good and a quarter Strong. Every review still shows, but a page reviewed four times weighs no more than one reviewed once.
-
-**Build** (if the split is chosen).
+**Build.**
 
 - In `WeeklySummaries.summarize` (`core-domain`), group the week's events by page, work out each page's share of each rating, and average those shares over the pages.
 - `strong`, `good`, `weak` and `failed` in `WeeklySummary` and `WeeklySummaryEntity` are whole-number counts today. Store whole percentages in them instead, and drop `reviews` and the percentage calculation. The columns stay the same, so there is no migration, and the `weekly_summary` table hasn't been released.
