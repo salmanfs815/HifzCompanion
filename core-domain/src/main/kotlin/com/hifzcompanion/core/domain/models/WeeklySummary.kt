@@ -1,7 +1,6 @@
 package com.hifzcompanion.core.domain.models
 
 import java.time.LocalDate
-import kotlin.math.roundToInt
 
 /** One week's revision, saved on the weekly summary day so later weeks can compare health scores. */
 data class WeeklySummary(
@@ -11,6 +10,11 @@ data class WeeklySummary(
     val healthScore: Int,
     /** Different pages reviewed; a page reviewed twice counts once. */
     val pagesReviewed: Int,
+    /**
+     * Shares of [pagesReviewed], as whole percentages. Each page counts once, split across its
+     * ratings that week: a page rated Failed, Good, Good, Strong is a quarter Failed, half Good and
+     * a quarter Strong. So a page reviewed four times weighs no more than one reviewed once.
+     */
     val strong: Int,
     val good: Int,
     val weak: Int,
@@ -18,12 +22,4 @@ data class WeeklySummary(
     val newlyMemorized: Int,
     /** Days of the week with no reviews, not counting the summary day itself while it isn't over. */
     val daysWithoutReviews: Int
-) {
-    /** Reviews in the week, which the rating shares are out of. */
-    val reviews: Int get() = strong + good + weak + failed
-    val strongPercent: Int get() = percent(strong)
-    val weakPercent: Int get() = percent(weak)
-    val failedPercent: Int get() = percent(failed)
-
-    private fun percent(count: Int) = if (reviews == 0) 0 else (count * 100.0 / reviews).roundToInt()
-}
+)

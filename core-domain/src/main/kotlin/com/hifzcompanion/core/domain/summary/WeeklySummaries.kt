@@ -11,6 +11,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** The summary card: this week, and the week before it to compare against (none for the first). */
 data class WeeklySummaryCard(
@@ -29,9 +30,9 @@ data class WeeklySummaryCard(
     val heading: String get() = WeeklySummaries.heading(summary.weekStart, summary.weekEnd)
     val pagesReviewedLastWeek: Int? get() = previous?.pagesReviewed
     val healthTrend: Trend? get() = previousHealthScore?.let { Trend.of(summary.healthScore, it) }
-    val strongTrend: Trend? get() = previous?.let { Trend.of(summary.strongPercent, it.strongPercent) }
-    val weakTrend: Trend? get() = previous?.let { Trend.of(summary.weakPercent, it.weakPercent) }
-    val failedTrend: Trend? get() = previous?.let { Trend.of(summary.failedPercent, it.failedPercent) }
+    val strongTrend: Trend? get() = previous?.let { Trend.of(summary.strong, it.strong) }
+    val weakTrend: Trend? get() = previous?.let { Trend.of(summary.weak, it.weak) }
+    val failedTrend: Trend? get() = previous?.let { Trend.of(summary.failed, it.failed) }
 }
 
 enum class Trend {
@@ -73,15 +74,16 @@ object WeeklySummaries {
             .map { it.pageId }
             .distinct()
             .size
+        val shares = RatingShares.of(week)
         return WeeklySummary(
             weekStart = start,
             weekEnd = weekEnd,
             healthScore = healthScore,
-            pagesReviewed = week.map { it.pageId }.distinct().size,
-            strong = week.count { it.quality == ReviewResult.STRONG },
-            good = week.count { it.quality == ReviewResult.GOOD },
-            weak = week.count { it.quality == ReviewResult.WEAK },
-            failed = week.count { it.quality == ReviewResult.FAILED },
+            pagesReviewed = shares.pages,
+            strong = shares.percent(ReviewResult.STRONG),
+            good = shares.percent(ReviewResult.GOOD),
+            weak = shares.percent(ReviewResult.WEAK),
+            failed = shares.percent(ReviewResult.FAILED),
             newlyMemorized = newlyMemorized,
             daysWithoutReviews = countedDays.count { it !in reviewDays }
         )
@@ -115,6 +117,25 @@ object WeeklySummaries {
             "Week of ${start.dayOfMonth}–${end.dayOfMonth} ${month(end)}"
         } else {
             "Week of ${start.dayOfMonth} ${month(start)} – ${end.dayOfMonth} ${month(end)}"
+        }
+    }
+
+    /** Each page's share of each rating, averaged over the pages. */
+    private class RatingShares(val pages: Int, private val totals: Map<ReviewResult, Double>) {
+        fun percent(result: ReviewResult): Int =
+            if (pages == 0) 0 else ((totals[result] ?: 0.0) * 100 / pages).roundToInt()
+
+        companion object {
+            fun of(reviews: List<ReviewRecord>): RatingShares {
+                val byPage = reviews.groupBy { it.pageId }.values
+                val totals = mutableMapOf<ReviewResult, Double>()
+                for (pageReviews in byPage) {
+                    for (review in pageReviews) {
+                        totals.merge(review.quality, 1.0 / pageReviews.size, Double::plus)
+                    }
+                }
+                return RatingShares(byPage.size, totals)
+            }
         }
     }
 

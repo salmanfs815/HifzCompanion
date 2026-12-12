@@ -7,7 +7,7 @@ All notable user-facing changes are documented here.
 ### Added
 
 - The dashboard suggests the next page to memorize, and **Mark as memorized** adds it in one tap, with Undo. Settings has the direction, unit (surah, juz or page) and pages per day.
-- A weekly summary card on the dashboard on summary day: health score, Strong / Weak / Failed shares with arrows against last week, pages reviewed and memorized, and days with no reviews. The latest week stays in Statistics, is included in Google Drive backups, and the weekly notification opens the card.
+- A weekly summary card on the dashboard on summary day: health score, Strong / Weak / Failed shares of the pages reviewed (each page counts once) with arrows against last week, pages reviewed and memorized, and days with no reviews. The latest week stays in Statistics, is included in Google Drive backups, and the weekly notification opens the card.
 - Automatic backups run at a chosen time, 2 AM by default.
 - Settings shows when the last automatic backup failed and why, with a button to sign in again or back up now. A notification follows after 3 failed days, or straight away when Google Drive needs signing in again.
 - Suggested review settings when the memorized pages change a lot, and once a month.

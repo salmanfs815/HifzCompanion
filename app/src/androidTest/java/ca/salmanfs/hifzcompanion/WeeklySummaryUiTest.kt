@@ -18,7 +18,7 @@ class WeeklySummaryUiTest {
     @get:Rule val composeRule = createAndroidComposeRule<ComposeTestActivity>()
 
     private val end = LocalDate.of(2026, 12, 6)
-    private val week = WeeklySummary(end.minusDays(6), end, 82, 120, 84, 24, 9, 3, 4, 1)
+    private val week = WeeklySummary(end.minusDays(6), end, healthScore = 82, pagesReviewed = 120, strong = 70, good = 20, weak = 7, failed = 3, newlyMemorized = 4, daysWithoutReviews = 1)
 
     @Test fun showsTheWeekAndArrowsAgainstLastWeek() {
         var dismissed = false

@@ -49,14 +49,43 @@ class WeeklySummariesTest {
         val summary = WeeklySummaries.summarize(sunday, sunday, events, emptyList(), healthScore = 80, zone = zone)
 
         assertEquals(sunday.minusDays(6), summary.weekStart)
-        // Page 2 was reviewed twice: 3 pages, 4 reviews.
+        // Page 2 was reviewed twice, so it counts as half Weak and half Failed: 3 pages, page 1
+        // Strong, page 4 Good.
         assertEquals(3, summary.pagesReviewed)
-        assertEquals(4, summary.reviews)
-        assertEquals(25, summary.strongPercent)
-        assertEquals(25, summary.weakPercent)
-        assertEquals(25, summary.failedPercent)
+        assertEquals(33, summary.strong)
+        assertEquals(33, summary.good)
+        assertEquals(17, summary.weak)
+        assertEquals(17, summary.failed)
         // Reviews on Mon and Fri; Tue, Wed, Thu and Sat missed. Sunday isn't over, so it doesn't count.
         assertEquals(4, summary.daysWithoutReviews)
+    }
+
+    @Test
+    fun eachPageCountsOnceSplitAcrossItsRatings() {
+        val monday = sunday.minusDays(6)
+        val events = listOf(
+            // The roadmap's example: a quarter Failed, half Good, a quarter Strong.
+            review(1, monday, ReviewResult.FAILED),
+            review(1, monday.plusDays(1), ReviewResult.GOOD),
+            review(1, monday.plusDays(2), ReviewResult.GOOD),
+            review(1, monday.plusDays(3), ReviewResult.STRONG),
+            // A solid page reviewed once weighs as much as the page above.
+            review(2, monday.plusDays(3), ReviewResult.STRONG)
+        )
+        val summary = WeeklySummaries.summarize(sunday, sunday, events, emptyList(), healthScore = 80, zone = zone)
+        assertEquals(2, summary.pagesReviewed)
+        // Page 1: 0.25 Strong, 0.5 Good, 0.25 Failed; page 2: 1 Strong. Out of 2 pages.
+        assertEquals(63, summary.strong)
+        assertEquals(25, summary.good)
+        assertEquals(0, summary.weak)
+        assertEquals(13, summary.failed)
+    }
+
+    @Test
+    fun noReviewsMeansNoShares() {
+        val summary = WeeklySummaries.summarize(sunday, sunday, emptyList(), emptyList(), healthScore = 80, zone = zone)
+        assertEquals(0, summary.pagesReviewed)
+        assertEquals(0, summary.strong + summary.good + summary.weak + summary.failed)
     }
 
     @Test
