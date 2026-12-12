@@ -5,6 +5,9 @@ import androidx.room.Room
 import com.hifzcompanion.core.data.dao.HifzDao
 import com.hifzcompanion.core.data.database.AppDatabase
 import com.hifzcompanion.core.data.database.MIGRATION_1_2
+import com.hifzcompanion.core.data.database.MIGRATION_2_3
+import com.hifzcompanion.core.data.repository.WeeklySummaryRepositoryImpl
+import com.hifzcompanion.core.domain.repository.WeeklySummaryRepository
 import com.hifzcompanion.core.data.repository.BackupRepositoryImpl
 import com.hifzcompanion.core.data.repository.HifzRepositoryImpl
 import com.hifzcompanion.core.domain.repository.BackupRepository
@@ -29,6 +32,10 @@ abstract class DatabaseModule {
     @Singleton
     abstract fun bindBackupRepository(impl: BackupRepositoryImpl): BackupRepository
 
+    @Binds
+    @Singleton
+    abstract fun bindWeeklySummaryRepository(impl: WeeklySummaryRepositoryImpl): WeeklySummaryRepository
+
     companion object {
         @Provides
         @Singleton
@@ -37,7 +44,7 @@ abstract class DatabaseModule {
                 context,
                 AppDatabase::class.java,
                 "hifz_companion.db"
-            ).addMigrations(MIGRATION_1_2).build()
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
         }
 
         @Provides

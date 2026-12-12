@@ -15,3 +15,16 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         db.execSQL("ALTER TABLE review_events ADD COLUMN notes TEXT")
     }
 }
+
+/** Adds the saved weekly summaries. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `weekly_summary` (" +
+                "`weekEnd` INTEGER NOT NULL, `weekStart` INTEGER NOT NULL, `healthScore` INTEGER NOT NULL, " +
+                "`pagesReviewed` INTEGER NOT NULL, `strong` INTEGER NOT NULL, `good` INTEGER NOT NULL, " +
+                "`weak` INTEGER NOT NULL, `failed` INTEGER NOT NULL, `newlyMemorized` INTEGER NOT NULL, " +
+                "`daysWithoutReviews` INTEGER NOT NULL, PRIMARY KEY(`weekEnd`))"
+        )
+    }
+}

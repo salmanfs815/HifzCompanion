@@ -2,6 +2,12 @@ package ca.salmanfs.hifzcompanion
 
 import android.graphics.Color
 import android.os.Bundle
+import android.content.Intent
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.hifzcompanion.core.domain.navigation.AppLinks
+import kotlinx.coroutines.flow.MutableStateFlow
 import android.app.Activity
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.ComponentActivity
@@ -57,8 +63,24 @@ private val DARK_NAVIGATION_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    /** Where a notification tap asked to go (AppLinks); cleared once handled. */
+    private val openRequest = MutableStateFlow<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        takeOpenRequest(intent)
+    }
+
+    private fun takeOpenRequest(intent: Intent?) {
+        intent?.getStringExtra(AppLinks.EXTRA_OPEN)?.let { openRequest.value = it }
+        intent?.removeExtra(AppLinks.EXTRA_OPEN)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Only on a fresh start: after a rotation the request was already handled.
+        if (savedInstanceState == null) takeOpenRequest(intent)
         enableEdgeToEdge()
         setContent {
             val mainViewModel: MainViewModel = hiltViewModel()
@@ -97,6 +119,27 @@ class MainActivity : ComponentActivity() {
                     }
                     fun close(route: Route) {
                         if (backStack.size > 1 && backStack.last() == route) backStack.removeLastOrNull()
+                    }
+
+                    val request by openRequest.collectAsState()
+                    var scrollSettingsToBackup by rememberSaveable { mutableStateOf(false) }
+                    LaunchedEffect(request, onboardingCompleted) {
+                        if (request == null || onboardingCompleted != true) return@LaunchedEffect
+                        when (request) {
+                            AppLinks.OPEN_BACKUP_SETTINGS -> {
+                                scrollSettingsToBackup = true
+                                if (backStack.last() != Route.Settings) {
+                                    backStack.removeAll { it == Route.Settings }
+                                    backStack.add(Route.Settings)
+                                }
+                            }
+                            AppLinks.OPEN_WEEKLY_SUMMARY -> {
+                                // The summary card is at the top of the dashboard.
+                                mainViewModel.showWeeklySummary()
+                                while (backStack.size > 1) backStack.removeLastOrNull()
+                            }
+                        }
+                        openRequest.value = null
                     }
 
                     NavDisplay(
@@ -168,8 +211,10 @@ class MainActivity : ComponentActivity() {
                                             IntentSenderRequest.Builder(pendingIntent.intentSender).build()
                                         )
                                     },
-                                    viewModel = viewModel
+                                    viewModel = viewModel,
+                                    scrollToBackup = scrollSettingsToBackup
                                 )
+                                DisposableEffect(Unit) { onDispose { scrollSettingsToBackup = false } }
                             }
                             Route.MemorizationStatus -> NavEntry(key) {
                                 val viewModel: MemorizationStatusViewModel = hiltViewModel()

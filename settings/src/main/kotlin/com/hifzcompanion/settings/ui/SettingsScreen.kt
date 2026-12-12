@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -32,6 +33,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.hifzcompanion.backup.BackupFailure
+import com.hifzcompanion.backup.BackupFailureNotifier
 import com.hifzcompanion.backup.BackupManager
 import com.hifzcompanion.backup.auth.BackupSessionStore
 import com.hifzcompanion.backup.auth.GoogleAuthManager
@@ -41,7 +44,17 @@ import com.hifzcompanion.backup.worker.BackupWorker
 import com.hifzcompanion.core.domain.models.AppTheme
 import com.hifzcompanion.core.domain.models.UserSettings
 import com.hifzcompanion.core.domain.models.ReviewOrder
+import com.hifzcompanion.core.domain.models.MemorizationDirection
+import com.hifzcompanion.core.domain.models.MemorizeBy
+import com.hifzcompanion.core.ui.ChoiceSetting
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
+import com.hifzcompanion.core.domain.repository.HifzRepository
+import com.hifzcompanion.core.domain.scheduling.ReviewHistoryStats
+import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
+import com.hifzcompanion.core.domain.usecase.GetReviewHistoryStatsUseCase
+import com.hifzcompanion.core.domain.usecase.GetSchedulerSuggestionUseCase
+import com.hifzcompanion.core.domain.usecase.UpdateSchedulerSettingsUseCase
+import com.hifzcompanion.core.domain.usecase.memorizedPageCount
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -55,7 +68,11 @@ data class SettingsUiState(
     val settings: UserSettings = UserSettings(),
     val isBusy: Boolean = false,
     val message: String? = null,
-    val lastSuccessfulBackup: Long? = null
+    val lastSuccessfulBackup: Long? = null,
+    val memorizedPages: Int = 0,
+    val schedulerSuggestion: SchedulerSuggestion? = null,
+    val lastBackupFailure: BackupFailure? = null,
+    val reviewHistory: ReviewHistoryStats? = null
 )
 
 @HiltViewModel
@@ -63,15 +80,32 @@ class SettingsViewModel @Inject constructor(
     private val repository: UserSettingsRepository,
     private val authManager: GoogleAuthManager,
     private val sessionStore: BackupSessionStore,
-    private val backupManager: BackupManager
+    private val backupManager: BackupManager,
+    private val failureNotifier: BackupFailureNotifier,
+    hifzRepository: HifzRepository,
+    getSchedulerSuggestion: GetSchedulerSuggestionUseCase,
+    getReviewHistoryStats: GetReviewHistoryStatsUseCase,
+    private val schedulerSettings: UpdateSchedulerSettingsUseCase
 ) : ViewModel() {
     private val busy = MutableStateFlow(false)
     private val message = MutableStateFlow<String?>(null)
-    val state = combine(repository.getUserSettings(), busy, message, sessionStore.lastSuccessfulBackup) {
-            settings, isBusy, status, lastBackup ->
-        SettingsUiState(settings, isBusy, status, lastBackup)
+    private val scheduler = combine(hifzRepository.memorizedPageCount(), getSchedulerSuggestion(), getReviewHistoryStats()) {
+            pages, suggestion, history ->
+        Triple(pages, suggestion, history)
+    }
+    private val backupStatus = combine(sessionStore.lastSuccessfulBackup, sessionStore.lastFailure) { success, failure ->
+        success to failure
+    }
+    val state = combine(repository.getUserSettings(), busy, message, backupStatus, scheduler) {
+            settings, isBusy, status, (lastBackup, lastFailure), (pages, suggestion, history) ->
+        SettingsUiState(settings, isBusy, status, lastBackup, pages, suggestion, lastFailure, history)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
+
+    fun acceptSchedulerSuggestion(suggestion: SchedulerSuggestion) = viewModelScope.launch { schedulerSettings.accept(suggestion) }
+    fun dismissSchedulerSuggestion(suggestion: SchedulerSuggestion) = viewModelScope.launch { schedulerSettings.dismiss(suggestion) }
+    fun setRotationDays(days: Int) = viewModelScope.launch { schedulerSettings.setRotationDays(days) }
+    fun setDailyGoal(pages: Int) = viewModelScope.launch { schedulerSettings.setDailyGoal(pages) }
 
     fun update(transform: (UserSettings) -> UserSettings) = viewModelScope.launch {
         repository.updateUserSettings(transform(state.value.settings))
@@ -130,23 +164,37 @@ class SettingsViewModel @Inject constructor(
             if (restore) "Restore complete" else "Backup complete"
         } else result.exceptionOrNull()?.message ?: "Operation failed"
         if (!restore && result.isSuccess) sessionStore.recordSuccessfulBackup()
-        if (!restore && result.isSuccess && state.value.settings.automaticBackupEnabled) BackupWorker.schedule(context)
+        if (!restore && result.isSuccess) failureNotifier.dismiss()
+        if (!restore && result.isSuccess && state.value.settings.automaticBackupEnabled) {
+            BackupWorker.schedule(context, state.value.settings.backupTime)
+        }
         busy.value = false
     }
 
     fun setAutomaticBackup(context: Context, enabled: Boolean) {
         update { it.copy(automaticBackupEnabled = enabled) }
-        if (enabled && sessionStore.getAccessToken() != null) BackupWorker.schedule(context) else BackupWorker.cancel(context)
+        if (enabled && sessionStore.getAccessToken() != null) {
+            BackupWorker.schedule(context, state.value.settings.backupTime)
+        } else BackupWorker.cancel(context)
+    }
+
+    fun setBackupTime(context: Context, time: String) {
+        update { it.copy(backupTime = time) }
+        if (state.value.settings.automaticBackupEnabled && sessionStore.getAccessToken() != null) {
+            BackupWorker.schedule(context, time)
+        }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun SettingsScreen(
     onBackClick: () -> Unit,
     onEditMemorization: () -> Unit,
     launchAuthorization: (PendingIntent) -> Unit,
-    viewModel: SettingsViewModel = hiltViewModel()
+    viewModel: SettingsViewModel = hiltViewModel(),
+    /** Opened from the "backups are failing" notification. */
+    scrollToBackup: Boolean = false
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val settings = state.settings
@@ -162,20 +210,47 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text("Memorization", style = MaterialTheme.typography.titleLarge)
-            Text("Correct pages, Surahs, or Juz selected during onboarding.", style = MaterialTheme.typography.bodySmall)
+            Text("Add or remove pages you've memorized.", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = onEditMemorization, modifier = Modifier.fillMaxWidth()) {
                 Text("Update current memorization")
             }
+            Text("The dashboard suggests the next pages to memorize using these.", style = MaterialTheme.typography.bodySmall)
+            ChoiceSetting(
+                label = "Direction",
+                selected = settings.memorizationDirection,
+                options = MemorizationDirection.entries,
+                optionLabel = { it.label },
+                onSelect = { direction -> viewModel.update { it.copy(memorizationDirection = direction) } }
+            )
+            ChoiceSetting(
+                label = "Memorize",
+                selected = settings.memorizeBy,
+                options = MemorizeBy.entries,
+                optionLabel = { it.label },
+                onSelect = { unit -> viewModel.update { it.copy(memorizeBy = unit) } }
+            )
+            ChoiceSetting(
+                label = "New pages a day",
+                selected = settings.newPagesPerDay,
+                options = (1..5).toList(),
+                optionLabel = { if (it == 1) "1 page" else "$it pages" },
+                onSelect = { pages -> viewModel.update { it.copy(newPagesPerDay = pages) } }
+            )
 
             HorizontalDivider()
             Text("Scheduler", style = MaterialTheme.typography.titleLarge)
-            SettingSlider("Daily capacity", "Usual maximum number of review pages assigned per day.", settings.dailyCapacity, 10..60) { viewModel.update { s -> s.copy(dailyCapacity = it) } }
-            SettingSlider("Minimum pages", "On light days, pages due soonest are pulled forward to reach this. Skipping them never makes them overdue.", settings.minimumPages, 1..30) { viewModel.update { s -> s.copy(minimumPages = it) } }
-            SettingSlider("Rotation days", "Number of days in which the app aims to cycle through memorized pages.", settings.rotationDays, 7..60) { viewModel.update { s -> s.copy(rotationDays = it) } }
-            SettingSlider("Maximum overload", "Allows urgent recovery and backlog work to exceed daily capacity.", settings.maximumOverloadPercent, 100..200, "%") { viewModel.update { s -> s.copy(maximumOverloadPercent = it) } }
-            SettingSlider("Strong reviews to exit recovery", "Consecutive Strong ratings needed before a weak page returns to rotation.", settings.recoveryStrongReviewsRequired, 1..5) { viewModel.update { s -> s.copy(recoveryStrongReviewsRequired = it) } }
+            SchedulerSettingsSection(
+                settings = settings,
+                memorizedPages = state.memorizedPages,
+                suggestion = state.schedulerSuggestion,
+                history = state.reviewHistory,
+                onAcceptSuggestion = { viewModel.acceptSchedulerSuggestion(it) },
+                onDismissSuggestion = { viewModel.dismissSchedulerSuggestion(it) },
+                onRotationDays = { viewModel.setRotationDays(it) },
+                onDailyGoal = { viewModel.setDailyGoal(it) }
+            )
             Text("Review order")
-            Text("Controls how long-term pages are prioritized when more pages are due than fit today.", style = MaterialTheme.typography.bodySmall)
+            Text("Which long-term pages come first in a session. When more are due than the daily goal, the ones closest to the end of their review cycle always come first.", style = MaterialTheme.typography.bodySmall)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 ReviewOrder.entries.forEachIndexed { index, order ->
                     SegmentedButton(
@@ -187,15 +262,12 @@ fun SettingsScreen(
             }
             SwitchSetting("Auto-advance after rating", settings.autoAdvance) { viewModel.update { s -> s.copy(autoAdvance = it) } }
             Text("Move automatically to the next page after choosing a strength.", style = MaterialTheme.typography.bodySmall)
-            ScheduleField("New schedule", "Day intervals used while newly memorized pages stabilize.", settings.newSchedule) { viewModel.update { s -> s.copy(newSchedule = it) } }
-            ScheduleField("Weak schedule", "Day intervals used to rebuild pages rated Weak.", settings.weakSchedule) { viewModel.update { s -> s.copy(weakSchedule = it) } }
-            ScheduleField("Failed schedule", "Day intervals used after a Failed recitation.", settings.failedSchedule) { viewModel.update { s -> s.copy(failedSchedule = it) } }
 
             HorizontalDivider()
             Text("Notifications", style = MaterialTheme.typography.titleLarge)
             SwitchSetting("Enable reminders", settings.notificationsEnabled) { viewModel.update { s -> s.copy(notificationsEnabled = it) } }
-            TimeField("Morning", settings.morningNotificationTime) { viewModel.update { s -> s.copy(morningNotificationTime = it) } }
-            TimeField("Evening", settings.eveningNotificationTime) { viewModel.update { s -> s.copy(eveningNotificationTime = it) } }
+            TimeField("Morning reminder", settings.morningNotificationTime) { viewModel.update { s -> s.copy(morningNotificationTime = it) } }
+            TimeField("Evening reminder", settings.eveningNotificationTime) { viewModel.update { s -> s.copy(eveningNotificationTime = it) } }
             WeeklyDaySlider(settings.weeklyNotificationDay) { viewModel.update { s -> s.copy(weeklyNotificationDay = it) } }
             if (settings.notificationsEnabled) ExactAlarmPrompt()
 
@@ -212,7 +284,14 @@ fun SettingsScreen(
             }
 
             HorizontalDivider()
-            Text("Backup & restore", style = MaterialTheme.typography.titleLarge)
+            val backupSection = remember { BringIntoViewRequester() }
+            if (scrollToBackup) {
+                LaunchedEffect(Unit) {
+                    withFrameNanos { }
+                    backupSection.bringIntoView()
+                }
+            }
+            Text("Backup & restore", style = MaterialTheme.typography.titleLarge, modifier = Modifier.bringIntoViewRequester(backupSection))
             Text(
                 state.lastSuccessfulBackup?.let { timestamp ->
                     "Last successful backup: " + java.time.Instant.ofEpochMilli(timestamp)
@@ -222,7 +301,18 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            state.lastBackupFailure?.let { failure ->
+                BackupFailureNote(failure, enabled = !state.isBusy) { viewModel.backup(context, launchAuthorization) }
+            }
             SwitchSetting("Automatic daily backup", settings.automaticBackupEnabled) { viewModel.setAutomaticBackup(context, it) }
+            if (settings.automaticBackupEnabled) {
+                TimeField("Back up at", settings.backupTime) { viewModel.setBackupTime(context, it) }
+                Text(
+                    "Android may run the backup somewhat later than this, for example when the phone has no connection or its battery is low.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Button(
                 onClick = { viewModel.backup(context, launchAuthorization) },
                 enabled = !state.isBusy,
@@ -234,6 +324,31 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Restore from Google Drive") }
             if (state.isBusy || state.message != null) BackupStatus(state.isBusy, state.message)
+        }
+    }
+}
+
+@Composable private fun BackupFailureNote(failure: BackupFailure, enabled: Boolean, onRetry: () -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    val time = java.time.Instant.ofEpochMilli(failure.at)
+        .atZone(java.time.ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("MMM d 'at' h:mm a", locale))
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Last backup failed", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
+            Text(
+                "$time. ${failure.reason}".trim(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer
+            )
+            if (failure.consecutiveFailedDays > 1) {
+                Text(
+                    "Automatic backups have failed ${failure.consecutiveFailedDays} days in a row.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer
+                )
+            }
+            Button(onClick = onRetry, enabled = enabled) { Text(if (failure.needsSignIn) "Sign in again" else "Back up now") }
         }
     }
 }
@@ -252,14 +367,6 @@ fun SettingsScreen(
     ) {
         if (isBusy) LinearProgressIndicator(Modifier.fillMaxWidth())
         message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
-    }
-}
-
-@Composable private fun SettingSlider(label: String, description: String, value: Int, range: IntRange, suffix: String = "", onChange: (Int) -> Unit) {
-    Column {
-        Text("$label: $value$suffix")
-        Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Slider(value.toFloat(), { onChange(it.toInt()) }, valueRange = range.first.toFloat()..range.last.toFloat())
     }
 }
 
@@ -317,17 +424,6 @@ fun SettingsScreen(
 
 private fun DayOfWeek.displayName(): String = name.lowercase().replaceFirstChar(Char::uppercase)
 
-@Composable private fun ScheduleField(label: String, description: String, values: List<Int>, onChange: (List<Int>) -> Unit) {
-    Column {
-        OutlinedTextField(
-            value = values.joinToString(","),
-            onValueChange = { text -> text.split(',').mapNotNull(String::trim).mapNotNull(String::toIntOrNull).takeIf(List<Int>::isNotEmpty)?.let(onChange) },
-            label = { Text("$label (days)") }, modifier = Modifier.fillMaxWidth(), singleLine = true
-        )
-        Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun TimeField(label: String, value: String, onChange: (String) -> Unit) {
     val parsed = remember(value) { runCatching { LocalTime.parse(value) }.getOrDefault(LocalTime.NOON) }
@@ -335,7 +431,7 @@ private fun DayOfWeek.displayName(): String = name.lowercase().replaceFirstChar(
     val display = remember(parsed) { parsed.format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())) }
     OutlinedButton(onClick = { showPicker = true }, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()) {
-            Text("$label reminder", style = MaterialTheme.typography.labelSmall)
+            Text(label, style = MaterialTheme.typography.labelSmall)
             Text(display, style = MaterialTheme.typography.titleMedium)
         }
     }
@@ -343,7 +439,7 @@ private fun DayOfWeek.displayName(): String = name.lowercase().replaceFirstChar(
         val pickerState = rememberTimePickerState(initialHour = parsed.hour, initialMinute = parsed.minute, is24Hour = false)
         AlertDialog(
             onDismissRequest = { showPicker = false },
-            title = { Text("Select $label time") },
+            title = { Text(label) },
             text = { TimePicker(state = pickerState) },
             confirmButton = {
                 TextButton(onClick = {

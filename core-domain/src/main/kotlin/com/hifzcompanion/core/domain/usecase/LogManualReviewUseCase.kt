@@ -4,6 +4,7 @@ import com.hifzcompanion.core.domain.models.ReviewType
 import com.hifzcompanion.core.domain.models.toSchedulerConfig
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
+import com.hifzcompanion.scheduler.DueLoad
 import com.hifzcompanion.scheduler.HifzScheduler
 import com.hifzcompanion.scheduler.models.Progress
 import com.hifzcompanion.scheduler.models.QueueType
@@ -41,7 +42,8 @@ class LogManualReviewUseCase @Inject constructor(
                 current == null || !current.active || current.dateMemorized == null -> blankProgress(page, today)
                 else -> current
             }
-            val scheduled = scheduler.scheduleNext(starting, result, today, config)
+            val load = DueLoad.forReview(repository.getAllProgress().first(), config, page)
+            val scheduled = scheduler.scheduleNext(starting, result, today, config, load)
             repository.updateProgress(
                 scheduled.copy(
                     active = true,

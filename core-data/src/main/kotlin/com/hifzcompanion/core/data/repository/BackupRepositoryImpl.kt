@@ -29,7 +29,8 @@ class BackupRepositoryImpl @Inject constructor(
             reviewEvents = reviewEvents.map { Json.encodeToString(it) },
             schedulerStates = schedulerStates.map { Json.encodeToString(it) },
             userSettingsEntities = userSettingsEntities.map { Json.encodeToString(it) },
-            userSettingsDataStore = userSettingsDataStore
+            userSettingsDataStore = userSettingsDataStore,
+            weeklySummaries = hifzDao.getAllWeeklySummariesSnapshot().map { Json.encodeToString(it) }
         )
     }
 
@@ -39,7 +40,8 @@ class BackupRepositoryImpl @Inject constructor(
             pages = snapshot.userPages.map { Json.decodeFromString(it) },
             events = snapshot.reviewEvents.map { Json.decodeFromString(it) },
             states = snapshot.schedulerStates.map { Json.decodeFromString(it) },
-            settings = snapshot.userSettingsEntities.map { Json.decodeFromString(it) }
+            settings = snapshot.userSettingsEntities.map { Json.decodeFromString(it) },
+            summaries = snapshot.weeklySummaries.map { Json.decodeFromString(it) }
         )
         userSettingsRepository.updateUserSettings(snapshot.userSettingsDataStore)
     }

@@ -11,5 +11,7 @@ data class BackupSnapshot(
     val reviewEvents: List<String>,
     val schedulerStates: List<String>,
     val userSettingsEntities: List<String>,
-    val userSettingsDataStore: UserSettings
+    val userSettingsDataStore: UserSettings,
+    /** Added after version 2 without changing it: older backups have none, and older app versions ignore it. */
+    val weeklySummaries: List<String> = emptyList()
 )

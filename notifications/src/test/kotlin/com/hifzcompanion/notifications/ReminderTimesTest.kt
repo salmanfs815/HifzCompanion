@@ -4,6 +4,7 @@ import com.hifzcompanion.core.domain.models.UserSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
+import java.time.Instant
 import java.time.ZonedDateTime
 
 class ReminderTimesTest {
@@ -46,10 +47,29 @@ class ReminderTimesTest {
         fun changed(kind: NotificationKind, other: UserSettings) =
             ReminderTimes.scheduleKey(kind, settings) != ReminderTimes.scheduleKey(kind, other)
 
-        val evening = settings.copy(eveningNotificationTime = "21:00", dailyCapacity = 33)
+        val evening = settings.copy(eveningNotificationTime = "21:00", rotationDays = 20)
         assertEquals(listOf(false, true, true), NotificationKind.entries.map { changed(it, evening) })
         val day = settings.copy(weeklyNotificationDay = 1)
         assertEquals(listOf(false, false, true), NotificationKind.entries.map { changed(it, day) })
         assertNotEquals(ReminderTimes.scheduleKey(NotificationKind.MORNING, settings), ReminderTimes.scheduleKey(NotificationKind.MORNING, settings.copy(morningNotificationTime = "06:41")))
+    }
+
+    private fun onStart(now: String, lastSet: String?) =
+        ReminderTimes.onStart(NotificationKind.MORNING, settings, ZonedDateTime.parse(now), lastSet?.let(Instant::parse))
+
+    @Test
+    fun `on start an unchanged reminder keeps the time it was set for`() {
+        // Ahead: the alarm is set again for the same time, which also brings back one that a force-stop dropped.
+        assertEquals(Instant.parse("2026-12-05T06:40:00Z"), onStart("2026-12-04T09:00:00Z", "2026-12-05T06:40:00Z"))
+        // Passed a little: an inexact alarm can still be on its way, so it goes off now instead of being skipped.
+        assertEquals(Instant.parse("2026-12-04T06:40:00Z"), onStart("2026-12-04T07:20:00Z", "2026-12-04T06:40:00Z"))
+    }
+
+    @Test
+    fun `on start a reminder long past or changed is set for its next time`() {
+        assertEquals(Instant.parse("2026-12-05T06:40:00Z"), onStart("2026-12-04T07:40:00Z", "2026-12-04T06:40:00Z"))
+        assertEquals(Instant.parse("2026-12-05T06:40:00Z"), onStart("2026-12-04T09:00:00Z", "2026-12-02T06:40:00Z"))
+        assertEquals(Instant.parse("2026-12-05T06:40:00Z"), onStart("2026-12-04T09:00:00Z", null))
+        assertEquals(Instant.parse("2026-12-04T06:40:00Z"), onStart("2026-12-04T06:00:00Z", null))
     }
 }

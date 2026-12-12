@@ -21,7 +21,8 @@ class BackupEndToEndTest {
         reviewEvents = listOf("{\"pageId\":42,\"result\":\"STRONG\"}"),
         schedulerStates = emptyList(),
         userSettingsEntities = emptyList(),
-        userSettingsDataStore = UserSettings(onboardingCompleted = true, dailyCapacity = 24)
+        userSettingsDataStore = UserSettings(onboardingCompleted = true, rotationDays = 24, dailyGoal = 30),
+        weeklySummaries = listOf("{\"weekEnd\":20428,\"healthScore\":81}")
     )
 
     @Test
@@ -36,6 +37,32 @@ class BackupEndToEndTest {
         assertEquals(snapshot, destination.restored)
         assertTrue(storage.text().startsWith("{"))
         assertTrue(storage.text().contains("\"version\":2"))
+    }
+
+    @Test
+    fun backupFromBeforeTheSchedulerChangeStillRestores() = runTest {
+        val storage = InMemoryBackupStorage()
+        BackupManager(FakeBackupRepository(snapshot), storage).performBackup("token").getOrThrow()
+        // Settings that older versions saved and this one no longer has.
+        val legacy = storage.text()
+            .replace("\"rotationDays\":24", "\"dailyCapacity\":20,\"minimumPages\":10,\"maximumOverloadPercent\":150," +
+                "\"newSchedule\":[0,1,2,3],\"weakSchedule\":[1,3,7],\"failedSchedule\":[0,1,3],\"dailyTargetPages\":1," +
+                "\"isAutoTarget\":true,\"recoveryStrongReviewsRequired\":3,\"rotationDays\":24")
+            .replace(Regex("\"scheduleVersion\":\\d+,?"), "")
+            .replace(Regex(",?\"weeklySummaries\":\\[[^]]*]"), "")
+        assertTrue(legacy.contains("dailyCapacity"))
+        assertTrue(!legacy.contains("weeklySummaries"))
+        storage.bytes = legacy.toByteArray()
+        val destination = FakeBackupRepository(snapshot)
+
+        BackupManager(destination, storage).performRestore("token").getOrThrow()
+
+        val restored = destination.restored!!.userSettingsDataStore
+        assertEquals(24, restored.rotationDays)
+        // An older backup's schedule is upgraded once after the restore.
+        assertEquals(0, restored.scheduleVersion)
+        // Backups from before weekly summaries were backed up have none.
+        assertEquals(emptyList<String>(), destination.restored!!.weeklySummaries)
     }
 
     @Test

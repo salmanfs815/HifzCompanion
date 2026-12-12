@@ -35,6 +35,8 @@ android {
     buildFeatures {
         compose = true
     }
+    // The database schemas MigrationTest migrates between.
+    sourceSets.getByName("androidTest").assets.srcDir("$rootDir/core-data/schemas")
 
     packaging {
         resources {
@@ -97,6 +99,9 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.runner)
+    androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.kotlinx.serialization.json)
+    androidTestImplementation(libs.androidx.work.testing)
     debugImplementation(libs.androidx.compose.ui.tooling)
     "ksp"(libs.androidx.room.compiler)
 }

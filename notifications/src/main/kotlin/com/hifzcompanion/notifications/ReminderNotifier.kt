@@ -13,15 +13,18 @@ import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.hifzcompanion.core.domain.navigation.AppLinks
+import com.hifzcompanion.core.domain.summary.WeeklySummaries
 import com.hifzcompanion.core.domain.usecase.GetDashboardStatsUseCase
+import com.hifzcompanion.core.domain.usecase.SaveWeeklySummaryUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
-import java.util.Locale
 import javax.inject.Inject
 
 class ReminderNotifier @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val getStats: GetDashboardStatsUseCase
+    private val getStats: GetDashboardStatsUseCase,
+    private val saveWeeklySummary: SaveWeeklySummaryUseCase
 ) {
     suspend fun show(kind: NotificationKind) {
         // A new daily reminder replaces the previous one, even when nothing is left to review.
@@ -31,7 +34,13 @@ class ReminderNotifier @Inject constructor(
         val (title, body) = when (kind) {
             NotificationKind.MORNING -> "Today's hifz review" to "${stats.todayReviewCount} pages are ready to review."
             NotificationKind.EVENING -> "Finish today's review" to "${stats.todayReviewCount} pages remain."
-            NotificationKind.WEEKLY -> "Your weekly hifz summary" to "Average ${String.format(Locale.getDefault(), "%.1f", stats.averageReviewsPerDay)} reviews/day • ${stats.currentStreak}-day streak."
+            NotificationKind.WEEKLY -> {
+                // Saved now so next week has a week to compare against, even if the app isn't opened.
+                val summary = saveWeeklySummary()
+                val reviewed = if (summary.pagesReviewed == 1) "1 page" else "${summary.pagesReviewed} pages"
+                "Your weekly hifz summary" to
+                    "${WeeklySummaries.heading(summary.weekStart, summary.weekEnd)}: $reviewed reviewed, health score ${summary.healthScore}%."
+            }
         }
         createChannel()
         if (Build.VERSION.SDK_INT >= 33 && ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -39,12 +48,17 @@ class ReminderNotifier @Inject constructor(
         }
         val contentIntent = context.packageManager
             .getLaunchIntentForPackage(context.packageName)
-            ?.apply { addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP) }
-            ?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
+            ?.apply {
+                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                if (kind == NotificationKind.WEEKLY) putExtra(AppLinks.EXTRA_OPEN, AppLinks.OPEN_WEEKLY_SUMMARY)
+            }
+            // Its own request code, so the weekly extra doesn't replace the daily reminders' intent.
+            ?.let { PendingIntent.getActivity(context, notificationId(kind), it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE) }
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(contentIntent)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)

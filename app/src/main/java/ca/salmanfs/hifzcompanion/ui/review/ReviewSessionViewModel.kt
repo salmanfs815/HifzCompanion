@@ -48,6 +48,10 @@ class ReviewSessionViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<ReviewUiState>(ReviewUiState.Loading)
     val uiState: StateFlow<ReviewUiState> = _uiState.asStateFlow()
 
+    private val _extraExplanationVisible = MutableStateFlow(false)
+    /** The "Extra" pages explanation: shown by itself once, then when the Extra label is tapped. */
+    val extraExplanationVisible: StateFlow<Boolean> = _extraExplanationVisible.asStateFlow()
+
     init {
         viewModelScope.launch {
             getDailyReviewTasksUseCase().collect { tasks ->
@@ -61,6 +65,7 @@ class ReviewSessionViewModel @Inject constructor(
                         sortOrder = order
                     )
                     if (tasks.isEmpty()) notificationManager.dismissDailyReminders()
+                    explainExtraPagesIfFirstTime()
                 }
             }
         }
@@ -76,6 +81,7 @@ class ReviewSessionViewModel @Inject constructor(
             val nextIndex = currentState.currentIndex + 1
             if (nextIndex < currentState.tasks.size) {
                 _uiState.value = currentState.copy(currentIndex = nextIndex)
+                explainExtraPagesIfFirstTime()
             } else {
                 _uiState.value = currentState.copy(currentIndex = nextIndex, isFinished = true)
                 notificationManager.dismissDailyReminders()
@@ -92,6 +98,29 @@ class ReviewSessionViewModel @Inject constructor(
             add(current)
         }
         _uiState.value = currentState.copy(tasks = reordered)
+        viewModelScope.launch { explainExtraPagesIfFirstTime() }
+    }
+
+    fun showExtraExplanation() {
+        _extraExplanationVisible.value = true
+    }
+
+    fun dismissExtraExplanation() {
+        _extraExplanationVisible.value = false
+        viewModelScope.launch {
+            val settings = settingsRepository.getUserSettings().first()
+            if (!settings.extraPagesExplained) {
+                settingsRepository.updateUserSettings(settings.copy(extraPagesExplained = true))
+            }
+        }
+    }
+
+    private suspend fun explainExtraPagesIfFirstTime() {
+        val session = _uiState.value as? ReviewUiState.Session ?: return
+        if (session.isFinished || session.currentDaysAhead <= 0) return
+        if (!settingsRepository.getUserSettings().first().extraPagesExplained) {
+            _extraExplanationVisible.value = true
+        }
     }
 
     /** Re-orders only the pages not yet reviewed and remembers the choice. */

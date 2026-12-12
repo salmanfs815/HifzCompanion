@@ -28,17 +28,19 @@ class HifzJourneyEndToEndTest {
         val repository = JourneyRepository()
         val settingsRepository = JourneySettingsRepository()
         val scheduler = HifzScheduler()
-        val settings = UserSettings(
-            dailyCapacity = 10,
-            minimumPages = 1
-        )
+        val settings = UserSettings()
 
-        InitializeUserProgressUseCase(repository, settingsRepository)(settings, listOf(1, 2))
+        InitializeUserProgressUseCase(repository, settingsRepository, scheduler)(settings, listOf(1, 2))
 
         assertTrue(settingsRepository.settings.value.onboardingCompleted)
         assertEquals(QueueType.LONG_TERM, repository.progress.value.getValue(1).queueType)
         assertEquals(setOf(1, 2), repository.progress.value.keys)
+        // First reviews are spread over the review cycle, one page a day for two pages.
+        val today = LocalDate.now()
+        assertEquals(today, repository.progress.value.getValue(1).nextReviewDate)
+        assertEquals(today.plusDays(1), repository.progress.value.getValue(2).nextReviewDate)
 
+        // Page 2 isn't due yet; it is offered as an Extra page to reach the daily minimum.
         val beforeReview = GetDailyReviewTasksUseCase(repository, scheduler, settingsRepository)().first()
         assertEquals(listOf(1, 2), beforeReview.map { it.unitId })
 

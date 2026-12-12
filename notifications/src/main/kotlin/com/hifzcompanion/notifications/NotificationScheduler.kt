@@ -8,6 +8,7 @@ import android.os.Build
 import androidx.work.WorkManager
 import com.hifzcompanion.core.domain.models.UserSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Instant
 import java.time.ZonedDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -25,9 +26,9 @@ class NotificationScheduler @Inject constructor(@param:ApplicationContext privat
     fun canScheduleExact(): Boolean = Build.VERSION.SDK_INT < 31 || alarmManager.canScheduleExactAlarms()
 
     /**
-     * Schedules reminders whose time changed and leaves the rest alone. This runs on every
-     * process start, and an inexact alarm can still be pending a little after its time, so
-     * rescheduling an unchanged reminder here could skip it.
+     * Sets every reminder again as the app starts. An unchanged reminder keeps the time it was
+     * set for (see [ReminderTimes.onStart]), so a late inexact alarm isn't skipped, and an alarm
+     * that a force-stop dropped comes back.
      */
     fun apply(settings: UserSettings) = scheduleAll(settings, onlyChanged = true)
 
@@ -45,7 +46,7 @@ class NotificationScheduler @Inject constructor(@param:ApplicationContext privat
         val editor = prefs.edit()
         NotificationKind.entries.forEach { kind ->
             pendingIntent(kind, create = false)?.let { alarmManager.cancel(it); it.cancel() }
-            editor.remove(kind.name)
+            editor.remove(kind.name).remove(atKey(kind))
         }
         editor.apply()
     }
@@ -59,25 +60,29 @@ class NotificationScheduler @Inject constructor(@param:ApplicationContext privat
         val now = ZonedDateTime.now()
         val exact = canScheduleExact()
         NotificationKind.entries.forEach { kind ->
-            val upToDate = onlyChanged &&
-                prefs.getString(kind.name, null) == stateKey(kind, settings, exact) &&
-                pendingIntent(kind, create = false) != null
-            if (!upToDate) schedule(kind, settings, after = now)
+            val unchanged = onlyChanged && prefs.getString(kind.name, null) == stateKey(kind, settings, exact)
+            val lastSet = if (unchanged && prefs.contains(atKey(kind))) Instant.ofEpochMilli(prefs.getLong(atKey(kind), 0L)) else null
+            set(kind, settings, ReminderTimes.onStart(kind, settings, now, lastSet), exact)
         }
     }
 
-    private fun schedule(kind: NotificationKind, settings: UserSettings, after: ZonedDateTime) {
-        val at = ReminderTimes.next(kind, settings, after).toInstant().toEpochMilli()
+    private fun schedule(kind: NotificationKind, settings: UserSettings, after: ZonedDateTime) =
+        set(kind, settings, ReminderTimes.next(kind, settings, after).toInstant(), canScheduleExact())
+
+    /** Sets [kind]'s alarm for [time], replacing any alarm it already has. */
+    private fun set(kind: NotificationKind, settings: UserSettings, time: Instant, exact: Boolean) {
+        val at = time.toEpochMilli()
         val intent = requireNotNull(pendingIntent(kind, create = true))
-        val exact = canScheduleExact()
         if (exact) {
             alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
         } else {
             // Android delivers these within an hour of the time, also while the device is idle.
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
         }
-        prefs.edit().putString(kind.name, stateKey(kind, settings, exact)).apply()
+        prefs.edit().putString(kind.name, stateKey(kind, settings, exact)).putLong(atKey(kind), at).apply()
     }
+
+    private fun atKey(kind: NotificationKind) = "${kind.name}_at"
 
     /** What a reminder was last scheduled for, so a changed time or alarm mode can be told apart. */
     private fun stateKey(kind: NotificationKind, settings: UserSettings, exact: Boolean) =
