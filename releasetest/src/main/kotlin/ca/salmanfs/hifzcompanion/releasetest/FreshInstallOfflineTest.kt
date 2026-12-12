@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 import java.util.regex.Pattern
 
 /**
- * A new user with no network: clears the app's data, turns Wi-Fi and mobile data off, skips
+ * A new user with no network (release-ui.sh turns Wi-Fi and mobile data off): clears the app's data, skips
  * Google Drive, sets up with Juz 30 (checking the plan step, in landscape too), marks the next page
  * memorized and undoes it, and completes a review. Clears the app's data, so CI runs it last.
  */
@@ -23,14 +23,10 @@ class FreshInstallOfflineTest {
     fun setUp() {
         app.device.setOrientationNatural()
         app.shell("pm clear ${App.PACKAGE}")
-        app.shell("svc wifi disable")
-        app.shell("svc data disable")
     }
 
     @After
     fun tearDown() {
-        app.shell("svc wifi enable")
-        app.shell("svc data enable")
         app.device.setOrientationNatural()
         app.writeReport(javaClass.simpleName)
     }
@@ -66,7 +62,7 @@ class FreshInstallOfflineTest {
         if (app.scrollTo("Start Today's Session") != null) {
             app.scrollToAndTap("Start Today's Session")
             app.waitFor(By.text("Review Session"), "the review session")
-            app.tap(By.text("Strong"), "the Strong rating")
+            app.scrollToAndTap("Strong")
             app.note("review completed in a session")
             app.screenshot("offline-review")
             app.tap(By.desc("Close"), "Close")

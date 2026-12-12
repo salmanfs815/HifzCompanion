@@ -65,6 +65,7 @@ class EveryScreenTest {
     }
 
     private fun queues() {
+        app.noteListRoom("dashboard")
         for ((card, title) in listOf(
             "Today's Review" to "Today's Review",
             "New Memorization" to "New",
@@ -146,7 +147,7 @@ class EveryScreenTest {
             app.screenshot("extra-explanation")
             app.tap(By.text("Got it"), "Got it")
         }
-        app.tap(By.text("Strong"), "the Strong rating")
+        app.scrollToAndTap("Strong")
         assertEquals(App.PACKAGE, app.device.currentPackageName)
         app.screenshot("after-rating")
         app.tap(By.desc("Close"), "Close")

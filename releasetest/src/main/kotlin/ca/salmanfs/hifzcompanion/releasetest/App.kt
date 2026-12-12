@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.graphics.Rect
 import android.os.SystemClock
 import android.util.Log
+import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -81,19 +82,20 @@ class App {
      * Finds [text], scrolling each scrollable area on screen from its top to its bottom. It asks the
      * list itself to scroll, the way accessibility services do, and drags with the finger only if
      * the list doesn't take the request. `UiObject2.scroll` reported the end of the app's Compose
-     * lists after one move, and a small list can move less than a drag needs to register.
+     * lists after one move.
      */
     fun scrollTo(text: String): UiObject2? = scrollTo(By.text(text))
 
     fun scrollTo(target: BySelector): UiObject2? {
-        find(target)?.let { return it }
+        // A moment for a screen that is still opening.
+        device.wait(Until.findObject(target), 2_000)?.let { return it }
         for (area in scrollables().indices) {
             var moves = 0
-            while (moves++ < 60 && move(area, forward = false)) Unit
+            while (moves++ < 100 && move(area, forward = false)) Unit
             moves = 0
             do {
                 find(target)?.let { return it }
-            } while (moves++ < 80 && move(area, forward = true))
+            } while (moves++ < 150 && move(area, forward = true))
         }
         return find(target)
     }
@@ -102,17 +104,25 @@ class App {
     private fun move(area: Int, forward: Boolean): Boolean {
         val node = scrollables().getOrNull(area) ?: return false
         val before = appLayout()
-        val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
-        if (runCatching { node.performAction(action) }.getOrDefault(false)) {
-            settle()
-            if (appLayout() != before) return true
-        }
         val bounds = Rect().also(node::getBoundsInScreen)
+        // The list's own scroll moves one list height, which is very little for a list squeezed
+        // into a corner of the screen; drag those instead.
+        if (bounds.height() >= device.displayHeight / 4) {
+            val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+            if (runCatching { node.performAction(action) }.getOrDefault(false)) {
+                settle()
+                if (appLayout() != before) return true
+            }
+        }
+        // Most of the list's height plus the distance a finger moves before a list starts to
+        // follow it, so even a small list moves, but by less than an item. Slowly, so it doesn't
+        // fling. The finger may leave the list; it keeps scrolling. Moving it up shows what is below.
         val x = bounds.centerX()
-        val high = bounds.top + bounds.height() / 10
-        val low = bounds.bottom - bounds.height() / 10
-        // Slowly, so the list doesn't fling past the item. Moving the finger up shows what is below.
-        if (forward) device.swipe(x, low, x, high, 200) else device.swipe(x, high, x, low, 200)
+        val y = bounds.centerY()
+        val slop = ViewConfiguration.get(InstrumentationRegistry.getInstrumentation().targetContext).scaledTouchSlop
+        val distance = bounds.height() * 8 / 10 + 2 * slop
+        if (forward) device.swipe(x, y, x, (y - distance).coerceAtLeast(1), 200)
+        else device.swipe(x, y, x, (y + distance).coerceAtMost(device.displayHeight - 1), 200)
         settle()
         return appLayout() != before
     }
@@ -174,6 +184,12 @@ class App {
         assertInApp("after rotating the $name screen")
     }
 
+    /** Records how much room the lists on [screen] have, as screens with large text can squeeze them. */
+    fun noteListRoom(screen: String) {
+        val heights = scrollables().map { Rect().also(it::getBoundsInScreen).height() }
+        note("$screen: list height $heights px of ${device.displayHeight} px")
+    }
+
     fun note(item: String) {
         seen += item
     }
@@ -194,8 +210,8 @@ class App {
         runCatching { device.dumpWindowHierarchy(out) }
         val xml = out.toString(Charsets.UTF_8.name())
         val items = Regex("""(text|content-desc)="([^"]+)"""").findAll(xml).map { it.groupValues[2] }.toList()
-        val scrollables = Regex("""scrollable="true"""").findAll(xml).count()
-        return items.joinToString(" | ", limit = 60) + " ($scrollables scrollable)"
+        val lists = scrollables().map { Rect().also(it::getBoundsInScreen).toShortString() }
+        return items.joinToString(" | ", limit = 60) + " (scrollable: ${lists.joinToString()} on a ${device.displayWidth}x${device.displayHeight} screen)"
     }
 
     fun screenshot(name: String) {
