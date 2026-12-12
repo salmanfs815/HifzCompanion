@@ -8,7 +8,7 @@ import com.hifzcompanion.backup.BackupFailureNotifier
 import com.hifzcompanion.backup.BackupManager
 import com.hifzcompanion.backup.DriveSignInRequiredException
 import com.hifzcompanion.backup.auth.BackupSessionStore
-import com.hifzcompanion.backup.auth.GoogleAuthManager
+import com.hifzcompanion.backup.auth.DriveAccess
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.time.ZonedDateTime
@@ -20,13 +20,13 @@ class BackupWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val backupManager: BackupManager,
     private val sessionStore: BackupSessionStore,
-    private val authManager: GoogleAuthManager,
+    private val driveAccess: DriveAccess,
     private val failureNotifier: BackupFailureNotifier
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val accessToken = try {
-            authManager.requestDriveAuthorization(applicationContext)
+            driveAccess.requestDriveAuthorization(applicationContext)
         } catch (error: DriveSignInRequiredException) {
             // Retrying won't help until the user signs in again, so say so now.
             return giveUp(error.message ?: "Google Drive needs you to sign in again.", needsSignIn = true)

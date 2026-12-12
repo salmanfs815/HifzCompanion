@@ -3,8 +3,9 @@
 # release-smoke.sh, which leaves the upgraded 1.1.2 data in place:
 #   1. Every screen, each also in landscape, with screenshots.
 #   2. Every screen again with large text and display size, with screenshots.
-#   3. A fresh install with the network off (clears the app's data, so it runs last).
-# Runs all three even if one fails, saves the screenshots to $2/screenshots, and fails if
+#   3. Reminder alarms, delivery in deep idle and after a reboot (reminders.sh).
+#   4. A fresh install with the network off (clears the app's data, so it runs last).
+# Runs them all even if one fails, saves the screenshots to $2/screenshots, and fails if
 # any test failed or the app crashed.
 set -uo pipefail
 TEST_APK="$1"; OUT="$2"
@@ -43,6 +44,9 @@ run_tests ui-every-screen-large -e class "$CLASS.EveryScreenTest" -e run large -
 adb shell settings put system font_scale 1.0
 adb shell wm density reset
 sleep 3
+
+# Reminder alarms, idle delivery and a reboot, with the same data.
+bash "$(dirname "$0")/reminders.sh" "$OUT/reminders" || { echo "::error::Reminder checks failed"; failed=1; }
 
 run_tests ui-fresh-install-offline -e class "$CLASS.FreshInstallOfflineTest" -e run fresh-install
 
