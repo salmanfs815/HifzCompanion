@@ -50,10 +50,60 @@ class SchedulerSuggestionsTest {
 
     @Test
     fun monthlyCheckSuggestsGradualChangesBelowTheThreshold() {
-        // 280 → 290 pages: not significant, but the daily goal no longer matches the cycle.
-        val settings = setUp(280).copy(dailyGoal = 25)
+        // 280 → 290 pages: not significant, but a longer cycle than recommended was set.
+        val settings = setUp(280).copy(rotationDays = 20)
         assertNull(SchedulerSuggestions.suggestion(settings, 290, today.plusDays(10)))
         assertNotNull(SchedulerSuggestions.suggestion(settings, 290, today.plusDays(30)))
+    }
+
+    @Test
+    fun theRecommendedPlanIsOfferedAfterADismissalAndAfterAHandSetChange() {
+        // Matching values: nothing to offer.
+        assertNull(SchedulerSuggestions.recommendation(setUp(300), 300))
+
+        val first = SchedulerSuggestions.suggestion(setUp(540), 600, today)!!
+        val dismissed = SchedulerSuggestions.dismiss(setUp(540), first, today)
+        assertNull(SchedulerSuggestions.suggestion(dismissed, 600, today.plusDays(1)))
+        val line = SchedulerSuggestions.recommendation(dismissed, 600)!!
+        assertEquals(first.key, line.key)
+        assertEquals("Recommended for 600 pages.", line.reason)
+
+        // A longer cycle set by hand: no card until the monthly check, but the line is there at once.
+        val handSet = SchedulerSuggestions.setByHand(setUp(300).copy(rotationDays = 25), 300, today)
+        assertNull(SchedulerSuggestions.suggestion(handSet, 300, today.plusDays(1)))
+        val offered = SchedulerSuggestions.recommendation(handSet, 300)!!
+        assertEquals(14, offered.rotationDays)
+        val accepted = SchedulerSuggestions.accept(handSet, offered, today)
+        assertNull(SchedulerSuggestions.recommendation(accepted, 300))
+    }
+
+    @Test
+    fun aHigherGoalSetByHandIsNotAskedToGoDown() {
+        val higherGoal = SchedulerSuggestions.setByHand(setUp(300).copy(dailyGoal = 30), 300, today)
+        val shorterCycle = SchedulerSuggestions.setByHand(setUp(300).copy(rotationDays = 8), 300, today)
+        for (settings in listOf(higherGoal, shorterCycle)) {
+            assertTrue(SchedulerSuggestions.higherGoalSetByHand(settings))
+            // Not at the monthly check, nor after memorizing more...
+            assertNull(SchedulerSuggestions.suggestion(settings, 300, today.plusDays(31)))
+            assertNull(SchedulerSuggestions.suggestion(settings, 340, today.plusDays(2)))
+            // ...but the quiet line still offers the recommended plan.
+            assertNotNull(SchedulerSuggestions.recommendation(settings, 300))
+        }
+        // A suggestion that raises the goal still comes. 30 a day on a 20-day cycle, set by hand at
+        // 300 pages, gives 31 a day for the whole Quran, which needs 41.
+        val longCycle = SchedulerSuggestions.setByHand(setUp(300).copy(rotationDays = 20, dailyGoal = 30), 300, today)
+        assertTrue(SchedulerSuggestions.higherGoalSetByHand(longCycle))
+        val raise = SchedulerSuggestions.suggestion(longCycle, 604, today.plusDays(2))
+        assertNotNull(raise)
+        assertEquals(41, raise!!.dailyGoal)
+    }
+
+    @Test
+    fun recommendedValuesAreNotAHigherGoalSetByHand() {
+        assertFalse(SchedulerSuggestions.higherGoalSetByHand(setUp(300)))
+        assertFalse(SchedulerSuggestions.higherGoalSetByHand(UserSettings(onboardingCompleted = true, rotationDays = 14)))
+        val accepted = SchedulerSuggestions.accept(setUp(40), SchedulerSuggestions.suggestion(setUp(40), 200, today)!!, today)
+        assertFalse(SchedulerSuggestions.higherGoalSetByHand(accepted))
     }
 
     @Test

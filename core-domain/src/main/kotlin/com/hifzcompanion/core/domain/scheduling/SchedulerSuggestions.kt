@@ -44,17 +44,47 @@ object SchedulerSuggestions {
     internal fun longTermTarget(memorizedPages: Int, config: SchedulerConfig): Int =
         SchedulerSizing.longTermTarget(memorizedPages, config)
 
-    fun suggestion(settings: UserSettings, memorizedPages: Int, today: LocalDate): SchedulerSuggestion? {
+    /**
+     * The recommended values whenever they differ from the current ones, whatever the timing or any
+     * dismissal. Settings shows it as a quiet line, so the recommended plan can always be asked for.
+     */
+    fun recommendation(settings: UserSettings, memorizedPages: Int): SchedulerSuggestion? {
         if (!settings.onboardingCompleted || memorizedPages <= 0) return null
         val recommended = SchedulerSizing.recommended(memorizedPages)
         val config = settings.toSchedulerConfig()
         val currentGoal = longTermTarget(memorizedPages, config)
         if (recommended.rotationDays == config.rotationDays && recommended.dailyGoal == currentGoal) return null
+        return SchedulerSuggestion(
+            rotationDays = recommended.rotationDays,
+            dailyGoal = recommended.dailyGoal,
+            currentRotationDays = config.rotationDays,
+            currentDailyGoal = currentGoal,
+            memorizedPages = memorizedPages,
+            reason = "Recommended for ${pages(memorizedPages)}."
+        )
+    }
+
+    /**
+     * True when the user chose a higher daily goal than recommended, by hand: with a higher goal, or a
+     * shorter cycle, which raises the goal too. Told from the settings alone: at the pages they were
+     * set for, they give more pages a day than the recommendation for those pages.
+     */
+    fun higherGoalSetByHand(settings: UserSettings): Boolean {
+        val basis = settings.schedulerSettingsBasisPages
+        if (basis <= 0) return false
+        return longTermTarget(basis, settings.toSchedulerConfig()) > SchedulerSizing.recommended(basis).dailyGoal
+    }
+
+    /** The card: [recommendation], but only after a significant change or at the monthly check. */
+    fun suggestion(settings: UserSettings, memorizedPages: Int, today: LocalDate): SchedulerSuggestion? {
+        val recommended = recommendation(settings, memorizedPages) ?: return null
+        // Someone who chose to do more isn't asked to do less; if it turns out to be too much, the
+        // review-history suggestions catch it.
+        if (recommended.dailyGoal < recommended.currentDailyGoal && higherGoalSetByHand(settings)) return null
 
         val basis = settings.schedulerSettingsBasisPages
         val significant = basis < 0 || isSignificantChange(basis, memorizedPages)
-        val key = "${recommended.rotationDays}/${recommended.dailyGoal}"
-        if (!significant && key == settings.dismissedSchedulerSuggestion) return null
+        if (!significant && recommended.key == settings.dismissedSchedulerSuggestion) return null
         val checkedOn = runCatching { LocalDate.parse(settings.schedulerSettingsCheckedOn) }.getOrNull()
         val monthlyDue = checkedOn == null || ChronoUnit.DAYS.between(checkedOn, today) >= MONTHLY_CHECK_DAYS
         if (!significant && !monthlyDue) return null
@@ -67,14 +97,7 @@ object SchedulerSuggestions {
             change < 0 -> "You have ${pages(-change)} fewer memorized than when these were set."
             else -> "Based on the ${pages(memorizedPages)} you've memorized."
         }
-        return SchedulerSuggestion(
-            rotationDays = recommended.rotationDays,
-            dailyGoal = recommended.dailyGoal,
-            currentRotationDays = config.rotationDays,
-            currentDailyGoal = currentGoal,
-            memorizedPages = memorizedPages,
-            reason = reason
-        )
+        return recommended.copy(reason = reason)
     }
 
     /**

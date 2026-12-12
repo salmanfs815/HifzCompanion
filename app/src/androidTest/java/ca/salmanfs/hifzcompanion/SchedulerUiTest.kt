@@ -1,13 +1,21 @@
 package ca.salmanfs.hifzcompanion
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import ca.salmanfs.hifzcompanion.ui.dashboard.SchedulerSuggestionCard
 import ca.salmanfs.hifzcompanion.ui.review.ReviewContent
 import ca.salmanfs.hifzcompanion.ui.theme.HifzCompanionTheme
+import com.hifzcompanion.core.domain.models.UserSettings
 import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
+import com.hifzcompanion.settings.ui.SchedulerSettingsSection
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -43,5 +51,45 @@ class SchedulerUiTest {
         composeRule.onNodeWithText("Not now").assertIsDisplayed()
         composeRule.onNodeWithText("Use these").performClick()
         assertTrue(accepted)
+    }
+
+    // The whole Quran on the old 14-day default: 15 days and 41 a day are recommended.
+    private val oldDefaults = UserSettings(onboardingCompleted = true, rotationDays = 14, schedulerSettingsBasisPages = 604)
+
+    @Test fun theRecommendedPlanLineAppliesTheValues() {
+        var accepted: SchedulerSuggestion? = null
+        composeRule.setContent {
+            HifzCompanionTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) { SchedulerSettingsSection(
+                    settings = oldDefaults, memorizedPages = 604, suggestion = null,
+                    onAcceptSuggestion = { accepted = it }, onDismissSuggestion = {},
+                    onRotationDays = {}, onDailyGoal = {}
+                ) }
+            }
+        }
+        composeRule.onNodeWithText("Recommended for 604 pages: 15-day cycle, 41 pages a day").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Use these").performScrollTo().performClick()
+        assertEquals(15, accepted?.rotationDays)
+        assertEquals(41, accepted?.dailyGoal)
+    }
+
+    @Test fun theRecommendedPlanLineWaitsWhileTheCardShowsTheSameValues() {
+        val card = SchedulerSuggestion(
+            rotationDays = 15, dailyGoal = 41, currentRotationDays = 14, currentDailyGoal = 44,
+            memorizedPages = 604, reason = "Based on the 604 pages you've memorized."
+        )
+        var accepted: SchedulerSuggestion? = null
+        composeRule.setContent {
+            HifzCompanionTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) { SchedulerSettingsSection(
+                    settings = oldDefaults, memorizedPages = 604, suggestion = card,
+                    onAcceptSuggestion = { accepted = it }, onDismissSuggestion = {},
+                    onRotationDays = {}, onDailyGoal = {}
+                ) }
+            }
+        }
+        composeRule.onNodeWithText("Recommended for", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Suggested review plan").performScrollTo().assertIsDisplayed()
+        assertNull(accepted)
     }
 }

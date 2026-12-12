@@ -107,4 +107,17 @@ Design notes only, in [review-history-suggestions.md](review-history-suggestions
 5. **Half a page a day:** not offered.
 6. **Weekly summaries in backups:** added (see Weekly summary above).
 7. **Mark as memorized rates Good:** kept.
-8. **Monthly check without a background job:** enough. Hand-set values get one monthly suggestion, then only when the memorized pages change. Decided later, not built yet: a higher goal set by hand gets no suggestion to lower it (item B in [ROADMAP.md](ROADMAP.md)).
+8. **Monthly check without a background job:** enough. Hand-set values get one monthly suggestion, then only when the memorized pages change. Decided later: a higher goal set by hand gets no suggestion to lower it (built with item B, below).
+
+# Second round: roadmap items A–D (2026-12-12)
+
+Built on the same branch after the roadmap was rewritten around the remaining work. Item A is recorded under Weekly summary above.
+
+## B. The recommended review plan in Settings
+
+- **`SchedulerSuggestions.recommendation`** returns the recommended values whenever they differ from the current ones, ignoring the monthly timing and any dismissal. `suggestion()` now builds on it, so there is one comparison.
+- **The line** sits under the linked-setting hint, below the two sliders: "Recommended for 604 pages: 15-day cycle, 41 pages a day", in small secondary text with a **Use these** button that goes through the same accept as the card. It is hidden while the suggestion card shows (same values), when the values match, and when nothing is memorized.
+- **A higher goal set by hand** (`higherGoalSetByHand`): the settings give more long-term pages a day, at the page count they were set for (`schedulerSettingsBasisPages`), than the recommendation for that count. A higher goal or a shorter cycle both qualify. Then the card never offers a *lower* goal, at the monthly check or after memorizing more. A suggestion that raises the goal still shows, and so does the quiet line.
+- **Edge case accepted.** A dismissal also records the current page count as the basis. Someone who set 60 a day by hand at 300 pages and later dismissed a suggestion at 400 is still judged at 400, where 60 is still above the recommendation, so nothing changes in practice. Settings from before the basis was recorded (basis unknown) are never treated as set by hand.
+- **`SchedulerSettingsSection` is now public**, so the app's instrumented tests can show it on its own.
+

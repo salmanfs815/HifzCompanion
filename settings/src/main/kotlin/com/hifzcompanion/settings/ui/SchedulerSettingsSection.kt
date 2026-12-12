@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.hifzcompanion.core.domain.models.UserSettings
@@ -30,7 +31,7 @@ import kotlin.math.roundToInt
  * (daily maximum, minimum pages, step lists) is derived by the scheduler.
  */
 @Composable
-internal fun SchedulerSettingsSection(
+fun SchedulerSettingsSection(
     settings: UserSettings,
     memorizedPages: Int,
     suggestion: SchedulerSuggestion?,
@@ -63,6 +64,25 @@ internal fun SchedulerSettingsSection(
             onCommit = onDailyGoal
         )
         LinkedSettingHint(settings, memorizedPages, effectiveGoal, onRotationDays)
+        // The card above offers the same values, so the quiet line waits until it's gone.
+        if (suggestion == null) {
+            SchedulerSuggestions.recommendation(settings, memorizedPages)?.let { RecommendedPlanLine(it, onAcceptSuggestion) }
+        }
+    }
+}
+
+/** The recommended values, always available but never pushed: no card, no notification. */
+@Composable
+private fun RecommendedPlanLine(recommended: SchedulerSuggestion, onAccept: (SchedulerSuggestion) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "Recommended for ${pages(recommended.memorizedPages)}: ${recommended.rotationDays}-day cycle, " +
+                "${pages(recommended.dailyGoal)} a day",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        TextButton(onClick = { onAccept(recommended) }) { Text("Use these") }
     }
 }
 
