@@ -212,7 +212,7 @@ fun ProgressInputStep(
     // In landscape or with large text there isn't room for the list between the text above and the
     // note below, so the whole step scrolls and the list keeps a usable height.
     BoxWithConstraints {
-        val roomy = maxHeight >= 340.dp
+        val roomy = maxHeight >= 480.dp
         Column(
             modifier = if (roomy) Modifier else Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)

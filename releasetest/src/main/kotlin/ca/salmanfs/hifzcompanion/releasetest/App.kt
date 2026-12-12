@@ -91,14 +91,17 @@ class App {
         device.wait(Until.findObject(target), 2_000)?.let { return it }
         for (area in scrollables().indices) {
             var moves = 0
-            while (moves++ < 100 && move(area, forward = false)) Unit
+            while (moves++ < 100 && moveOrRetry(area, forward = false)) Unit
             moves = 0
             do {
                 find(target)?.let { return it }
-            } while (moves++ < 150 && move(area, forward = true))
+            } while (moves++ < 150 && moveOrRetry(area, forward = true))
         }
         return find(target)
     }
+
+    /** A list occasionally ignores one gesture, so it only counts as at its end after two misses. */
+    private fun moveOrRetry(area: Int, forward: Boolean) = move(area, forward) || move(area, forward)
 
     /** Scrolls the [area]th scrollable area one screenful. Returns whether anything moved. */
     private fun move(area: Int, forward: Boolean): Boolean {

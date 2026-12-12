@@ -213,7 +213,7 @@ Every check in the release checklist that runs reliably on an emulator is now in
 
 ### Layout problems the checks found
 
-- **Setup's page list had no room in landscape.** The note about the Madinah mushaf, added under the list in the first round, left the list itself with no height on a phone turned sideways, so nothing could be selected. It wasn't in 1.1.2, so there's no changelog line. Now, when the step is shorter than 340 dp (landscape, or large text on a small phone), the whole step scrolls and the list keeps 320 dp. In portrait on a normal phone it looks as before; 340 dp leaves the list at least about two rows before switching.
+- **Setup's page list had little or no room on small screens.** The note about the Madinah mushaf, added under the list in the first round, left the list no height on a phone turned sideways and about two rows on a small phone (640 dp tall). It wasn't in 1.1.2, so there's no changelog line. Now, when the step is shorter than 480 dp (landscape, or a small phone), the whole step scrolls and the list keeps 320 dp, about six rows. On a typical phone in portrait it looks as before.
 - **The dashboard's queues had a sliver of room with large text on a small phone.** On a 640 dp phone at font scale 1.3 and display size ×1.25, the queue cards got about 77 dp between the progress card and the two buttons, enough for one line. This is the same in 1.1.2, so it has a changelog line. Now, when the dashboard is shorter than 480 dp, the progress card and the buttons scroll together with the queues. Normal text on the same phone keeps the layout as before.
 
 ### Open questions on C

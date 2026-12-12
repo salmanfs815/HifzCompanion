@@ -59,7 +59,7 @@ class EveryScreenTest {
         if (app.scrollTo("Mark as memorized") != null) {
             app.scrollToAndTap("Mark as memorized")
             app.tap(By.text("Undo"), "Undo after Mark as memorized")
-            app.waitFor(By.text("Mark as memorized"), "Mark as memorized after Undo")
+            app.reach(By.text("Mark as memorized"), "Mark as memorized after Undo")
             app.note("mark as memorized and undo")
         }
     }
