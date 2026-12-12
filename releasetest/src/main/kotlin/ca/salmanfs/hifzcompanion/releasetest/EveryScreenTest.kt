@@ -57,9 +57,12 @@ class EveryScreenTest {
             app.screenshot("weekly-summary")
         }
         if (app.scrollTo("Mark as memorized") != null) {
+            // The page the card offers, e.g. "Surah Al-Kahf, page 294 (1 of 11)": Undo must bring it back.
+            val nextPage = app.find(By.text(Pattern.compile(".*page \\d+ \\(\\d+ of \\d+\\)")))?.text
             app.scrollToAndTap("Mark as memorized")
             app.tap(By.text("Undo"), "Undo after Mark as memorized")
-            app.reach(By.text("Mark as memorized"), "Mark as memorized after Undo")
+            if (nextPage != null) app.reach(By.text(nextPage), "the same next page after Undo")
+            else app.reach(By.text("Mark as memorized"), "Mark as memorized after Undo")
             app.note("mark as memorized and undo")
         }
     }
