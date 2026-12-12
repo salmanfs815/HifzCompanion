@@ -25,7 +25,7 @@ The dashboard suggests the next page to memorize, following the direction (forwa
 Pages are in three groups:
 
 - **New:** recently memorized pages, reviewed often until they settle.
-- **Long-term:** settled pages. Each one is scheduled to come up at least once per review cycle, which the app sets from how much you've memorized (for example about 40 pages a day, all 30 juz every 15 days). You can change the cycle or the daily goal in **Settings**, and the app suggests new values as you memorize more. Settings also shows the recommended values whenever yours differ, with **Use these**.
+- **Long-term:** settled pages. Each one is scheduled to come up at least once per review cycle, which the app sets from how much you've memorized (for example about 40 pages a day, all 30 juz every 15 days). You can change the cycle or the daily goal in **Settings**, and the app suggests new values as you memorize more. Settings also shows the recommended values whenever yours differ, with **Use these**. After 4 weeks of reviews, it also suggests changes from how your reviews went: a longer cycle if pages keep coming up late because the daily goal is too much, a shorter one if many come back Weak or Failed, and a higher goal if you regularly review more. Settings shows the last 4 weeks under the review plan.
 - **Recovery:** pages rated Weak or Failed, reviewed at short intervals until they are strong again.
 
 Rate each recitation honestly:

@@ -37,7 +37,9 @@ jobs:
         run: ./gradlew :scheduler:simulateScheduler
       - name: Simulation summary
         if: always()
-        run: cat scheduler/build/simulation/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+        run: |
+          cat scheduler/build/simulation/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+          cat core-domain/build/simulation/history-summary.md >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v5
         if: always()
         with:
@@ -46,6 +48,7 @@ jobs:
             **/build/reports/
             **/build/test-results/
             scheduler/build/simulation/
+            core-domain/build/simulation/
           if-no-files-found: ignore
 
   release-matrix:

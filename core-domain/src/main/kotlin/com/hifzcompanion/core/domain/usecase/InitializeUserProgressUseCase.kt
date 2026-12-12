@@ -27,7 +27,8 @@ class InitializeUserProgressUseCase @Inject constructor(
                 // A new install has nothing to compare with the old scheduler.
                 extraPagesExplained = true,
                 schedulerSettingsBasisPages = pages.size,
-                schedulerSettingsCheckedOn = today.toString()
+                schedulerSettingsCheckedOn = today.toString(),
+                schedulerSettingsChangedOn = today.toString()
             )
         )
 

@@ -10,10 +10,10 @@ What's left, in suggested order:
 
 | | Work | Ready to build? |
 |---|---|---|
-| A | [Weekly summary: rating shares out of pages](#a-weekly-summary-rating-shares-out-of-pages) | Yes |
-| B | [Show the recommended review plan in Settings](#b-show-the-recommended-review-plan-in-settings) | Yes |
+| A | [Weekly summary: rating shares out of pages](#a-weekly-summary-rating-shares-out-of-pages) | Built 2026-12-12 |
+| B | [Show the recommended review plan in Settings](#b-show-the-recommended-review-plan-in-settings) | Built 2026-12-12 |
 | C | [Move manual release checks into CI](#c-move-manual-release-checks-into-ci) | Yes |
-| D | [Suggest scheduler settings from review history](#d-suggest-scheduler-settings-from-review-history) | Yes |
+| D | [Suggest scheduler settings from review history](#d-suggest-scheduler-settings-from-review-history) | Built 2026-12-12, open questions D1–D3 |
 | E | [Before the next release](#e-before-the-next-release) | When a release is being prepared |
 
 **For whoever picks this up:**
@@ -81,7 +81,7 @@ In suggested order:
 
 ## D. Suggest scheduler settings from review history
 
-**Not started.** The full design is in [review-history-suggestions.md](review-history-suggestions.md).
+**Built 2026-12-12** on the PR #2 branch; see "D" in [overnight-decisions.md](overnight-decisions.md) for what changed from the design and the simulation results. The full design is in [review-history-suggestions.md](review-history-suggestions.md).
 
 **Problem.** The app sets the review cycle and daily goal from how much is memorized. Two people with the same amount get the same plan, even if one can't keep up and the other does more than asked. Review history shows which.
 

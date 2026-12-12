@@ -1,6 +1,6 @@
 # Design notes: suggesting scheduler settings from review history
 
-Roadmap item D (originally item 5). The decisions it needed were made on 2026-12-11, so it is ready to build; see [ROADMAP.md](ROADMAP.md#d-suggest-scheduler-settings-from-review-history). These are design notes only, nothing here is built yet. They build on the scheduler fix and the suggestions from the memorized amount (`SchedulerSuggestions`), which are on the same branch.
+Roadmap item D (originally item 5). The decisions it needed were made on 2026-12-11; see [ROADMAP.md](ROADMAP.md#d-suggest-scheduler-settings-from-review-history). **Built on 2026-12-12**, with the changes and simulation results recorded under "D" in [overnight-decisions.md](overnight-decisions.md), which win where they differ from these notes. They build on the scheduler fix and the suggestions from the memorized amount (`SchedulerSuggestions`), which are on the same branch.
 
 ## What the history can tell us
 

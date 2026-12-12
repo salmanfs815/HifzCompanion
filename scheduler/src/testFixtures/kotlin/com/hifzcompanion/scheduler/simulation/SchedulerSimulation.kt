@@ -31,6 +31,9 @@ import kotlin.random.Random
  *
  * Simplifications: ratings are random with fixed odds, independent of page strength; a user
  * who opens the app reviews until the queue is empty (or [Scenario.sessionLimit]).
+ *
+ * With a [SettingsCheck], the simulated user is offered new settings every [SettingsCheck.everyDays]
+ * days and accepts them (the review-history suggestions, in core-domain's tests).
  */
 data class RatingMix(val strong: Double, val good: Double, val weak: Double) {
     init {
@@ -93,16 +96,38 @@ data class DayStats(
     val reviewed get() = reviewedRecovery + reviewedNew + reviewedLongTermDue + reviewedExtra
 }
 
+/** One review the simulated user made. */
+data class SimulatedReview(
+    val page: Int,
+    val date: LocalDate,
+    val result: ReviewResult,
+    val queueType: QueueType,
+    /** The log made when a page is marked memorized. */
+    val memorizationLog: Boolean = false
+)
+
+/** New settings to accept, given everything so far; null keeps the current ones. */
+fun interface SettingsCheck {
+    fun check(today: LocalDate, reviews: List<SimulatedReview>, pages: Collection<Progress>, config: SchedulerConfig): SchedulerConfig?
+
+    val everyDays: Int get() = 28
+}
+
 data class SimulationResult(
     val scenario: Scenario,
     val days: List<DayStats>,
     /** Days since the previous review (or since memorized), for every long-term review. */
-    val longTermGaps: List<Int>
+    val longTermGaps: List<Int>,
+    val reviews: List<SimulatedReview> = emptyList(),
+    /** Settings in force from each date (the first entry is the starting settings). */
+    val configs: List<Pair<LocalDate, SchedulerConfig>> = emptyList(),
+    /** Long-term reviews later than the review cycle in force that day, by day. */
+    val lateByDay: List<Int> = emptyList()
 )
 
-class Simulator(private val scenario: Scenario) {
+class Simulator(private val scenario: Scenario, private val settingsCheck: SettingsCheck? = null) {
     private val scheduler = HifzScheduler()
-    private val config = scenario.config
+    private var config = scenario.config
     private val random = Random(scenario.seed)
 
     fun run(start: LocalDate = LocalDate.of(2027, 1, 4)): SimulationResult {
@@ -123,9 +148,19 @@ class Simulator(private val scenario: Scenario) {
         var nextNewPage = scenario.memorizedPages + 1
         val stats = mutableListOf<DayStats>()
         val gaps = mutableListOf<Int>()
+        val reviews = mutableListOf<SimulatedReview>()
+        val configs = mutableListOf(start to config)
+        val lateByDay = mutableListOf<Int>()
 
         for (day in 0 until scenario.days) {
             val today = start.plusDays(day.toLong())
+            if (settingsCheck != null && day > 0 && day % settingsCheck.everyDays == 0) {
+                settingsCheck.check(today, reviews, pages.values, config)?.takeIf { it != config }?.let {
+                    config = it
+                    configs += today to it
+                }
+            }
+            var late = 0
             val missed = day > 0 && random.nextDouble() < scenario.missedDayChance
             val dueAtStart = pages.values.count { it.isDue(today) }
             val longTermDueAtStart = pages.values.count { it.isDue(today) && it.queueType == QueueType.LONG_TERM }
@@ -140,6 +175,7 @@ class Simulator(private val scenario: Scenario) {
                 repeat(scenario.newPagesPerDay) {
                     if (nextNewPage <= 604) {
                         pages[nextNewPage] = logNewlyMemorized(nextNewPage, today)
+                        reviews += SimulatedReview(nextNewPage, today, ReviewResult.GOOD, QueueType.NEW, memorizationLog = true)
                         nextNewPage++
                         memorizedToday++
                     }
@@ -165,14 +201,19 @@ class Simulator(private val scenario: Scenario) {
                         else -> longTermDue++
                     }
                     if (page.queueType == QueueType.LONG_TERM) {
-                        gaps += daysBetween(page.lastReviewDate ?: page.dateMemorized!!, today)
+                        val gap = daysBetween(page.lastReviewDate ?: page.dateMemorized!!, today)
+                        gaps += gap
+                        if (page.lastReviewDate != null && gap > config.rotationDays) late++
                     }
                     val load = DueLoad.from(pages.values, target, excludingUnitId = page.unitId)
-                    pages[page.unitId] = scheduler.scheduleNext(page, scenario.ratings.pick(random), today, config, load)
+                    val result = scenario.ratings.pick(random)
+                    reviews += SimulatedReview(page.unitId, today, result, page.queueType)
+                    pages[page.unitId] = scheduler.scheduleNext(page, result, today, config, load)
                     completed++
                 }
             }
 
+            lateByDay += late
             stats += DayStats(
                 day = day + 1,
                 date = today,
@@ -193,7 +234,7 @@ class Simulator(private val scenario: Scenario) {
                 }
             )
         }
-        return SimulationResult(scenario, stats, gaps)
+        return SimulationResult(scenario, stats, gaps, reviews, configs, lateByDay)
     }
 
     private fun Progress.isDue(today: LocalDate) =

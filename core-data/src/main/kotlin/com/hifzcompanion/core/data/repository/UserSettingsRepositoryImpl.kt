@@ -3,6 +3,7 @@ package com.hifzcompanion.core.data.repository
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -45,6 +46,8 @@ class UserSettingsRepositoryImpl @Inject constructor(
         val SCHEDULER_SETTINGS_BASIS_PAGES = intPreferencesKey("scheduler_settings_basis_pages")
         val SCHEDULER_SETTINGS_CHECKED_ON = stringPreferencesKey("scheduler_settings_checked_on")
         val DISMISSED_SCHEDULER_SUGGESTION = stringPreferencesKey("dismissed_scheduler_suggestion")
+        val SCHEDULER_SETTINGS_CHANGED_ON = stringPreferencesKey("scheduler_settings_changed_on")
+        val ROTATION_ADJUSTMENT = doublePreferencesKey("rotation_adjustment")
         val SCHEDULE_VERSION = intPreferencesKey("schedule_version")
         val EXTRA_PAGES_EXPLAINED = booleanPreferencesKey("extra_pages_explained")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
@@ -73,6 +76,8 @@ class UserSettingsRepositoryImpl @Inject constructor(
                 schedulerSettingsBasisPages = preferences[Keys.SCHEDULER_SETTINGS_BASIS_PAGES] ?: -1,
                 schedulerSettingsCheckedOn = preferences[Keys.SCHEDULER_SETTINGS_CHECKED_ON] ?: "",
                 dismissedSchedulerSuggestion = preferences[Keys.DISMISSED_SCHEDULER_SUGGESTION] ?: "",
+                schedulerSettingsChangedOn = preferences[Keys.SCHEDULER_SETTINGS_CHANGED_ON] ?: "",
+                rotationAdjustment = preferences[Keys.ROTATION_ADJUSTMENT] ?: 1.0,
                 scheduleVersion = preferences[Keys.SCHEDULE_VERSION] ?: 0,
                 extraPagesExplained = preferences[Keys.EXTRA_PAGES_EXPLAINED] ?: false,
                 notificationsEnabled = preferences[Keys.NOTIFICATIONS_ENABLED] ?: true,
@@ -104,6 +109,8 @@ class UserSettingsRepositoryImpl @Inject constructor(
             preferences[Keys.SCHEDULER_SETTINGS_BASIS_PAGES] = settings.schedulerSettingsBasisPages
             preferences[Keys.SCHEDULER_SETTINGS_CHECKED_ON] = settings.schedulerSettingsCheckedOn
             preferences[Keys.DISMISSED_SCHEDULER_SUGGESTION] = settings.dismissedSchedulerSuggestion
+            preferences[Keys.SCHEDULER_SETTINGS_CHANGED_ON] = settings.schedulerSettingsChangedOn
+            preferences[Keys.ROTATION_ADJUSTMENT] = settings.rotationAdjustment
             preferences[Keys.SCHEDULE_VERSION] = settings.scheduleVersion
             preferences[Keys.EXTRA_PAGES_EXPLAINED] = settings.extraPagesExplained
             preferences[Keys.NOTIFICATIONS_ENABLED] = settings.notificationsEnabled

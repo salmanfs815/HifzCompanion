@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.hifzcompanion.core.domain.models.UserSettings
+import com.hifzcompanion.core.domain.scheduling.ReviewHistoryStats
 import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
 import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestions
 import com.hifzcompanion.core.domain.scheduling.describeReviewPlan
@@ -38,13 +39,17 @@ fun SchedulerSettingsSection(
     onAcceptSuggestion: (SchedulerSuggestion) -> Unit,
     onDismissSuggestion: (SchedulerSuggestion) -> Unit,
     onRotationDays: (Int) -> Unit,
-    onDailyGoal: (Int) -> Unit
+    onDailyGoal: (Int) -> Unit,
+    history: ReviewHistoryStats? = null
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
             describeReviewPlan(memorizedPages, settings) + ".",
             style = MaterialTheme.typography.bodyMedium
         )
+        history?.let { historyLine(it) }?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         suggestion?.let { SchedulerSuggestionCard(it, onAcceptSuggestion, onDismissSuggestion) }
 
         val effectiveGoal = settings.effectiveDailyGoal(memorizedPages)
@@ -69,6 +74,19 @@ fun SchedulerSettingsSection(
             SchedulerSuggestions.recommendation(settings, memorizedPages)?.let { RecommendedPlanLine(it, onAcceptSuggestion) }
         }
     }
+}
+
+/**
+ * What the review-history suggestions go by, so it's clear why nothing is suggested, e.g. "Last 4
+ * weeks: about 38 long-term pages on a typical day, 3% late, 6% Weak or Failed." Null until there
+ * are enough reviews to mean something.
+ */
+internal fun historyLine(history: ReviewHistoryStats): String? {
+    if (!history.hasEnoughReviews) return null
+    fun percent(share: Double) = "${(share * 100).roundToInt()}%"
+    val load = history.typicalLongTermLoad
+    return "Last 4 weeks: about $load long-term ${if (load == 1) "page" else "pages"} on a typical day, " +
+        "${percent(history.lateShare)} late, ${percent(history.weakOrFailedShare)} Weak or Failed."
 }
 
 /** The recommended values, always available but never pushed: no card, no notification. */

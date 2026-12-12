@@ -49,7 +49,9 @@ import com.hifzcompanion.core.domain.models.MemorizeBy
 import com.hifzcompanion.core.ui.ChoiceSetting
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.core.domain.repository.HifzRepository
+import com.hifzcompanion.core.domain.scheduling.ReviewHistoryStats
 import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
+import com.hifzcompanion.core.domain.usecase.GetReviewHistoryStatsUseCase
 import com.hifzcompanion.core.domain.usecase.GetSchedulerSuggestionUseCase
 import com.hifzcompanion.core.domain.usecase.UpdateSchedulerSettingsUseCase
 import com.hifzcompanion.core.domain.usecase.memorizedPageCount
@@ -69,7 +71,8 @@ data class SettingsUiState(
     val lastSuccessfulBackup: Long? = null,
     val memorizedPages: Int = 0,
     val schedulerSuggestion: SchedulerSuggestion? = null,
-    val lastBackupFailure: BackupFailure? = null
+    val lastBackupFailure: BackupFailure? = null,
+    val reviewHistory: ReviewHistoryStats? = null
 )
 
 @HiltViewModel
@@ -81,19 +84,21 @@ class SettingsViewModel @Inject constructor(
     private val failureNotifier: BackupFailureNotifier,
     hifzRepository: HifzRepository,
     getSchedulerSuggestion: GetSchedulerSuggestionUseCase,
+    getReviewHistoryStats: GetReviewHistoryStatsUseCase,
     private val schedulerSettings: UpdateSchedulerSettingsUseCase
 ) : ViewModel() {
     private val busy = MutableStateFlow(false)
     private val message = MutableStateFlow<String?>(null)
-    private val scheduler = combine(hifzRepository.memorizedPageCount(), getSchedulerSuggestion()) { pages, suggestion ->
-        pages to suggestion
+    private val scheduler = combine(hifzRepository.memorizedPageCount(), getSchedulerSuggestion(), getReviewHistoryStats()) {
+            pages, suggestion, history ->
+        Triple(pages, suggestion, history)
     }
     private val backupStatus = combine(sessionStore.lastSuccessfulBackup, sessionStore.lastFailure) { success, failure ->
         success to failure
     }
     val state = combine(repository.getUserSettings(), busy, message, backupStatus, scheduler) {
-            settings, isBusy, status, (lastBackup, lastFailure), (pages, suggestion) ->
-        SettingsUiState(settings, isBusy, status, lastBackup, pages, suggestion, lastFailure)
+            settings, isBusy, status, (lastBackup, lastFailure), (pages, suggestion, history) ->
+        SettingsUiState(settings, isBusy, status, lastBackup, pages, suggestion, lastFailure, history)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -238,6 +243,7 @@ fun SettingsScreen(
                 settings = settings,
                 memorizedPages = state.memorizedPages,
                 suggestion = state.schedulerSuggestion,
+                history = state.reviewHistory,
                 onAcceptSuggestion = { viewModel.acceptSchedulerSuggestion(it) },
                 onDismissSuggestion = { viewModel.dismissSchedulerSuggestion(it) },
                 onRotationDays = { viewModel.setRotationDays(it) },

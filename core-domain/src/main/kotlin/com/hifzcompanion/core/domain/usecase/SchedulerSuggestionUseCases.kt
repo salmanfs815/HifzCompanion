@@ -2,6 +2,8 @@ package com.hifzcompanion.core.domain.usecase
 
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
+import com.hifzcompanion.core.domain.scheduling.ReviewHistory
+import com.hifzcompanion.core.domain.scheduling.ReviewHistoryStats
 import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
 import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestions
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -10,6 +12,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import javax.inject.Inject
@@ -26,7 +29,36 @@ class GetSchedulerSuggestionUseCase @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(): Flow<SchedulerSuggestion?> = systemDateFlow().flatMapLatest { today ->
         combine(settingsRepository.getUserSettings(), repository.memorizedPageCount()) { settings, memorized ->
-            SchedulerSuggestions.suggestion(settings, memorized, today)
+            Triple(settings, memorized, today)
+        }.distinctUntilChanged().flatMapLatest { (settings, memorized, today) ->
+            // Review history is only read when the card could show: after a big change in memorized
+            // pages or at the monthly check, not on every review.
+            if (!SchedulerSuggestions.isCheckDue(settings, memorized, today)) {
+                flowOf(null)
+            } else {
+                combine(repository.getAllReviewEvents(), repository.getAllProgress()) { events, progress ->
+                    val history = ReviewHistory.stats(events, progress, settings, memorized, today)
+                    SchedulerSuggestions.suggestion(settings, memorized, today, history)
+                }
+            }
+        }
+    }.distinctUntilChanged()
+}
+
+/** The last 4 weeks of reviews, for the line under the scheduler settings; null before any review. */
+class GetReviewHistoryStatsUseCase @Inject constructor(
+    private val repository: HifzRepository,
+    private val settingsRepository: UserSettingsRepository
+) {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    operator fun invoke(): Flow<ReviewHistoryStats?> = systemDateFlow().flatMapLatest { today ->
+        combine(
+            settingsRepository.getUserSettings(),
+            repository.memorizedPageCount(),
+            repository.getAllReviewEvents(),
+            repository.getAllProgress()
+        ) { settings, memorized, events, progress ->
+            ReviewHistory.stats(events, progress, settings, memorized, today)
         }
     }.distinctUntilChanged()
 }

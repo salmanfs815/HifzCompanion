@@ -109,7 +109,7 @@ Design notes only, in [review-history-suggestions.md](review-history-suggestions
 7. **Mark as memorized rates Good:** kept.
 8. **Monthly check without a background job:** enough. Hand-set values get one monthly suggestion, then only when the memorized pages change. Decided later: a higher goal set by hand gets no suggestion to lower it (built with item B, below).
 
-# Second round: roadmap items A–D (2026-12-12)
+# Second round: roadmap items A, B and D (2026-12-12)
 
 Built on the same branch after the roadmap was rewritten around the remaining work. Item A is recorded under Weekly summary above.
 
@@ -120,4 +120,47 @@ Built on the same branch after the roadmap was rewritten around the remaining wo
 - **A higher goal set by hand** (`higherGoalSetByHand`): the settings give more long-term pages a day, at the page count they were set for (`schedulerSettingsBasisPages`), than the recommendation for that count. A higher goal or a shorter cycle both qualify. Then the card never offers a *lower* goal, at the monthly check or after memorizing more. A suggestion that raises the goal still shows, and so does the quiet line.
 - **Edge case accepted.** A dismissal also records the current page count as the basis. Someone who set 60 a day by hand at 300 pages and later dismissed a suggestion at 400 is still judged at 400, where 60 is still above the recommendation, so nothing changes in practice. Settings from before the basis was recorded (basis unknown) are never treated as set by hand.
 - **`SchedulerSettingsSection` is now public**, so the app's instrumented tests can show it on its own.
+
+## D. Suggestions from review history
+
+Built as designed in [review-history-suggestions.md](review-history-suggestions.md), with the changes below. The rules are in `SchedulerSuggestions.fromHistory`; the 4-week figures in `ReviewHistory.stats` (`core-domain`).
+
+- **What counts as a long-term review:** scheduled and Extra reviews, and manual logs, except the log made when a page is marked memorized. New and recovery reviews don't count.
+- **Late** is measured from the page's previous review of any kind, against the current review cycle. A page's first review after onboarding has nothing to measure from, so it counts toward the ratings but not toward the late share.
+- **The 4 weeks** end yesterday, since today isn't over. Missed days count from the first review ever, so a new user isn't "missing" days before they started.
+- **"Typical"** is the median, taking the upper middle value for an even number of days.
+- **"Stopped before the target" (rule 1)** only counts a day when the user did fewer reviews in all than the daily maximum. On a day at the maximum the app stopped them, usually because recovery reviews took the room, and a longer cycle can't help. Without this, the simulation's mixed-rating users, who review everything they are offered, had their cycle lengthened every month up to 60 days while lateness got worse: a longer cycle lowers the daily target and with it the daily maximum, leaving even less room. See open question D1.
+- **Slipping because of missed days stops all three rules**, not only rule 1, so a shorter cycle is never suggested to someone already falling behind.
+- **Rule 1 can keep the cycle and lower only the goal** when a goal set by hand is above what the user does and the cycle already covers their typical day.
+- **Rule 2 never goes below half the recommended cycle** (4 days for 2 juz). In the simulation the ratings don't improve with a shorter cycle, and rule 2 took a 2-juz user down to a 1-day cycle, one month at a time.
+- **Rule 2 doesn't shorten a cycle that rule 1 lengthened** (`rotationAdjustment` above 1). Without this, users who stop early and get many Weak ratings swung between rule 1 and rule 2 every month (24, 19, 25, 20, 16, 30 days...).
+- **Rule 3, "without slipping",** means under rule 1's 20% late.
+- **When a rule applies but nothing should change**, the monthly check shows nothing, instead of falling back to the memorized-amount suggestion, which could pull the other way. A significant change in memorized pages still gets its card.
+- **One card, two reasons:** after a significant change, the history values win and the card gives both reasons ("You've memorized 3 more juz since these were set. On a typical day you review about 28 pages, so a 22-day cycle fits better than 14.").
+- **`rotationAdjustment`** is stored when a history suggestion is accepted: its cycle divided by the recommended cycle for the pages memorized then. It scales the recommended cycle everywhere (the card, the Settings line, onboarding defaults). A scaled cycle never needs more than 41 pages a day and never passes 60 days. Settings changed by hand keep it. There is no way back to the unscaled plan other than setting the cycle by hand (open question D2).
+- **A goal above what the cycle needs** (from rule 2 keeping a higher goal set by hand, or rule 3) is saved as a number, not as "what the cycle needs", so accepting doesn't quietly lower it. Before this, every accepted suggestion saved the goal as 0.
+- **New settings:** `schedulerSettingsChangedOn` (for the 4-week wait; set by onboarding, accepting and changing by hand, not by dismissing) and `rotationAdjustment`. Both are DataStore keys with defaults, so older backups and installs read as "never changed" and 1.0.
+- **History is only read when the card could show** (after a significant change or at the monthly check), not on every review.
+- **The Settings line** "Last 4 weeks: about 38 long-term pages on a typical day, 3% late, 6% Weak or Failed." shows once there are enough reviews, even within 4 weeks of a settings change.
+- **Simulation.** `SchedulerSimulation.kt` moved to the scheduler's `testFixtures` so `core-domain`'s tests can drive it. `ReviewHistorySimulationTest` runs 12 scenarios for 252 days with a user who accepts every suggestion at the monthly check, checks that users who keep up are left alone, that a longer cycle brings lateness under 5% for users who stop early, that settings don't swing back and forth, and that rule 2 stops at half the recommended cycle. Its table goes on the CI run page (a CI workflow change: one more file in the summary step and the artifact). Rule 3 isn't simulated, because the simulated user never reviews more than offered.
+
+Simulation results (late: long-term reviews later than the cycle in force, over 4 weeks):
+
+| Scenario | Settings (cycle days) | Late, days 29–56 | Late, last 4 weeks |
+|---|---|---|---|
+| 15 or 30 juz, mostly Strong | unchanged | 0% | 0% |
+| 30 juz, mostly Strong, stops at 30 a day | 15 → 23 → 24 | 6% | 3% |
+| 15 juz, mostly Strong, stops at 15 a day | 14 → 22 → 24 | 48% | 0% |
+| 2 juz, mixed ratings | 7 → 6 → 5 → 4 | 13% | 0% |
+| 5 juz, mixed ratings | 11 → 9 → 13 | 25% | 7% |
+| 15 juz, mixed ratings | 14 → 11 → 9 | 79% | 29% |
+| 30 juz, mixed ratings | unchanged (rule 2 can't stay under 41 a day) | 84% | 97% |
+| 30 juz, mixed ratings, stops at 50 a day | 15 → 24 | 90% | 100% |
+| 15 juz, mixed ratings, stops at 25 a day | 14 → 24 | 68% | 68% |
+
+### Open questions on D
+
+- **D1. Many Weak and Failed ratings with a large hifz are still not helped.** The agreed answer to "never clears overdue pages" was these suggestions, but for 30 juz with mixed ratings none applies: rule 1 doesn't, because the app's daily maximum stops the user, not the user themselves; rule 2 can't, because a shorter cycle would need over 41 pages a day. Lateness stays at 84–100%. Two ways out, neither built: (a) let rule 1 apply when recovery reviews fill the daily maximum, and keep the daily maximum where it was when the cycle gets longer, so recovery keeps its room; or (b) raise the daily maximum when recovery takes most of it, which was ruled out before. I'd try (a) first, since it keeps the maximum the user already sees.
+- **D2. A way back to the plain recommendation.** After an accepted history suggestion, the Settings line and later suggestions use the scaled cycle. Should Settings say so ("adjusted for your last 4 weeks") or offer the unscaled plan too?
+- **D3. Thresholds.** The simulation supports 20% late, 15% Weak or Failed and "most days" as 60%. It can't test rule 3 or real rating improvement, so these still need checking against real use.
 

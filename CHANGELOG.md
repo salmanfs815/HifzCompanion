@@ -12,6 +12,7 @@ All notable user-facing changes are documented here.
 - Settings shows when the last automatic backup failed and why, with a button to sign in again or back up now. A notification follows after 3 failed days, or straight away when Google Drive needs signing in again.
 - Suggested review settings when the memorized pages change a lot, and once a month. A higher daily goal chosen by hand isn't questioned.
 - Settings always shows the recommended review cycle and daily goal when they differ from yours, with a button to use them.
+- Suggested review settings from the last 4 weeks of reviews: a longer cycle when reviews keep coming late and the daily goal is usually missed, a shorter one when many pages come back Weak or Failed, and a higher goal when you regularly do more. Settings shows the last 4 weeks at a glance.
 - An explanation of "Extra" pages the first time they appear, and when the label is tapped.
 
 ### Changed

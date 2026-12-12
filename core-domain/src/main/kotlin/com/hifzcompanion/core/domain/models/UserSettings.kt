@@ -23,6 +23,16 @@ data class UserSettings(
     val schedulerSettingsCheckedOn: String = "",
     /** The last suggestion dismissed, as "rotationDays/dailyGoal"; empty if none. */
     val dismissedSchedulerSuggestion: String = "",
+    /**
+     * ISO date the review cycle or daily goal last changed, by hand or by accepting a suggestion;
+     * empty if never recorded. Review history from before it describes other settings.
+     */
+    val schedulerSettingsChangedOn: String = "",
+    /**
+     * How much longer (above 1) or shorter (below 1) the review cycle is than the one recommended for
+     * the memorized pages, from an accepted review-history suggestion. Kept when pages are added.
+     */
+    val rotationAdjustment: Double = 1.0,
     /** Bumped by one-off upgrades of saved schedules ([CURRENT_SCHEDULE_VERSION]). */
     val scheduleVersion: Int = 0,
     /** Whether the "Extra" pages explanation has been shown since the scheduler changed. */
