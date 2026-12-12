@@ -211,8 +211,13 @@ Every check in the release checklist that runs reliably on an emulator is now in
 - **Reminders were lost after a force-stop on Android 8.** A force-stop (from Settings, or by some phones' battery savers) removes an app's alarms but, on older Android versions, keeps its pending intents. On the next start the app saw the pending intent, thought the reminder was still set and left it, so reminders stopped until the phone restarted or a reminder time was changed. This is in 1.1.2 too.
 - **Fix:** every app start now sets each reminder again. An unchanged reminder keeps the time it was last set for, so a late inexact alarm isn't skipped (the reason the old code left reminders alone). Only when that time is more than an hour past, the inexact alarm window, is it moved to the next time. The decision is `ReminderTimes.onStart`, with unit tests. One side effect: if the alarm was dropped and the app is opened within the hour after the reminder's time, the reminder shows then. I preferred that to missing it.
 
+### A layout problem the rotation check found
+
+- **Setup's page list had no room in landscape.** The note about the Madinah mushaf, added under the list in the first round, left the list itself with no height on a phone turned sideways, so nothing could be selected. It wasn't in 1.1.2, so there's no changelog line. Now, when the step is shorter than 400 dp (landscape, or large text on a small phone), the whole step scrolls and the list keeps 320 dp. In portrait on a normal phone it looks as before.
+
 ### Open questions on C
 
 - **C1. Tests that depend on the day.** The weekly summary card, a scheduler suggestion and the Extra explanation are only checked on the release build when the test data happens to show them. I could make them show every time by changing the date on the emulator or adding a debug-only switch, but a date change also moves every due date, and a switch in the release build is something I'd rather not add without asking. Is the current coverage enough?
+- **C3. The dashboard with large text on a small phone.** On Android 8.0 at font scale 1.3 and display size ×1.25, the queue cards (Today's Review, New Memorization, Recovery...) get only a sliver of the screen between the progress card and the two buttons at the bottom: the screen dump showed just one line of them. They can be scrolled, and the test now reaches them, but it is easy to miss. I didn't change the layout. One option is to let the whole dashboard scroll when it is short, as I did for setup.
 - **C2. CI time.** Each emulator job now takes longer (the UI passes, the reminder wait and a reboot). If that gets in the way, the large-text pass could run only on the newest Android version.
 

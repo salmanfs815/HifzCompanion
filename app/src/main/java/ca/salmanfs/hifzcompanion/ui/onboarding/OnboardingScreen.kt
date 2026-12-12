@@ -209,15 +209,23 @@ fun ProgressInputStep(
     selectedPages: List<Int>,
     onSetPages: (List<Int>) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("How much have you memorized?", style = MaterialTheme.typography.headlineSmall)
-        Text("Choose by page, surah or juz. Leave it empty if you're just starting.", style = MaterialTheme.typography.bodyMedium)
-        MemorizationSelector(
-            selectedPages = selectedPages,
-            onSelectionChange = onSetPages,
-            modifier = Modifier.fillMaxWidth().weight(1f)
-        )
-        MushafCompanionNote()
+    // In landscape or with large text there isn't room for the list between the text above and the
+    // note below, so the whole step scrolls and the list keeps a usable height.
+    BoxWithConstraints {
+        val roomy = maxHeight >= 400.dp
+        Column(
+            modifier = if (roomy) Modifier else Modifier.verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("How much have you memorized?", style = MaterialTheme.typography.headlineSmall)
+            Text("Choose by page, surah or juz. Leave it empty if you're just starting.", style = MaterialTheme.typography.bodyMedium)
+            MemorizationSelector(
+                selectedPages = selectedPages,
+                onSelectionChange = onSetPages,
+                modifier = Modifier.fillMaxWidth().then(if (roomy) Modifier.weight(1f) else Modifier.height(320.dp))
+            )
+            MushafCompanionNote()
+        }
     }
 }
 

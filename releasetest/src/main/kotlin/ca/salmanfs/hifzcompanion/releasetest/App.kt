@@ -60,6 +60,10 @@ class App {
 
     fun find(selector: BySelector): UiObject2? = device.findObject(selector)
 
+    /** Waits for [selector], scrolling to it if it is further down, as after rotating to landscape. */
+    fun reach(selector: BySelector, what: String): UiObject2 =
+        device.wait(Until.findObject(selector), TIMEOUT / 2) ?: scrollTo(selector) ?: waitFor(selector, what)
+
     fun waitGone(selector: BySelector, what: String) {
         if (device.wait(Until.gone(selector), TIMEOUT) != true) fail("$what was still shown")
     }
@@ -79,8 +83,9 @@ class App {
      * the list doesn't take the request. `UiObject2.scroll` reported the end of the app's Compose
      * lists after one move, and a small list can move less than a drag needs to register.
      */
-    fun scrollTo(text: String): UiObject2? {
-        val target = By.text(text)
+    fun scrollTo(text: String): UiObject2? = scrollTo(By.text(text))
+
+    fun scrollTo(target: BySelector): UiObject2? {
         find(target)?.let { return it }
         for (area in scrollables().indices) {
             var moves = 0
@@ -162,10 +167,10 @@ class App {
         seen += name
         if (!rotate) return
         device.setOrientationLeft()
-        waitFor(kept, "the $name screen in landscape")
+        reach(kept, "the $name screen in landscape")
         screenshot("$name-landscape")
         device.setOrientationNatural()
-        waitFor(kept, "the $name screen after rotating back")
+        reach(kept, "the $name screen after rotating back")
         assertInApp("after rotating the $name screen")
     }
 
