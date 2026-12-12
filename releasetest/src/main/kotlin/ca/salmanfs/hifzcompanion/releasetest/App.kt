@@ -2,11 +2,12 @@ package ca.salmanfs.hifzcompanion.releasetest
 
 import android.os.Build
 import android.os.Bundle
+import android.graphics.Rect
+import android.os.SystemClock
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
-import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -70,21 +71,48 @@ class App {
      * Scrolls each scrollable area on screen from its top until [text] is shown; null if it never
      * is. Compose lists only hold the items on screen, so the text can't be found without scrolling.
      */
+    /**
+     * Finds [text], scrolling each scrollable area on screen from its top to its bottom. This drags
+     * with the finger and checks whether anything moved, instead of trusting `UiObject2.scroll`,
+     * which on some Android versions reports the end of a Compose list after one move.
+     */
     fun scrollTo(text: String): UiObject2? {
         val target = By.text(text)
         find(target)?.let { return it }
-        for (area in device.findObjects(By.scrollable(true))) {
-            runCatching {
-                var moves = 0
-                while (moves++ < 30 && area.scroll(Direction.UP, 0.8f)) Unit
-                moves = 0
-                do {
-                    find(target)?.let { return it }
-                } while (moves++ < 40 && area.scroll(Direction.DOWN, 0.6f))
-            }
-            find(target)?.let { return it }
+        val areas = device.findObjects(By.scrollable(true)).mapNotNull { runCatching { it.visibleBounds }.getOrNull() }
+        for (bounds in areas) {
+            var moves = 0
+            while (moves++ < 30 && drag(bounds, showAbove = true)) Unit
+            moves = 0
+            do {
+                find(target)?.let { return it }
+            } while (moves++ < 40 && drag(bounds, showAbove = false))
         }
-        return null
+        return find(target)
+    }
+
+    /** Drags the content in [bounds] by most of its height, slowly so it doesn't fling. Returns whether anything moved. */
+    private fun drag(bounds: Rect, showAbove: Boolean): Boolean {
+        val before = appLayout()
+        val x = bounds.centerX()
+        val high = bounds.top + bounds.height() / 10
+        val low = bounds.bottom - bounds.height() / 10
+        // Moving the finger down shows what is above.
+        if (showAbove) device.swipe(x, high, x, low, 200) else device.swipe(x, low, x, high, 200)
+        device.waitForIdle()
+        SystemClock.sleep(300)
+        return appLayout() != before
+    }
+
+    /** The app's own text and where it is, to tell whether a drag moved anything. */
+    private fun appLayout(): List<String> {
+        val out = java.io.ByteArrayOutputStream()
+        runCatching { device.dumpWindowHierarchy(out) }
+        return Regex("<node [^>]*>").findAll(out.toString(Charsets.UTF_8.name()))
+            .map { it.value }
+            .filter { "package=\"$PACKAGE\"" in it }
+            .map { node -> listOf("text", "content-desc", "bounds").joinToString("|") { Regex("$it=\"([^\"]*)\"").find(node)?.groupValues?.get(1).orEmpty() } }
+            .toList()
     }
 
     fun scrollToAndTap(text: String) {
