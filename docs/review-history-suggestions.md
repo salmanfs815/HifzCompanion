@@ -1,6 +1,6 @@
 # Design notes: suggesting scheduler settings from review history
 
-Roadmap item 5. These are design notes only, nothing here is built yet. They build on the scheduler fix and the suggestions from the memorized amount (`SchedulerSuggestions`), which are on the same branch.
+Roadmap item D (originally item 5). The decisions still needed are in [ROADMAP.md](ROADMAP.md#d-suggest-scheduler-settings-from-review-history). These are design notes only, nothing here is built yet. They build on the scheduler fix and the suggestions from the memorized amount (`SchedulerSuggestions`), which are on the same branch.
 
 ## What the history can tell us
 

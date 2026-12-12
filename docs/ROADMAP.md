@@ -1,16 +1,121 @@
 # Roadmap
 
-Ideas being considered for future versions. Nothing here is scheduled for a release yet.
+Nothing here is scheduled for a release yet. Last updated 2026-12-11.
 
-Suggested order (agreed 2026-12-10):
+## Where things stand
 
-1. Fix the scheduling engine, together with setting scheduler settings from how much is memorized.
-2. The two backup items together, since both change `BackupWorker`.
-3. Simplify onboarding, together with suggesting the next page to memorize, since both change onboarding.
-4. Better weekly summary.
-5. Suggest scheduler settings from review history, which depends on 1.
+The original items 1–4 (scheduling engine, settings from the memorized amount, backup time and failure notices, simpler onboarding with the next page to memorize, weekly summary) are **built** in [PR #2](https://github.com/salmanfs815/HifzCompanion/pull/2), branch `roadmap/overnight-2026-12-11`. It isn't merged or released. CI passes on it, including the database migration test on both emulators.
 
-Items 1–4 are built on the `roadmap/overnight-2026-12-11` branch, with the decisions made along the way and open questions in [overnight-decisions.md](overnight-decisions.md). Item 5 has design notes in [review-history-suggestions.md](review-history-suggestions.md).
+What's left, in suggested order:
+
+| | Work | Ready to build? |
+|---|---|---|
+| A | [Weekly summary: rating shares out of pages](#a-weekly-summary-rating-shares-out-of-pages) | Yes, after one detail is confirmed |
+| B | [Show the recommended review plan in Settings](#b-show-the-recommended-review-plan-in-settings) | Yes |
+| C | [Move manual release checks into CI](#c-move-manual-release-checks-into-ci) | Yes |
+| D | [Suggest scheduler settings from review history](#d-suggest-scheduler-settings-from-review-history) | No: needs the decisions listed there |
+| E | [Before the next release](#e-before-the-next-release) | When a release is being prepared |
+
+**For whoever picks this up:**
+
+- Continue on the PR #2 branch while it is open, otherwise branch from `main`. Don't push to `main`.
+- Read [overnight-decisions.md](overnight-decisions.md) first. It records how items 1–4 were built and why. Where it differs from the original plans at the end of this file, it wins.
+- Run the checks in [TESTING.md](TESTING.md) before pushing. Add user-facing changes to `CHANGELOG.md` under Unreleased, and keep `docs/USER_GUIDE.md` and `docs/TESTING.md` in step.
+- Settings are never changed without the user accepting a suggestion.
+
+## A. Weekly summary: rating shares out of pages
+
+**Problem.** The card says "120 pages reviewed", counting each page once, but the Strong, Weak and Failed percentages beside it are out of all reviews. A page in recovery is reviewed several times in a week, so it weighs more than a solid page. A user would read "Weak 10%" as 10% of those 120 pages.
+
+**Decided.** Percentages are out of the same different pages as the page count.
+
+**To confirm.** A page reviewed more than once needs one rating for the week. Recommended: its **lowest** rating. "Failed 3%" then means "3% of the pages you reviewed were failed at some point this week", and Strong means Strong every time. Using the latest rating would hide most failures, because a failed page comes back the same day and the next day and has often recovered by the weekend.
+
+**Build.**
+
+- In `WeeklySummaries.summarize` (`core-domain`), group the week's events by page, take each page's lowest rating, and count pages for `strong`, `good`, `weak` and `failed`. They then add up to `pagesReviewed`, so `WeeklySummary.reviews` can go.
+- Last week's figures use the same function, so the arrows follow. No database or backup format change: the `weekly_summary` table hasn't been released.
+- Update `WeeklySummariesTest` (a page rated both Weak and Failed counts once, as Failed) and the "Pages reviewed" entry in `overnight-decisions.md`.
+
+## B. Show the recommended review plan in Settings
+
+**Problem.** The suggestion card appears only after a significant change or at the monthly check. After "Not now", or after changing the settings by hand, there is no way to ask for the recommended values.
+
+**Decided.** In Settings → Scheduler, when the current values differ from the recommended ones, show a quiet line such as "Recommended for 604 pages: 15-day cycle, 41 pages a day", with a **Use these** button. It never pops up or notifies.
+
+**Build.**
+
+- Add a function to `SchedulerSuggestions` that returns the recommended values whenever they differ from the current ones, ignoring the monthly timing and any dismissal. `suggestion()` can build on it, so there is one comparison.
+- Show the line in `SchedulerSettingsSection` below the two sliders. Hide it when the values already match, when nothing is memorized, and while the suggestion card is showing, since that offers the same values.
+- **Use these** goes through the existing `UpdateSchedulerSettingsUseCase.accept`.
+- Tests: in `SchedulerSuggestionsTest`, the line is offered after a dismissal and after a hand-set change, and not when the values match. In `SchedulerUiTest`, it is hidden while the card shows, and the button applies the values.
+
+## C. Move manual release checks into CI
+
+**Goal.** Automate every check in the [TESTING.md](TESTING.md) release checklist that can run reliably on an emulator, and remove each one from the manual list once it does. A flaky test is worse than a manual check: if one can't be made reliable, leave it manual and say why in TESTING.md.
+
+**Already done:** the database migration test (`MigrationTest`, version 2 to 3). Each future database version needs its exported schema committed and a new test there.
+
+In suggested order:
+
+1. **Upgrade with real data, on the release build.** Extend `.github/scripts/release-smoke.sh`:
+   - Put a prepared database (`hifz_companion.db`) and settings file (`user_settings` DataStore) with memorized pages, history and non-default settings into the old release, then upgrade and launch.
+   - Release builds aren't debuggable, so `run-as` won't work. The `google_apis` images should allow `adb root`; restore the files' owner and SELinux label after copying.
+   - Compare pages, ratings, review history and kept settings before and after. Due dates may legitimately change, because the upgrade moves pages back inside the review cycle.
+   - Build the old side from the latest release tag (currently `v1.1.2`) instead of `main`. After PR #2 merges, `main` already has the new database, so comparing with it would no longer test the upgrade users get.
+2. **Backup and restore through the real database.** `BackupEndToEndTest` uses a fake repository, so `BackupRepositoryImpl` is untested. Add an instrumented test with Room and an in-memory `BackupStorage`: restore a backup file made by 1.1.2, back up twice, restore the result (weekly summaries included), and check that a malformed backup changes nothing. Keep the 1.1.2 file as a fixture with made-up data.
+3. **Every screen on the release build.** A scripted UI Automator pass over the list in TESTING.md, run on the R8-shrunk app with the data from step 1. It probably needs its own `com.android.test` module, since the existing instrumented tests run the debug build.
+4. **Rotation on every screen.** `NavigationStateTest` already recreates the activity on the log screen. Cover the other screens, including mid-review and a half-filled form, and include a real landscape rotation.
+5. **Dark theme with large font and display size.** Open each screen with these set, check that the main buttons can be reached, and upload screenshots with the CI run. Whether it looks right still needs a person, but only to glance at the screenshots.
+6. **Fresh install in airplane mode.** Skip Google Drive, finish setup and complete a review with the network off.
+7. **Reminders and automatic backup.** Attempt last, as it is the most likely to be flaky:
+   - After a reboot, and after changing a reminder's time, check that the alarms are scheduled for the right times (`dumpsys alarm`).
+   - Force idle mode (`dumpsys deviceidle force-idle`) and check that a reminder is still delivered.
+   - Test `BackupWorker` with a fake backup: a sign-in failure or the third failed day posts the notification, and a success clears it.
+
+**CI time.** Both emulator jobs build the same three APKs, about 7 minutes each. Build them once in a separate job and share them as artifacts before adding the tests above.
+
+**Stays manual:** real Google sign-in and Drive, the build signed by Google Play, and reminders arriving on a real phone left idle (manufacturers' battery savers don't exist on emulators).
+
+## D. Suggest scheduler settings from review history
+
+**Not started.** The full design is in [review-history-suggestions.md](review-history-suggestions.md).
+
+**Problem.** The app sets the review cycle and daily goal from how much is memorized. Two people with the same amount get the same plan, even if one can't keep up and the other does more than asked. Review history shows which.
+
+**Decided.**
+
+- Suggest only with at least 4 weeks of history, say what each suggestion is based on, and never change settings without asking.
+- The app exists to encourage more revision, so never suggest a lower daily goal, with one exception: the user regularly falls short of it, and a goal they can meet is better for motivation than never being on track.
+- Users with many Weak and Failed ratings and a large hifz never clear their overdue pages. These suggestions are the agreed answer to that, not a higher daily maximum.
+
+**Proposed rules**, based on the last 4 weeks:
+
+| | When | Suggest | Fits the decision above? |
+|---|---|---|---|
+| 1 | Can't keep up: 20% of long-term reviews came late, and the goal is usually missed | Longer cycle, fewer pages a day | Yes, this is the exception |
+| 2 | Struggling: 15% rated Weak or Failed | Shorter cycle, more pages a day | Yes |
+| 3 | Very solid: 90% rated Strong | Longer cycle, fewer pages a day | **No** |
+| 4 | Doing more than asked: 25% over the goal on most days | Higher goal, shorter cycle | Yes |
+
+**Decisions needed before building.**
+
+1. **Drop rule 3?** Recommended: yes. It tells someone who is doing well to do less. Dropping it also settles whether that rule may go past a 30-day cycle.
+2. **Are the percentages acceptable as a first version?** Recommended: yes. Check them with the scheduler simulation, then adjust from real use.
+3. **Should the existing suggestions follow the same principle?** Today, someone who sets a higher goal by hand, such as 60 pages when 41 is recommended, gets one monthly suggestion to go down to 41. Recommended: skip that suggestion when the only reason is a goal set higher by hand. The line in item B would still show the recommended values.
+
+## E. Before the next release
+
+- Update the Play Store description and screenshots (`play-store/LISTING.md`, `play-store/screenshots/`). They still show and describe daily capacity, minimum pages and the old setup and dashboard.
+- Update the website (`docs/index.html`): daily capacity, adjustable schedules, "about every two weeks by default", "log each new page", and the settings screenshot. It was left alone so that it changes together with the release.
+- Write the Play release notes in `play-store/LISTING.md`, 500 characters at most.
+- Go through what remains of the manual checklist in [TESTING.md](TESTING.md).
+
+---
+
+# Built: original plans for items 1–4
+
+Kept for background. These are the plans as agreed before building, so some details and every "open question" below are out of date. [overnight-decisions.md](overnight-decisions.md) describes what was built.
 
 ## Fix the scheduling engine
 
@@ -119,23 +224,3 @@ Items 1–4 are built on the `roadmap/overnight-2026-12-11` branch, with the dec
 
 - **Note in Settings.** Record the time and reason of the last failed attempt, and show "Last backup failed" with the reason and a "Sign in again" or "Back up now" action next to the last successful backup time.
 - **Notification.** Keep a count of consecutive failed days, reset on success, and post a notification when it reaches 3, or right away when the failure needs the user to sign in again. Tapping it opens the backup section of Settings.
-
-## Suggest scheduler settings from review history
-
-**Problem.** Defaults based on how much is memorized (see above) are a starting point, but they can't know how a particular user's reviews go. Their review history can.
-
-Ideas for what to suggest:
-
-- **Daily goal:** from how many pages the user actually reviews on a typical day, and how often they stop with pages still due.
-- **Rotation days:** longer if long-term pages are almost always rated Strong, shorter if they are often Weak or Failed.
-- Not the new, weak and failed step lists: they are hidden or removed (see "Set scheduler settings from how much is memorized"), so there is nothing to suggest.
-
-**Decided.**
-
-- **Enough history first.** Only suggest once there are at least 4 weeks of reviews, and say what each suggestion is based on.
-- **Always a suggestion.** Show it the same way as the suggestions from the memorized amount, and let the user accept it, dismiss it or keep their own values. Never change settings without asking.
-- **After the scheduler fix.** Design the details once the scheduling engine is fixed and the settings are set from the memorized amount, so suggestions are based on a scheduler that behaves well.
-
-**Open questions.**
-
-- How these suggestions and the ones from the memorized amount combine when both apply. Proposed in [review-history-suggestions.md](review-history-suggestions.md): one card with one set of values and up to two reasons.

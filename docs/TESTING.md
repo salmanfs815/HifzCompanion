@@ -2,7 +2,7 @@
 
 ## Automated checks (CI)
 
-CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to other branches:
+CI (`.github/workflows/ci.yml`) runs on every pull request, and on `main` after each merge:
 
 - **Unit tests, lint and a release build:** `testDebugUnitTest :scheduler:test lintDebug assembleRelease`. Unit tests cover the scheduler and its sizing, scheduler suggestions, next-page suggestions, weekly summaries, onboarding page mapping, manual logging and rating correction, health scores, reminder and backup timing, backup failure counting, and end-to-end offline and backup journeys. The backup tests use in-memory Drive storage, including malformed and missing backups, so no Google account is needed.
 - **Scheduler simulation:** `:scheduler:simulateScheduler`, with its summary on the run page.
