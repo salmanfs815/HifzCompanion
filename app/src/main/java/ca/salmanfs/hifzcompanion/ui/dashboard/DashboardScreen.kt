@@ -121,55 +121,77 @@ fun DashboardContent(
     notices: @Composable ColumnScope.() -> Unit = {},
     nextPages: @Composable ColumnScope.() -> Unit = {}
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        TodayProgressCard(stats.todayProgressPages, stats.totalProgressPages)
-
-        val columns = if (isExpanded) 3 else 2
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f)
+    // With large text on a small phone, the queues only had a sliver between the progress card and
+    // the buttons. When the screen is short, the card and buttons scroll with the queues instead.
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val short = maxHeight < 480.dp
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Notices come and go, and scroll with the queues so they never squeeze them off screen.
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { notices() }
-            }
-            item {
-                StatCard("Today's Review", stats.todayReviewCount.toString(), Icons.Default.Refresh) { onNavigateToQueue("DUE") }
-            }
-            item {
-                StatCard("New Memorization", stats.newMemorizationCount.toString(), Icons.Default.Add) { onNavigateToQueue("NEW") }
-            }
-            item {
-                StatCard("Recovery", stats.recoveryCount.toString(), Icons.Default.Warning) { onNavigateToQueue("RECOVERY") }
-            }
-            item {
-                StatCard("Overdue", stats.overdueCount.toString(), Icons.Default.History) { onNavigateToQueue("OVERDUE") }
-            }
-            item {
-                StatCard("Streak", dayCount(stats.currentStreak, capitalized = true), Icons.Default.Whatshot, onNavigateToStatistics)
-            }
-            item {
-                StatCard("Health Score", "${stats.healthScore}%", Icons.Default.Favorite, onNavigateToStatistics)
-            }
-            // The next page to memorize sits under the queues, so the queues stay in view on small phones.
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Column { nextPages() }
-            }
-        }
+            if (!short) TodayProgressCard(stats.todayProgressPages, stats.totalProgressPages)
 
+            val columns = if (isExpanded) 3 else 2
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(columns),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                if (short) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        TodayProgressCard(stats.todayProgressPages, stats.totalProgressPages)
+                    }
+                }
+                // Notices come and go, and scroll with the queues so they never squeeze them off screen.
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { notices() }
+                }
+                item {
+                    StatCard("Today's Review", stats.todayReviewCount.toString(), Icons.Default.Refresh) { onNavigateToQueue("DUE") }
+                }
+                item {
+                    StatCard("New Memorization", stats.newMemorizationCount.toString(), Icons.Default.Add) { onNavigateToQueue("NEW") }
+                }
+                item {
+                    StatCard("Recovery", stats.recoveryCount.toString(), Icons.Default.Warning) { onNavigateToQueue("RECOVERY") }
+                }
+                item {
+                    StatCard("Overdue", stats.overdueCount.toString(), Icons.Default.History) { onNavigateToQueue("OVERDUE") }
+                }
+                item {
+                    StatCard("Streak", dayCount(stats.currentStreak, capitalized = true), Icons.Default.Whatshot, onNavigateToStatistics)
+                }
+                item {
+                    StatCard("Health Score", "${stats.healthScore}%", Icons.Default.Favorite, onNavigateToStatistics)
+                }
+                // The next page to memorize sits under the queues, so the queues stay in view on small phones.
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column { nextPages() }
+                }
+                if (short) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        SessionButtons(stats.todayReviewCount, onNavigateToReview, onNavigateToManualLog)
+                    }
+                }
+            }
+
+            if (!short) SessionButtons(stats.todayReviewCount, onNavigateToReview, onNavigateToManualLog)
+        }
+    }
+}
+
+@Composable
+private fun SessionButtons(dueCount: Int, onNavigateToReview: () -> Unit, onNavigateToManualLog: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Button(
             onClick = onNavigateToReview,
             modifier = Modifier.fillMaxWidth(),
-            enabled = stats.todayReviewCount > 0
+            enabled = dueCount > 0
         ) {
-            Text(if (stats.todayReviewCount > 0) "Start Today's Session" else "All Done for Today!")
+            Text(if (dueCount > 0) "Start Today's Session" else "All Done for Today!")
         }
         OutlinedButton(onClick = onNavigateToManualLog, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.PostAdd, contentDescription = null)

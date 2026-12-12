@@ -111,21 +111,48 @@ class App {
             val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
             if (runCatching { node.performAction(action) }.getOrDefault(false)) {
                 settle()
-                if (appLayout() != before) return true
+                if (appLayout() != before) {
+                    scrollStats[0]++
+                    return true
+                }
             }
+            scrollStats[1]++
         }
         // Most of the list's height plus the distance a finger moves before a list starts to
         // follow it, so even a small list moves, but by less than an item. Slowly, so it doesn't
         // fling. The finger may leave the list; it keeps scrolling. Moving it up shows what is below.
+        // Never start on a slider: pressing one changes its setting.
+        val sliders = sliders()
         val x = bounds.centerX()
-        val y = bounds.centerY()
+        val y = (0..bounds.height() / 2 step 8).asSequence()
+            .flatMap { sequenceOf(bounds.centerY() + it, bounds.centerY() - it) }
+            .firstOrNull { candidate -> sliders.none { it.contains(x, candidate) } } ?: bounds.centerY()
         val slop = ViewConfiguration.get(InstrumentationRegistry.getInstrumentation().targetContext).scaledTouchSlop
         val distance = bounds.height() * 8 / 10 + 2 * slop
         if (forward) device.swipe(x, y, x, (y - distance).coerceAtLeast(1), 200)
         else device.swipe(x, y, x, (y + distance).coerceAtMost(device.displayHeight - 1), 200)
         settle()
-        return appLayout() != before
+        val moved = appLayout() != before
+        scrollStats[if (moved) 2 else 3]++
+        return moved
     }
+
+    /** Scrolls by the list's own action that moved, that didn't, drags that moved, that didn't. */
+    private val scrollStats = IntArray(4)
+
+    private fun sliders(): List<Rect> {
+        val found = mutableListOf<Rect>()
+        fun walk(node: AccessibilityNodeInfo?) {
+            if (node == null) return
+            if (node.rangeInfo != null || node.className?.contains("SeekBar") == true) found += Rect().also(node::getBoundsInScreen)
+            for (i in 0 until node.childCount) walk(node.getChild(i))
+        }
+        walk(automation().rootInActiveWindow)
+        return found
+    }
+
+    private fun automation() =
+        InstrumentationRegistry.getInstrumentation().getUiAutomation(Configurator.getInstance().uiAutomationFlags)
 
     private fun settle() {
         device.waitForIdle()
@@ -134,7 +161,7 @@ class App {
 
     /** The scrollable areas on screen, in the order they appear in the window. */
     private fun scrollables(): List<AccessibilityNodeInfo> {
-        val automation = InstrumentationRegistry.getInstrumentation().getUiAutomation(Configurator.getInstance().uiAutomationFlags)
+        val automation = automation()
         val found = mutableListOf<AccessibilityNodeInfo>()
         fun walk(node: AccessibilityNodeInfo?) {
             if (node == null) return
@@ -211,7 +238,10 @@ class App {
         val xml = out.toString(Charsets.UTF_8.name())
         val items = Regex("""(text|content-desc)="([^"]+)"""").findAll(xml).map { it.groupValues[2] }.toList()
         val lists = scrollables().map { Rect().also(it::getBoundsInScreen).toShortString() }
-        return items.joinToString(" | ", limit = 60) + " (scrollable: ${lists.joinToString()} on a ${device.displayWidth}x${device.displayHeight} screen)"
+        val (scrolled, refused, dragged, stuck) = scrollStats.toList()
+        return items.joinToString(" | ", limit = 60) +
+            " (scrollable: ${lists.joinToString()} on a ${device.displayWidth}x${device.displayHeight} screen;" +
+            " list scrolls $scrolled moved, $refused didn't; drags $dragged moved, $stuck didn't)"
     }
 
     fun screenshot(name: String) {

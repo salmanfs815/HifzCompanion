@@ -23,6 +23,7 @@ All notable user-facing changes are documented here.
 
 ### Fixed
 
+- With large text on a small phone, the dashboard now scrolls as a whole, so the queues are no longer squeezed into one line between the progress card and the buttons.
 - Reminders now come back when the app is opened after being force-stopped (from Settings or by a phone's battery saver). Before, they could stop until the phone restarted or a reminder time was changed.
 
 ## [1.1.2] - 2026-12-09
