@@ -51,8 +51,57 @@ jobs:
             core-domain/build/simulation/
           if-no-files-found: ignore
 
+  apks:
+    # Built once and shared, so the emulator jobs only install and test.
+    name: Build APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            11
+            25
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Signing key for CI-only release builds
+        run: |
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/ci.keystore" -storepass android -keypass android \
+            -alias ci -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=CI"
+      - name: Build the latest release and this branch (release, debug and test APKs)
+        env:
+          SIGNING: >-
+            -Pandroid.injected.signing.store.file=${{ runner.temp }}/ci.keystore
+            -Pandroid.injected.signing.store.password=android
+            -Pandroid.injected.signing.key.alias=ci
+            -Pandroid.injected.signing.key.password=android
+        run: |
+          mkdir -p "$RUNNER_TEMP/apks"
+          # The release users have now, so the upgrade test checks the upgrade they will get.
+          release=$(git tag --list 'v*' --sort=-v:refname | head -1)
+          echo "Previous release: $release"
+          git worktree add "$RUNNER_TEMP/base" "$release"
+          chmod +x gradlew "$RUNNER_TEMP/base/gradlew"
+          # Resolving Gradle plugins occasionally fails on a fresh runner; try once more.
+          (cd "$RUNNER_TEMP/base" && { ./gradlew $SIGNING :app:assembleRelease || ./gradlew $SIGNING :app:assembleRelease; })
+          cp "$RUNNER_TEMP"/base/app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/apks/base-release.apk"
+          ./gradlew $SIGNING :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest
+          cp app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/apks/head-release.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apks/debug.apk"
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk "$RUNNER_TEMP/apks/debug-androidTest.apk"
+          ls -l "$RUNNER_TEMP/apks"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: apks
+          path: ${{ runner.temp }}/apks/
+          retention-days: 7
+
   release-matrix:
     name: Emulator API ${{ matrix.api-level }}
+    needs: apks
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -67,15 +116,10 @@ jobs:
             target: google_apis
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
         with:
-          fetch-depth: 0
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: |
-            11
-            25
-      - uses: gradle/actions/setup-gradle@v5
+          name: apks
+          path: ${{ runner.temp }}/apks
       - name: Pick the system image
         id: image
         run: |
@@ -92,26 +136,6 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Signing key for CI-only release builds
-        run: |
-          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/ci.keystore" -storepass android -keypass android \
-            -alias ci -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=CI"
-      - name: Build the previous release (main) and this branch's release
-        env:
-          SIGNING: >-
-            -Pandroid.injected.signing.store.file=${{ runner.temp }}/ci.keystore
-            -Pandroid.injected.signing.store.password=android
-            -Pandroid.injected.signing.key.alias=ci
-            -Pandroid.injected.signing.key.password=android
-        run: |
-          mkdir -p "$RUNNER_TEMP/apks"
-          git worktree add "$RUNNER_TEMP/base" origin/main
-          chmod +x gradlew "$RUNNER_TEMP/base/gradlew"
-          (cd "$RUNNER_TEMP/base" && ./gradlew $SIGNING :app:assembleRelease)
-          cp "$RUNNER_TEMP"/base/app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/apks/base-release.apk"
-          ./gradlew $SIGNING :app:assembleRelease
-          cp app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/apks/head-release.apk"
-          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Instrumented tests and release smoke test
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -121,29 +145,13 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            ./gradlew connectedDebugAndroidTest
+            bash .github/scripts/run-instrumented.sh "$RUNNER_TEMP/apks/debug.apk" "$RUNNER_TEMP/apks/debug-androidTest.apk" "$RUNNER_TEMP/instrumented"
             bash .github/scripts/release-smoke.sh "$RUNNER_TEMP/apks/base-release.apk" "$RUNNER_TEMP/apks/head-release.apk" "$RUNNER_TEMP/smoke"
-      - name: Show failed instrumented tests
-        if: failure()
-        run: |
-          python3 - <<'PY'
-          import glob, re
-          for path in glob.glob('**/build/outputs/androidTest-results/connected/**/*.xml', recursive=True):
-              text = open(path, encoding='utf-8', errors='replace').read()
-              for case in re.finditer(r'<testcase\b([^>]*?)(?:/>|>(.*?)</testcase>)', text, re.S):
-                  failure = re.search(r'<failure[^>]*>(.*?)</failure>', case.group(2) or '', re.S)
-                  if failure:
-                      name = re.search(r'name="([^"]+)"', case.group(1)).group(1)
-                      cls = re.search(r'classname="([^"]+)"', case.group(1)).group(1)
-                      print(f"::error::{cls}.{name} failed")
-                      print(failure.group(1)[:20000])
-          PY
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: emulator-api-${{ matrix.api-level }}
           path: |
-            **/build/reports/androidTests/
-            **/build/outputs/androidTest-results/
+            ${{ runner.temp }}/instrumented/
             ${{ runner.temp }}/smoke/
           if-no-files-found: ignore
