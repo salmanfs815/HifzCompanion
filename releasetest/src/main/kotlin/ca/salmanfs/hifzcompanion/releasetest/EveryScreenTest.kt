@@ -80,7 +80,8 @@ class EveryScreenTest {
             } else {
                 val label = firstPage.text
                 firstPage.click()
-                app.checkScreen("page-details", By.text("Review history"), By.text(label))
+                app.waitGone(By.text(title), "The $title list, after opening $label,")
+                app.checkScreen("page-details", By.textStartsWith("Strength: "), By.text(label))
                 app.back(By.text(title), "the $title list")
             }
             app.back(dashboard, "the dashboard")

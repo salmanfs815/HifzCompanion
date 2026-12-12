@@ -6,10 +6,9 @@ import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.UiScrollable
-import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
 import org.junit.Assert.fail
 import java.io.File
@@ -52,7 +51,7 @@ class App {
         device.wait(Until.findObject(selector), timeout) ?: run {
             screenshot("missing-$what")
             assertInApp("while waiting for $what")
-            fail("$what was not shown")
+            fail("$what was not shown. On screen: ${onScreen()}")
             throw AssertionError()
         }
 
@@ -67,17 +66,23 @@ class App {
         device.waitForIdle()
     }
 
-    /** Scrolls each scrollable on screen in turn until [text] is shown; null if it never is. */
+    /**
+     * Scrolls each scrollable area on screen from its top until [text] is shown; null if it never
+     * is. Compose lists only hold the items on screen, so the text can't be found without scrolling.
+     */
     fun scrollTo(text: String): UiObject2? {
-        find(By.text(text))?.let { return it }
-        for (index in 0 until 4) {
-            val list = UiScrollable(UiSelector().scrollable(true).instance(index))
-            if (!list.exists()) break
+        val target = By.text(text)
+        find(target)?.let { return it }
+        for (area in device.findObjects(By.scrollable(true))) {
             runCatching {
-                list.scrollToBeginning(20)
-                list.scrollIntoView(UiSelector().text(text))
+                var moves = 0
+                while (moves++ < 30 && area.scroll(Direction.UP, 0.8f)) Unit
+                moves = 0
+                do {
+                    find(target)?.let { return it }
+                } while (moves++ < 40 && area.scroll(Direction.DOWN, 0.6f))
             }
-            device.wait(Until.findObject(By.text(text)), 1_000)?.let { return it }
+            find(target)?.let { return it }
         }
         return null
     }
@@ -85,7 +90,7 @@ class App {
     fun scrollToAndTap(text: String) {
         val target = scrollTo(text) ?: run {
             screenshot("missing-$text")
-            fail("\"$text\" could not be reached by scrolling")
+            fail("\"$text\" could not be reached by scrolling. On screen: ${onScreen()}")
             throw AssertionError()
         }
         target.click()
@@ -122,6 +127,16 @@ class App {
             if (device.wait(Until.hasObject(until), 3_000) == true) return
         }
         waitFor(until, what)
+    }
+
+    /** The texts and labels on screen, for failure messages, since CI's screenshots are in an artifact. */
+    fun onScreen(): String {
+        val out = java.io.ByteArrayOutputStream()
+        runCatching { device.dumpWindowHierarchy(out) }
+        val xml = out.toString(Charsets.UTF_8.name())
+        val items = Regex("""(text|content-desc)="([^"]+)"""").findAll(xml).map { it.groupValues[2] }.toList()
+        val scrollables = Regex("""scrollable="true"""").findAll(xml).count()
+        return items.joinToString(" | ", limit = 60) + " ($scrollables scrollable)"
     }
 
     fun screenshot(name: String) {

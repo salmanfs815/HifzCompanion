@@ -50,7 +50,7 @@ EVENING=$(setting evening_notification_time 20:00)
 WEEKDAY=$(setting weekly_notification_day 7)
 echo "Reminders: $MORNING, $EVENING, weekly on day $WEEKDAY, time zone $ZONE"
 
-echo "--- 1. Alarms as set"
+echo "--- 1. Alarms as set, also after a force-stop (opening the app always force-stops it first)"
 alarms_ok set
 
 echo "--- 2. A new morning reminder time"

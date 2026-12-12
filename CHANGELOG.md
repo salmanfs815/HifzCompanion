@@ -21,6 +21,10 @@ All notable user-facing changes are documented here.
 - The review cycle, daily goal and daily limits are worked out from how much is memorized. Settings now shows just the review cycle and daily goal; daily capacity, minimum pages, overload, the step lists and the Strong reviews needed to leave recovery are gone.
 - Setup no longer asks for the mushaf layout, and ends with a summary of the plan the app worked out, which can be changed there or later.
 
+### Fixed
+
+- Reminders now come back when the app is opened after being force-stopped (from Settings or by a phone's battery saver). Before, they could stop until the phone restarted or a reminder time was changed.
+
 ## [1.1.2] - 2026-12-09
 
 ### Added
