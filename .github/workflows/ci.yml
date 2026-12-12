@@ -88,10 +88,11 @@ jobs:
           # Resolving Gradle plugins occasionally fails on a fresh runner; try once more.
           (cd "$RUNNER_TEMP/base" && { ./gradlew $SIGNING :app:assembleRelease || ./gradlew $SIGNING :app:assembleRelease; })
           cp "$RUNNER_TEMP"/base/app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/apks/base-release.apk"
-          ./gradlew $SIGNING :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest
+          ./gradlew $SIGNING :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest :releasetest:assembleDebug
           cp app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/apks/head-release.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apks/debug.apk"
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk "$RUNNER_TEMP/apks/debug-androidTest.apk"
+          cp releasetest/build/outputs/apk/debug/releasetest-debug.apk "$RUNNER_TEMP/apks/releasetest.apk"
           ls -l "$RUNNER_TEMP/apks"
       - uses: actions/upload-artifact@v5
         with:
@@ -136,7 +137,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Instrumented tests and release smoke test
+      - name: Instrumented tests, release smoke test and release UI tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ steps.image.outputs.api }}
@@ -147,6 +148,7 @@ jobs:
           script: |
             bash .github/scripts/run-instrumented.sh "$RUNNER_TEMP/apks/debug.apk" "$RUNNER_TEMP/apks/debug-androidTest.apk" "$RUNNER_TEMP/instrumented"
             bash .github/scripts/release-smoke.sh "$RUNNER_TEMP/apks/base-release.apk" "$RUNNER_TEMP/apks/head-release.apk" "$RUNNER_TEMP/smoke"
+            bash .github/scripts/release-ui.sh "$RUNNER_TEMP/apks/releasetest.apk" "$RUNNER_TEMP/ui"
       - uses: actions/upload-artifact@v5
         if: always()
         with:
@@ -154,4 +156,5 @@ jobs:
           path: |
             ${{ runner.temp }}/instrumented/
             ${{ runner.temp }}/smoke/
+            ${{ runner.temp }}/ui/
           if-no-files-found: ignore

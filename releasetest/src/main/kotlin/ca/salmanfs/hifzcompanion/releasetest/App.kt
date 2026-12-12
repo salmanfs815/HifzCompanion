@@ -1,0 +1,144 @@
+package ca.salmanfs.hifzcompanion.releasetest
+
+import android.os.Build
+import android.os.Bundle
+import android.util.Log
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.UiScrollable
+import androidx.test.uiautomator.UiSelector
+import androidx.test.uiautomator.Until
+import org.junit.Assert.fail
+import java.io.File
+
+/**
+ * Drives the installed app from outside, as a person would, by the text and labels on screen.
+ *
+ * Instrumentation arguments (`am instrument -e name value`):
+ * - `run`: a name for this run's screenshots, such as `default` or `large`.
+ * - `rotate`: `false` to skip the landscape check on each screen.
+ */
+class App {
+    val device: UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    private val args: Bundle = InstrumentationRegistry.getArguments()
+    private val runName = args.getString("run") ?: "default"
+    val rotate = args.getString("rotate") != "false"
+    private val screenshots = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "screenshots/$runName")
+        .also { it.mkdirs() }
+    private var shot = 0
+    private val seen = mutableListOf<String>()
+
+    fun shell(command: String): String = device.executeShellCommand(command)
+
+    fun launch() {
+        shell("am force-stop $PACKAGE")
+        // The app asks for it once reminders are on; the system dialog would cover the screens.
+        if (Build.VERSION.SDK_INT >= 33) shell("pm grant $PACKAGE android.permission.POST_NOTIFICATIONS")
+        shell("am start -W -n $PACKAGE/$PACKAGE.MainActivity")
+        device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), TIMEOUT)
+        assertInApp("after launching")
+    }
+
+    fun assertInApp(where: String) {
+        if (device.currentPackageName != PACKAGE) {
+            fail("The app is not in front $where (it may have crashed); ${device.currentPackageName} is")
+        }
+    }
+
+    fun waitFor(selector: BySelector, what: String, timeout: Long = TIMEOUT): UiObject2 =
+        device.wait(Until.findObject(selector), timeout) ?: run {
+            screenshot("missing-$what")
+            assertInApp("while waiting for $what")
+            fail("$what was not shown")
+            throw AssertionError()
+        }
+
+    fun find(selector: BySelector): UiObject2? = device.findObject(selector)
+
+    fun waitGone(selector: BySelector, what: String) {
+        if (device.wait(Until.gone(selector), TIMEOUT) != true) fail("$what was still shown")
+    }
+
+    fun tap(selector: BySelector, what: String) {
+        waitFor(selector, what).click()
+        device.waitForIdle()
+    }
+
+    /** Scrolls each scrollable on screen in turn until [text] is shown; null if it never is. */
+    fun scrollTo(text: String): UiObject2? {
+        find(By.text(text))?.let { return it }
+        for (index in 0 until 4) {
+            val list = UiScrollable(UiSelector().scrollable(true).instance(index))
+            if (!list.exists()) break
+            runCatching {
+                list.scrollToBeginning(20)
+                list.scrollIntoView(UiSelector().text(text))
+            }
+            device.wait(Until.findObject(By.text(text)), 1_000)?.let { return it }
+        }
+        return null
+    }
+
+    fun scrollToAndTap(text: String) {
+        val target = scrollTo(text) ?: run {
+            screenshot("missing-$text")
+            fail("\"$text\" could not be reached by scrolling")
+            throw AssertionError()
+        }
+        target.click()
+        device.waitForIdle()
+    }
+
+    /**
+     * Checks a screen: its [title] is shown, a screenshot is saved, and, unless rotation is off, it
+     * survives a real rotation to landscape and back with [kept] still on screen.
+     */
+    fun checkScreen(name: String, title: BySelector, kept: BySelector = title) {
+        waitFor(title, "the $name screen")
+        assertInApp("on the $name screen")
+        screenshot(name)
+        seen += name
+        if (!rotate) return
+        device.setOrientationLeft()
+        waitFor(kept, "the $name screen in landscape")
+        screenshot("$name-landscape")
+        device.setOrientationNatural()
+        waitFor(kept, "the $name screen after rotating back")
+        assertInApp("after rotating the $name screen")
+    }
+
+    fun note(item: String) {
+        seen += item
+    }
+
+    fun back(until: BySelector, what: String) {
+        repeat(3) {
+            if (find(until) != null) return
+            device.pressBack()
+            device.waitForIdle()
+            if (device.wait(Until.hasObject(until), 3_000) == true) return
+        }
+        waitFor(until, what)
+    }
+
+    fun screenshot(name: String) {
+        shot++
+        val file = File(screenshots, "%02d-%s.png".format(shot, name.replace(Regex("[^A-Za-z0-9-]+"), "-")))
+        if (!device.takeScreenshot(file)) Log.w(TAG, "Couldn't save $file")
+    }
+
+    /** What this run reached, for the CI summary. */
+    fun writeReport(test: String) {
+        File(screenshots, "$test.txt").writeText(seen.joinToString("\n", postfix = "\n"))
+    }
+
+    companion object {
+        const val PACKAGE = "ca.salmanfs.hifzcompanion"
+        const val TIMEOUT = 10_000L
+        private const val TAG = "ReleaseTest"
+        val dashboard: BySelector = By.text("Dashboard")
+    }
+}
