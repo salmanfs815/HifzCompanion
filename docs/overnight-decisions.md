@@ -109,7 +109,7 @@ Design notes only, in [review-history-suggestions.md](review-history-suggestions
 7. **Mark as memorized rates Good:** kept.
 8. **Monthly check without a background job:** enough. Hand-set values get one monthly suggestion, then only when the memorized pages change. Decided later: a higher goal set by hand gets no suggestion to lower it (built with item B, below).
 
-# Second round: roadmap items A, B and D (2026-12-12)
+# Second round: roadmap items A to D (2026-12-12)
 
 Built on the same branch after the roadmap was rewritten around the remaining work. Item A is recorded under Weekly summary above.
 
@@ -163,4 +163,56 @@ Simulation results (late: long-term reviews later than the cycle in force, over 
 - **D1. Many Weak and Failed ratings with a large hifz are still not helped.** The agreed answer to "never clears overdue pages" was these suggestions, but for 30 juz with mixed ratings none applies: rule 1 doesn't, because the app's daily maximum stops the user, not the user themselves; rule 2 can't, because a shorter cycle would need over 41 pages a day. Lateness stays at 84–100%. Two ways out, neither built: (a) let rule 1 apply when recovery reviews fill the daily maximum, and keep the daily maximum where it was when the cycle gets longer, so recovery keeps its room; or (b) raise the daily maximum when recovery takes most of it, which was ruled out before. I'd try (a) first, since it keeps the maximum the user already sees.
 - **D2. A way back to the plain recommendation.** After an accepted history suggestion, the Settings line and later suggestions use the scaled cycle. Should Settings say so ("adjusted for your last 4 weeks") or offer the unscaled plan too?
 - **D3. Thresholds.** The simulation supports 20% late, 15% Weak or Failed and "most days" as 60%. It can't test rule 3 or real rating improvement, so these still need checking against real use.
+
+## C. Release checks in CI
+
+Every check in the release checklist that runs reliably on an emulator is now in CI. What is left by hand, and why, is in [TESTING.md](TESTING.md).
+
+### How CI is laid out (a CI workflow change)
+
+- **A new `apks` job builds every APK once**: the latest `v*` tag's release build (built in a git worktree, and tried a second time if the first build fails), and this commit's release, debug, test and `releasetest` APKs. The two emulator jobs download them, so both Android versions test the same files and each saves about 7 minutes of building.
+- **The smoke test's old side is the latest release tag**, not `main`, as the roadmap asked. Once PR #2 merges, `main` would already have the new database and the upgrade test would stop testing what users get.
+- **Instrumented tests run with `am instrument`** (`run-instrumented.sh`) on the downloaded APKs instead of `connectedDebugAndroidTest`, which would build them again. `instrument_report.py` turns the output into a pass or fail with the failing tests named. Locally, `connectedDebugAndroidTest` still runs the same tests.
+- **Screenshots, the reminder checks' alarm dumps and the UI test reports** are uploaded with each emulator job, under `ui/`.
+
+### 1. Upgrade with real data
+
+- **The test data is generated, not a copy of a real phone.** `upgrade_fixture.py make` writes a 1.1.2 database (about 300 memorized pages, 2 months of reviews, a page with a note, an inactive page) and a 1.1.2 settings file with non-default values, both in the exact formats 1.1.2 writes. They are put into the old release's app data with `adb root`, and the owner and SELinux label are restored. `check` compares the data after the upgrade.
+- **What may change:** only due dates of overdue long-term pages, and only to move them inside the review cycle, because the upgrade does that on purpose. Pages, ratings, history, notes and every 1.1.2 setting must be unchanged.
+
+### 2. Backup and restore
+
+- **The 1.1.2 backup file is written by hand** from 1.1.2's backup code, with made-up pages and history (`androidTest/assets/backup-1.1.2.json`), since there's no 1.1.2 backup to copy and it shouldn't contain real data. It has every field 1.1.2 writes, including a recovery page, new pages with no stage, notes and every setting.
+- **`BackupRestoreTest`** runs the real `BackupRepositoryImpl` against Room and the real settings store, with an in-memory Drive. It restores the 1.1.2 file, backs up twice (same result), restores that on a second installation, and checks that five kinds of broken backup and a missing backup change nothing.
+- **`BackupWorker` now asks a small `DriveAccess` interface** for Drive access instead of `GoogleAuthManager` directly, so `BackupWorkerTest` can stand in for Google sign-in. This is a change to app code; behaviour is the same, and `GoogleAuthManager` is what Hilt provides.
+
+### 3 to 5. Every screen, rotation, dark theme and large text
+
+- **A separate `releasetest` module** (`com.android.test`, UI Automator) runs against the R8-shrunk release build. It is self-instrumenting, so it drives the release app from outside without making it debuggable. `release-ui.sh` runs it.
+- **The data is the real-data upgrade from step 1**, so the screens have hundreds of pages and history on them. Some dashboard cards only appear on certain days (the weekly summary on summary day, a scheduler suggestion once a month, the Extra explanation the first time Extra pages are due). The pass checks each of them when it shows and doesn't fail when it doesn't. The instrumented tests already cover each of these cards on the debug build, so only "on the release build" depends on the day.
+- **Rotation:** every screen is turned to landscape and back, checking that it stays on the same screen, including mid-review and on a half-filled manual log (the note and the selected juz must survive).
+- **Large text** is font scale 1.3 and display density ×1.25. The same pass runs again with them set, without rotation (rotation is already covered, and it doubled the time). **Dark theme** comes from the test data's own setting, so both runs are in dark theme; whether it looks right is for a person to glance at in the uploaded screenshots.
+- **Finding things on screen:** the test drags each scrollable list on screen from top to bottom to find an item, slowly so the list doesn't fling past it, and stops when nothing moves any more. UI Automator's own `scroll` reported the end of the app's lists after one move on both Android versions, so it isn't used. A failure lists what was on screen, so a failure in CI can be read without a recording.
+
+### 6. Fresh install offline
+
+- **The network is turned off with `svc wifi disable` and `svc data disable`**, not airplane mode, which needs a system permission to switch from a test. The app sees the same thing: no network.
+- The test skips the guide and Google Drive, chooses Juz 30, finishes setup, marks a page memorized and undoes it, then completes a review (or logs one by hand if nothing is due yet) and checks it shows in Today's activity.
+
+### 7. Reminders and the automatic backup
+
+- **`reminders.sh` checks the alarms with `dumpsys alarm`** against the next morning, evening and weekly times from the settings, then changes the morning time to 4 minutes ahead by editing the settings file while the app is stopped. Going through the time picker would make the test depend on the picker's layout on each Android version, which is the flaky part; the scheduling code that runs afterwards is the same.
+- **Exact alarms are allowed with `appops`** on Android 12 and later, as on a phone where the user tapped "Allow" in Settings. Without it the alarm may come up to an hour late, too long for CI.
+- **Delivery while idle:** the device is unplugged, forced into Doze and the screen turned off, and the reminder must be posted within 2 minutes of its time. Then the phone is rebooted and the alarms must be set again.
+- **`BackupWorkerTest`** covers the automatic backup's failure handling: a sign-in failure notifies at once, a failing day retries first and only the third failed day notifies, and a backup that works takes the notification away. Whether it runs near its set time on a real phone stays manual, with real Google sign-in.
+
+### A bug the reminder checks found
+
+- **Reminders were lost after a force-stop on Android 8.** A force-stop (from Settings, or by some phones' battery savers) removes an app's alarms but, on older Android versions, keeps its pending intents. On the next start the app saw the pending intent, thought the reminder was still set and left it, so reminders stopped until the phone restarted or a reminder time was changed. This is in 1.1.2 too.
+- **Fix:** every app start now sets each reminder again. An unchanged reminder keeps the time it was last set for, so a late inexact alarm isn't skipped (the reason the old code left reminders alone). Only when that time is more than an hour past, the inexact alarm window, is it moved to the next time. The decision is `ReminderTimes.onStart`, with unit tests. One side effect: if the alarm was dropped and the app is opened within the hour after the reminder's time, the reminder shows then. I preferred that to missing it.
+
+### Open questions on C
+
+- **C1. Tests that depend on the day.** The weekly summary card, a scheduler suggestion and the Extra explanation are only checked on the release build when the test data happens to show them. I could make them show every time by changing the date on the emulator or adding a debug-only switch, but a date change also moves every due date, and a switch in the release build is something I'd rather not add without asking. Is the current coverage enough?
+- **C2. CI time.** Each emulator job now takes longer (the UI passes, the reminder wait and a reboot). If that gets in the way, the large-text pass could run only on the newest Android version.
 

@@ -12,7 +12,7 @@ What's left, in suggested order:
 |---|---|---|
 | A | [Weekly summary: rating shares out of pages](#a-weekly-summary-rating-shares-out-of-pages) | Built 2026-12-12 |
 | B | [Show the recommended review plan in Settings](#b-show-the-recommended-review-plan-in-settings) | Built 2026-12-12 |
-| C | [Move manual release checks into CI](#c-move-manual-release-checks-into-ci) | Yes |
+| C | [Move manual release checks into CI](#c-move-manual-release-checks-into-ci) | Built 2026-12-12, open questions C1–C2 |
 | D | [Suggest scheduler settings from review history](#d-suggest-scheduler-settings-from-review-history) | Built 2026-12-12, open questions D1–D3 |
 | E | [Before the next release](#e-before-the-next-release) | When a release is being prepared |
 
