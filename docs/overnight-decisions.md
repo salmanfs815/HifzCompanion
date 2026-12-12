@@ -106,4 +106,4 @@ Design notes only, in [review-history-suggestions.md](review-history-suggestions
 5. **Half a page a day:** not offered.
 6. **Weekly summaries in backups:** added (see Weekly summary above).
 7. **Mark as memorized rates Good:** kept.
-8. **Monthly check without a background job:** enough. Hand-set values get one monthly suggestion, then only when the memorized pages change.
+8. **Monthly check without a background job:** enough. Hand-set values get one monthly suggestion, then only when the memorized pages change. Decided later, not built yet: a higher goal set by hand gets no suggestion to lower it (item B in [ROADMAP.md](ROADMAP.md)).

@@ -10,10 +10,10 @@ What's left, in suggested order:
 
 | | Work | Ready to build? |
 |---|---|---|
-| A | [Weekly summary: rating shares out of pages](#a-weekly-summary-rating-shares-out-of-pages) | Yes, after one detail is confirmed |
+| A | [Weekly summary: rating shares out of pages](#a-weekly-summary-rating-shares-out-of-pages) | No: one detail to decide |
 | B | [Show the recommended review plan in Settings](#b-show-the-recommended-review-plan-in-settings) | Yes |
 | C | [Move manual release checks into CI](#c-move-manual-release-checks-into-ci) | Yes |
-| D | [Suggest scheduler settings from review history](#d-suggest-scheduler-settings-from-review-history) | No: needs the decisions listed there |
+| D | [Suggest scheduler settings from review history](#d-suggest-scheduler-settings-from-review-history) | Yes |
 | E | [Before the next release](#e-before-the-next-release) | When a release is being prepared |
 
 **For whoever picks this up:**
@@ -29,13 +29,16 @@ What's left, in suggested order:
 
 **Decided.** Percentages are out of the same different pages as the page count.
 
-**To confirm.** A page reviewed more than once needs one rating for the week. Recommended: its **lowest** rating. "Failed 3%" then means "3% of the pages you reviewed were failed at some point this week", and Strong means Strong every time. Using the latest rating would hide most failures, because a failed page comes back the same day and the next day and has often recovered by the weekend.
+**To decide: how a page reviewed more than once counts.** Using its lowest rating was rejected. Its latest, median or average rating would each hide most failures, because a failed page comes back the same day and the next day, usually with better ratings.
 
-**Build.**
+Recommended: **each page counts once, split across its ratings.** A page rated Failed, Good, Good, Strong counts as a quarter Failed, half Good and a quarter Strong. Every review still shows, but a page reviewed four times weighs no more than one reviewed once.
 
-- In `WeeklySummaries.summarize` (`core-domain`), group the week's events by page, take each page's lowest rating, and count pages for `strong`, `good`, `weak` and `failed`. They then add up to `pagesReviewed`, so `WeeklySummary.reviews` can go.
-- Last week's figures use the same function, so the arrows follow. No database or backup format change: the `weekly_summary` table hasn't been released.
-- Update `WeeklySummariesTest` (a page rated both Weak and Failed counts once, as Failed) and the "Pages reviewed" entry in `overnight-decisions.md`.
+**Build** (if the split is chosen).
+
+- In `WeeklySummaries.summarize` (`core-domain`), group the week's events by page, work out each page's share of each rating, and average those shares over the pages.
+- `strong`, `good`, `weak` and `failed` in `WeeklySummary` and `WeeklySummaryEntity` are whole-number counts today. Store whole percentages in them instead, and drop `reviews` and the percentage calculation. The columns stay the same, so there is no migration, and the `weekly_summary` table hasn't been released.
+- Last week's figures use the same function, so the arrows follow.
+- Update `WeeklySummariesTest` (include the example above) and the "Pages reviewed" entry in `overnight-decisions.md`.
 
 ## B. Show the recommended review plan in Settings
 
@@ -48,7 +51,8 @@ What's left, in suggested order:
 - Add a function to `SchedulerSuggestions` that returns the recommended values whenever they differ from the current ones, ignoring the monthly timing and any dismissal. `suggestion()` can build on it, so there is one comparison.
 - Show the line in `SchedulerSettingsSection` below the two sliders. Hide it when the values already match, when nothing is memorized, and while the suggestion card is showing, since that offers the same values.
 - **Use these** goes through the existing `UpdateSchedulerSettingsUseCase.accept`.
-- Tests: in `SchedulerSuggestionsTest`, the line is offered after a dismissal and after a hand-set change, and not when the values match. In `SchedulerUiTest`, it is hidden while the card shows, and the button applies the values.
+- **Stop suggesting a lower goal to someone who set a higher one by hand** (decided 2026-12-11). Today, choosing 60 pages a day when 41 is recommended brings one monthly suggestion to go down to 41. Skip it: if they can't keep up, rule 1 in item D catches it. A shorter cycle chosen by hand raises the goal too, so treat it the same way. One way to tell, without a new setting: the current settings already gave a higher goal than recommended for `schedulerSettingsBasisPages`. Suggestions that raise the goal still appear, and so does the quiet line above.
+- Tests: in `SchedulerSuggestionsTest`, the line is offered after a dismissal and after a hand-set change, and not when the values match; a higher goal or shorter cycle set by hand brings no suggestion to lower it, at the monthly check or after memorizing more. In `SchedulerUiTest`, it is hidden while the card shows, and the button applies the values.
 
 ## C. Move manual release checks into CI
 
@@ -89,20 +93,17 @@ In suggested order:
 - The app exists to encourage more revision, so never suggest a lower daily goal, with one exception: the user regularly falls short of it, and a goal they can meet is better for motivation than never being on track.
 - Users with many Weak and Failed ratings and a large hifz never clear their overdue pages. These suggestions are the agreed answer to that, not a higher daily maximum.
 
-**Proposed rules**, based on the last 4 weeks:
+**Rules**, based on the last 4 weeks (agreed 2026-12-11):
 
-| | When | Suggest | Fits the decision above? |
-|---|---|---|---|
-| 1 | Can't keep up: 20% of long-term reviews came late, and the goal is usually missed | Longer cycle, fewer pages a day | Yes, this is the exception |
-| 2 | Struggling: 15% rated Weak or Failed | Shorter cycle, more pages a day | Yes |
-| 3 | Very solid: 90% rated Strong | Longer cycle, fewer pages a day | **No** |
-| 4 | Doing more than asked: 25% over the goal on most days | Higher goal, shorter cycle | Yes |
+| | When | Suggest |
+|---|---|---|
+| 1 | Can't keep up: 20% of long-term reviews came late, and the goal is usually missed | Longer cycle, fewer pages a day |
+| 2 | Struggling: 15% rated Weak or Failed | Shorter cycle, more pages a day |
+| 3 | Doing more than asked: 25% over the goal on most days | Higher goal, shorter cycle |
 
-**Decisions needed before building.**
+A fourth rule, a longer cycle when almost everything is rated Strong, was dropped: it would tell someone who is doing well to do less.
 
-1. **Drop rule 3?** Recommended: yes. It tells someone who is doing well to do less. Dropping it also settles whether that rule may go past a 30-day cycle.
-2. **Are the percentages acceptable as a first version?** Recommended: yes. Check them with the scheduler simulation, then adjust from real use.
-3. **Should the existing suggestions follow the same principle?** Today, someone who sets a higher goal by hand, such as 60 pages when 41 is recommended, gets one monthly suggestion to go down to 41. Recommended: skip that suggestion when the only reason is a goal set higher by hand. The line in item B would still show the recommended values.
+The percentages are accepted as a first version. Check them with the scheduler simulation, then adjust from real use. The design notes have the exact conditions.
 
 ## E. Before the next release
 
