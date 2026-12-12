@@ -5,9 +5,11 @@ import android.os.Bundle
 import android.graphics.Rect
 import android.os.SystemClock
 import android.util.Log
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -72,36 +74,60 @@ class App {
      * is. Compose lists only hold the items on screen, so the text can't be found without scrolling.
      */
     /**
-     * Finds [text], scrolling each scrollable area on screen from its top to its bottom. This drags
-     * with the finger and checks whether anything moved, instead of trusting `UiObject2.scroll`,
-     * which on some Android versions reports the end of a Compose list after one move.
+     * Finds [text], scrolling each scrollable area on screen from its top to its bottom. It asks the
+     * list itself to scroll, the way accessibility services do, and drags with the finger only if
+     * the list doesn't take the request. `UiObject2.scroll` reported the end of the app's Compose
+     * lists after one move, and a small list can move less than a drag needs to register.
      */
     fun scrollTo(text: String): UiObject2? {
         val target = By.text(text)
         find(target)?.let { return it }
-        val areas = device.findObjects(By.scrollable(true)).mapNotNull { runCatching { it.visibleBounds }.getOrNull() }
-        for (bounds in areas) {
+        for (area in scrollables().indices) {
             var moves = 0
-            while (moves++ < 30 && drag(bounds, showAbove = true)) Unit
+            while (moves++ < 60 && move(area, forward = false)) Unit
             moves = 0
             do {
                 find(target)?.let { return it }
-            } while (moves++ < 40 && drag(bounds, showAbove = false))
+            } while (moves++ < 80 && move(area, forward = true))
         }
         return find(target)
     }
 
-    /** Drags the content in [bounds] by most of its height, slowly so it doesn't fling. Returns whether anything moved. */
-    private fun drag(bounds: Rect, showAbove: Boolean): Boolean {
+    /** Scrolls the [area]th scrollable area one screenful. Returns whether anything moved. */
+    private fun move(area: Int, forward: Boolean): Boolean {
+        val node = scrollables().getOrNull(area) ?: return false
         val before = appLayout()
+        val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+        if (runCatching { node.performAction(action) }.getOrDefault(false)) {
+            settle()
+            if (appLayout() != before) return true
+        }
+        val bounds = Rect().also(node::getBoundsInScreen)
         val x = bounds.centerX()
         val high = bounds.top + bounds.height() / 10
         val low = bounds.bottom - bounds.height() / 10
-        // Moving the finger down shows what is above.
-        if (showAbove) device.swipe(x, high, x, low, 200) else device.swipe(x, low, x, high, 200)
+        // Slowly, so the list doesn't fling past the item. Moving the finger up shows what is below.
+        if (forward) device.swipe(x, low, x, high, 200) else device.swipe(x, high, x, low, 200)
+        settle()
+        return appLayout() != before
+    }
+
+    private fun settle() {
         device.waitForIdle()
         SystemClock.sleep(300)
-        return appLayout() != before
+    }
+
+    /** The scrollable areas on screen, in the order they appear in the window. */
+    private fun scrollables(): List<AccessibilityNodeInfo> {
+        val automation = InstrumentationRegistry.getInstrumentation().getUiAutomation(Configurator.getInstance().uiAutomationFlags)
+        val found = mutableListOf<AccessibilityNodeInfo>()
+        fun walk(node: AccessibilityNodeInfo?) {
+            if (node == null) return
+            if (node.isScrollable) found += node
+            for (i in 0 until node.childCount) walk(node.getChild(i))
+        }
+        walk(automation.rootInActiveWindow)
+        return found
     }
 
     /** The app's own text and where it is, to tell whether a drag moved anything. */

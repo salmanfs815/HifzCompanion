@@ -135,6 +135,8 @@ class EveryScreenTest {
             return
         }
         app.scrollToAndTap("Start Today's Session")
+        // Wait for the session first, so the number isn't read off the dashboard on its way out.
+        app.waitFor(By.text("How was your recitation?"), "the review session")
         val pageNumber = app.waitFor(By.text(Pattern.compile("\\d{1,3}")), "the page number").text
         app.checkScreen("review-session", By.text("Review Session"), By.text(pageNumber))
         app.find(By.textStartsWith("Extra · due in"))?.let {
