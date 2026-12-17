@@ -1,4 +1,10 @@
 <resources>
 
-    <style name="Theme.HifzCompanion" parent="Theme.MaterialComponents.Light" />
+    <!--
+        The window behind the app, which Android shows while it starts (and as the splash screen's
+        background on Android 12 and later): the logo's cream, so the splash matches the icon.
+    -->
+    <style name="Theme.HifzCompanion" parent="Theme.MaterialComponents.Light">
+        <item name="android:windowBackground">@color/ic_launcher_background</item>
+    </style>
 </resources>

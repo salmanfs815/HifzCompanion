@@ -20,6 +20,7 @@ All notable user-facing changes are documented here.
 - Long-term pages are now always scheduled within the review cycle, never twice as far out, and reviews are spread evenly instead of arriving in waves. Pages selected at setup are spread across the cycle instead of all being due on day 1.
 - The review cycle, daily goal and daily limits are worked out from how much is memorized. Settings now shows just the review cycle and daily goal; daily capacity, minimum pages, overload, the step lists and the Strong reviews needed to leave recovery are gone.
 - Setup no longer asks for the mushaf layout, and ends with a summary of the plan the app worked out, which can be changed there or later.
+- The splash screen uses the logo's cream background instead of white, and the logo in setup and the guide is round.
 
 ### Fixed
 
