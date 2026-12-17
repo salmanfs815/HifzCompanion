@@ -1,5 +1,6 @@
 package ca.salmanfs.hifzcompanion.ui.pages
 
+import com.hifzcompanion.core.ui.FitText
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,7 +42,7 @@ fun PageDetailScreen(viewModel: PageDetailViewModel, pageId: Int, onBack: () -> 
     val state = stateFlow.collectAsStateWithLifecycle().value
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text("Page $pageId") },
+            title = { FitText("Page $pageId", maxLines = 2) },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } }
         )
     }) { padding ->

@@ -1,5 +1,6 @@
 package ca.salmanfs.hifzcompanion.ui.dashboard
 
+import com.hifzcompanion.core.ui.FitText
 import ca.salmanfs.hifzcompanion.ui.components.dayCount
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -58,7 +59,7 @@ fun DashboardScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Dashboard") },
+                title = { FitText("Dashboard", maxLines = 2) },
                 actions = {
                     IconButton(onClick = onNavigateToActivityLog) { Icon(Icons.Default.History, "Today's activity") }
                     IconButton(onClick = onNavigateToStatistics) { Icon(Icons.Default.BarChart, "Statistics") }
@@ -228,7 +229,7 @@ fun StatCard(label: String, value: String, icon: ImageVector, onClick: () -> Uni
         ) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(4.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            FitText(label, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
             Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }

@@ -1,5 +1,6 @@
 package ca.salmanfs.hifzcompanion.ui.pages
 
+import com.hifzcompanion.core.ui.FitText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -88,7 +89,7 @@ fun QueueListScreen(viewModel: QueueListViewModel, filter: String, onBack: () ->
     val pages = if (isToday) todayTasks else all.inQueue(filter, today)
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text(if (isToday) "Today's Review" else filter.lowercase().replaceFirstChar(Char::uppercase)) },
+            title = { FitText(maxLines = 2, text = if (isToday) "Today's Review" else filter.lowercase().replaceFirstChar(Char::uppercase)) },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
             actions = { if (isToday) SortOrderMenu(selected = sortOrder, onSelect = { order ->
                 if (order != sortOrder) reorderedFrom = todayTasks

@@ -1,5 +1,6 @@
 package ca.salmanfs.hifzcompanion.ui.activity
 
+import com.hifzcompanion.core.ui.FitText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -80,7 +81,7 @@ fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Today's activity") },
+                title = { FitText("Today's activity", maxLines = 2) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } }
             )
         }

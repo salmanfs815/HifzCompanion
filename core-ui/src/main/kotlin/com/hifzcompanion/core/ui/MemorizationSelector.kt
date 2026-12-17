@@ -41,7 +41,7 @@ fun MemorizationSelector(
         Text("${selectedPages.size} pages selected", style = MaterialTheme.typography.bodyMedium)
         PrimaryTabRow(selectedTabIndex = tab) {
             listOf("Pages", "Surahs", "Juz").forEachIndexed { index, title ->
-                Tab(selected = tab == index, onClick = { tab = index }, text = { Text(title) })
+                Tab(selected = tab == index, onClick = { tab = index }, text = { FitText(title) })
             }
         }
         when (tab) {
