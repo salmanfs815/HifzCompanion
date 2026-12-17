@@ -71,7 +71,7 @@ jobs:
         run: |
           keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/ci.keystore" -storepass android -keypass android \
             -alias ci -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=CI"
-      - name: Build the latest release and this branch (release, debug and test APKs)
+      - name: Build the latest release, the release the upgrade fixture matches, and this branch (release, debug and test APKs)
         env:
           SIGNING: >-
             -Pandroid.injected.signing.store.file=${{ runner.temp }}/ci.keystore
@@ -88,6 +88,17 @@ jobs:
           # Resolving Gradle plugins occasionally fails on a fresh runner; try once more.
           (cd "$RUNNER_TEMP/base" && { ./gradlew $SIGNING :app:assembleRelease || ./gradlew $SIGNING :app:assembleRelease; })
           cp "$RUNNER_TEMP"/base/app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/apks/base-release.apk"
+          # The upgrade-with-real-data test writes its data in 1.1.2's formats
+          # (.github/scripts/upgrade_fixture.py), so it starts from 1.1.2 whatever the latest release is.
+          fixture_release=v1.1.2
+          if [ "$fixture_release" = "$release" ]; then
+            cp "$RUNNER_TEMP/apks/base-release.apk" "$RUNNER_TEMP/apks/fixture-base-release.apk"
+          else
+            git worktree add "$RUNNER_TEMP/fixture-base" "$fixture_release"
+            chmod +x "$RUNNER_TEMP/fixture-base/gradlew"
+            (cd "$RUNNER_TEMP/fixture-base" && { ./gradlew $SIGNING :app:assembleRelease || ./gradlew $SIGNING :app:assembleRelease; })
+            cp "$RUNNER_TEMP"/fixture-base/app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/apks/fixture-base-release.apk"
+          fi
           ./gradlew $SIGNING :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest :releasetest:assembleDebug
           cp app/build/outputs/apk/release/*.apk "$RUNNER_TEMP/apks/head-release.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apks/debug.apk"
@@ -147,7 +158,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             bash .github/scripts/run-instrumented.sh "$RUNNER_TEMP/apks/debug.apk" "$RUNNER_TEMP/apks/debug-androidTest.apk" "$RUNNER_TEMP/instrumented"
-            bash .github/scripts/release-smoke.sh "$RUNNER_TEMP/apks/base-release.apk" "$RUNNER_TEMP/apks/head-release.apk" "$RUNNER_TEMP/smoke"
+            bash .github/scripts/release-smoke.sh "$RUNNER_TEMP/apks/base-release.apk" "$RUNNER_TEMP/apks/head-release.apk" "$RUNNER_TEMP/smoke" "$RUNNER_TEMP/apks/fixture-base-release.apk"
             bash .github/scripts/release-ui.sh "$RUNNER_TEMP/apks/releasetest.apk" "$RUNNER_TEMP/ui"
       - uses: actions/upload-artifact@v5
         if: always()

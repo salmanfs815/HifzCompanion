@@ -3,14 +3,14 @@
 #   1. Install the previous release (the latest release tag), use it with random input.
 #   2. Install this branch's release over it without uninstalling (an upgrade).
 #   3. Launch it and use it with random input.
-#   4. Upgrade with real data: install the previous release again, give it a prepared
-#      database and settings (.github/scripts/upgrade_fixture.py), open it, upgrade, open
-#      the new version, and compare the data before and after.
+#   4. Upgrade with real data: install 1.1.2 (FIXTURE_BASE_APK, the release whose formats
+#      .github/scripts/upgrade_fixture.py writes), give it a prepared database and settings,
+#      open it, upgrade, open the new version, and compare the data before and after.
 # Fails if the app crashes (or stops responding) at any point, or if the upgrade loses
 # or wrongly changes data. R8-shrunk code isn't covered by the unit or instrumented
 # tests, which is why this exists.
 set -euo pipefail
-BASE_APK="$1"; HEAD_APK="$2"; OUT="$3"
+BASE_APK="$1"; HEAD_APK="$2"; OUT="$3"; FIXTURE_BASE_APK="${4:-$1}"
 PKG=ca.salmanfs.hifzcompanion
 mkdir -p "$OUT"
 
@@ -76,7 +76,7 @@ ZONE=$(adb shell getprop persist.sys.timezone | tr -d '\r')
 python3 "$(dirname "$0")/upgrade_fixture.py" make "$OUT/fixture" "$TODAY" "${ZONE:-UTC}"
 
 adb uninstall "$PKG" >/dev/null 2>&1 || true
-adb install "$BASE_APK"
+adb install "$FIXTURE_BASE_APK"
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 launch
 adb shell am force-stop "$PKG"
