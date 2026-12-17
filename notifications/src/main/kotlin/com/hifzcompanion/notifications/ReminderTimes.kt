@@ -2,12 +2,29 @@ package com.hifzcompanion.notifications
 
 import com.hifzcompanion.core.domain.models.UserSettings
 import java.time.DayOfWeek
+import java.time.Duration
+import java.time.Instant
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 
 internal object ReminderTimes {
+    /** How late an alarm that hasn't gone off yet can still come. Android delivers inexact alarms within the hour. */
+    val STILL_PENDING: Duration = Duration.ofHours(1)
+
+    /**
+     * When to set [kind] for as the app starts. [lastSet] is the time it was last set for, or null if its setting
+     * changed since then. The alarm itself may be gone (a force-stop drops an app's alarms), so it is always set
+     * again: for [lastSet] while that is ahead or passed by less than [STILL_PENDING], so a late alarm isn't
+     * skipped, and otherwise for the next time after [now].
+     */
+    fun onStart(kind: NotificationKind, settings: UserSettings, now: ZonedDateTime, lastSet: Instant?): Instant {
+        val nowInstant = now.toInstant()
+        if (lastSet != null && lastSet.isAfter(nowInstant.minus(STILL_PENDING))) return lastSet
+        return next(kind, settings, now).toInstant()
+    }
+
     /** The first time [kind] is due strictly after [after]. */
     fun next(kind: NotificationKind, settings: UserSettings, after: ZonedDateTime): ZonedDateTime {
         val time = timeOf(kind, settings)

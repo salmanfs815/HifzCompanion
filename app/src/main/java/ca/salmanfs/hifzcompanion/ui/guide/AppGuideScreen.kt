@@ -70,7 +70,8 @@ private val guidePages = listOf(
         intro = "How long it takes depends on how much you've memorized. Each day:",
         points = listOf(
             GuidePoint(Icons.Default.PlayArrow, "Start today's session", "Open the dashboard and start your review. Recite each page, then rate it."),
-            GuidePoint(Icons.Default.PostAdd, "Log everything else", "Revised outside the plan, or memorized a new page? Use \"Log memorization or extra review\" so the schedule knows."),
+            GuidePoint(Icons.Default.Add, "Memorize your next page", "The dashboard suggests what to memorize next. Tap \"Mark as memorized\" once it's done, and it joins the New Memorization queue."),
+            GuidePoint(Icons.Default.PostAdd, "Log everything else", "Revised outside the plan? Use \"Log memorization or extra review\" so the schedule knows."),
             GuidePoint(Icons.Default.History, "Fix mistakes", "Tapped the wrong rating? Today's activity (history icon) lets you correct it."),
             GuidePoint(Icons.Default.Notifications, "Set reminders", "Morning, evening and weekly reminders can be turned on in Settings.")
         )
@@ -81,7 +82,7 @@ private val guidePages = listOf(
         points = listOf(
             GuidePoint(Icons.Default.Whatshot, "Consistency beats volume", "A short session every day keeps your streak and health score up better than an occasional long one."),
             GuidePoint(Icons.Default.Visibility, "Recite before you look", "Try each page fully from memory first, then check. Rate what you actually recited."),
-            GuidePoint(Icons.Default.Tune, "Adjust to your pace", "In Settings you can change daily capacity, schedules, and which pages you have memorized."),
+            GuidePoint(Icons.Default.Tune, "Adjust to your pace", "In Settings you can change your review cycle, daily goal, how new pages are suggested, and which pages you have memorized."),
             GuidePoint(Icons.Default.CloudUpload, "Back up your progress", "Connect Google Drive in Settings so you can restore on a new phone."),
             GuidePoint(Icons.Default.Info, "Come back anytime", "Open this guide again from the info button on the dashboard.")
         )

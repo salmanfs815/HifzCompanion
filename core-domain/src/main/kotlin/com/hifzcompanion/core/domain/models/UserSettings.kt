@@ -2,26 +2,56 @@ package com.hifzcompanion.core.domain.models
 
 import kotlinx.serialization.Serializable
 
+/** Saved schedules from before this version may have pages past the review cycle. */
+const val CURRENT_SCHEDULE_VERSION = 2
+
 @Serializable
 data class UserSettings(
     val onboardingCompleted: Boolean = false,
     val mushafType: MushafType = MushafType.MADINAH,
-    val dailyTargetPages: Int = 1,
-    val isAutoTarget: Boolean = true,
     val reviewOrder: ReviewOrder = ReviewOrder.OLDEST_FIRST,
-    val dailyCapacity: Int = 20,
-    val minimumPages: Int = 10,
+    /** Review cycle: every long-term page comes up at least once in this many days. */
     val rotationDays: Int = 14,
-    val maximumOverloadPercent: Int = 150,
-    val newSchedule: List<Int> = listOf(0, 1, 2, 3, 4, 5, 6, 7, 10, 14, 21, 30),
-    val weakSchedule: List<Int> = listOf(1, 3, 7),
-    val failedSchedule: List<Int> = listOf(0, 1, 3, 7, 14, 30),
-    val recoveryStrongReviewsRequired: Int = 2,
+    /**
+     * Long-term pages a day. The scheduler never offers fewer than the review cycle needs
+     * (memorized ÷ rotationDays); 0 means exactly that.
+     */
+    val dailyGoal: Int = 0,
+    /** Memorized pages when the scheduler settings were last set or suggested; -1 if never. */
+    val schedulerSettingsBasisPages: Int = -1,
+    /** ISO date the scheduler settings were last set, suggested or checked; empty if never. */
+    val schedulerSettingsCheckedOn: String = "",
+    /** The last suggestion dismissed, as "rotationDays/dailyGoal"; empty if none. */
+    val dismissedSchedulerSuggestion: String = "",
+    /**
+     * ISO date the review cycle or daily goal last changed, by hand or by accepting a suggestion;
+     * empty if never recorded. Review history from before it describes other settings.
+     */
+    val schedulerSettingsChangedOn: String = "",
+    /**
+     * How much longer (above 1) or shorter (below 1) the review cycle is than the one recommended for
+     * the memorized pages, from an accepted review-history suggestion. Kept when pages are added.
+     */
+    val rotationAdjustment: Double = 1.0,
+    /** Bumped by one-off upgrades of saved schedules ([CURRENT_SCHEDULE_VERSION]). */
+    val scheduleVersion: Int = 0,
+    /** Whether the "Extra" pages explanation has been shown since the scheduler changed. */
+    val extraPagesExplained: Boolean = false,
     val notificationsEnabled: Boolean = true,
     val morningNotificationTime: String = "08:00",
     val eveningNotificationTime: String = "20:00",
     val weeklyNotificationDay: Int = 7,
+    /** End date (ISO) of the weekly summary the user dismissed from the dashboard. */
+    val dismissedWeeklySummary: String = "",
+    /** Order of surahs or juz for new memorization; inferred at onboarding. */
+    val memorizationDirection: MemorizationDirection = MemorizationDirection.BACKWARD,
+    /** Unit new memorization follows; inferred at onboarding. */
+    val memorizeBy: MemorizeBy = MemorizeBy.SURAH,
+    /** Pages the dashboard suggests memorizing each day. */
+    val newPagesPerDay: Int = 1,
     val automaticBackupEnabled: Boolean = false,
+    /** Time of day ("HH:mm") the automatic backup aims for. */
+    val backupTime: String = "02:00",
     val autoAdvance: Boolean = true,
     val theme: AppTheme = AppTheme.SYSTEM,
     val sessionSortOrder: SessionSortOrder = SessionSortOrder.PRIORITY
@@ -52,3 +82,17 @@ enum class AppTheme { SYSTEM, LIGHT, DARK }
 /** Display order of today's already-selected review pages; does not change which pages are selected. */
 @Serializable
 enum class SessionSortOrder { PRIORITY, PAGE_NUMBER }
+
+/** Forward from Al-Fatihah, or backward from An-Nas. Applies to surahs or juz, not to pages within them. */
+@Serializable
+enum class MemorizationDirection(val label: String) {
+    FORWARD("Forward from Al-Fatihah"),
+    BACKWARD("Backward from An-Nas")
+}
+
+@Serializable
+enum class MemorizeBy(val label: String) {
+    SURAH("Surah by surah"),
+    JUZ("Juz by juz"),
+    PAGE("Page by page")
+}

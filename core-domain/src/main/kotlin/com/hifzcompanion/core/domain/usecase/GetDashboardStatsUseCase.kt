@@ -51,7 +51,7 @@ class GetDashboardStatsUseCase @Inject constructor(
             ) { allProgress, rawTodayCount, events, settings ->
                 val memorized = allProgress.filter { it.active && it.dateMemorized != null }
                 val config = settings.toSchedulerConfig()
-                val maximum = scheduler.maximumDailyTasks(config)
+                val maximum = scheduler.maximumDailyTasks(memorized.size, config)
                 val todayCount = rawTodayCount.coerceAtMost(maximum)
                 val dailyTasks = scheduler.getDailyTasks(allProgress, today, memorized.size, config)
                     .take((maximum - todayCount).coerceAtLeast(0))

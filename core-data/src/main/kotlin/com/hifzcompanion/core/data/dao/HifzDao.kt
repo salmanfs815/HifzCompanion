@@ -10,6 +10,7 @@ import com.hifzcompanion.core.data.entities.ReviewEventEntity
 import com.hifzcompanion.core.data.entities.SchedulerStateEntity
 import com.hifzcompanion.core.data.entities.UserPageEntity
 import com.hifzcompanion.core.data.entities.UserSettingsEntity
+import com.hifzcompanion.core.data.entities.WeeklySummaryEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -72,6 +73,24 @@ interface HifzDao {
     suspend fun deleteAllUserSettings()
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertWeeklySummary(summary: WeeklySummaryEntity)
+
+    @Query("SELECT * FROM weekly_summary ORDER BY weekEnd DESC LIMIT 1")
+    fun getLatestWeeklySummary(): Flow<WeeklySummaryEntity?>
+
+    @Query("SELECT * FROM weekly_summary WHERE weekEnd < :epochDay ORDER BY weekEnd DESC LIMIT 1")
+    suspend fun getLatestWeeklySummaryEndingBefore(epochDay: Long): WeeklySummaryEntity?
+
+    @Query("DELETE FROM weekly_summary")
+    suspend fun deleteAllWeeklySummaries()
+
+    @Query("SELECT * FROM weekly_summary")
+    suspend fun getAllWeeklySummariesSnapshot(): List<WeeklySummaryEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertWeeklySummaries(summaries: List<WeeklySummaryEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertUserPages(pages: List<UserPageEntity>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -88,16 +107,19 @@ interface HifzDao {
         pages: List<UserPageEntity>,
         events: List<ReviewEventEntity>,
         states: List<SchedulerStateEntity>,
-        settings: List<UserSettingsEntity>
+        settings: List<UserSettingsEntity>,
+        summaries: List<WeeklySummaryEntity>
     ) {
         deleteAllUserPages()
         deleteAllReviewEvents()
         deleteAllSchedulerState()
         deleteAllUserSettings()
+        deleteAllWeeklySummaries()
         insertUserPages(pages)
         insertReviewEvents(events)
         insertSchedulerStates(states)
         insertUserSettings(settings)
+        insertWeeklySummaries(summaries)
     }
 
     @Query("SELECT COUNT(DISTINCT pageId) FROM review_events WHERE timestamp >= :start AND timestamp < :end")

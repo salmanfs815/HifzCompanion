@@ -3,6 +3,7 @@ package ca.salmanfs.hifzcompanion.ui.dashboard
 import ca.salmanfs.hifzcompanion.ui.components.dayCount
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
@@ -19,6 +20,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hifzcompanion.core.domain.usecase.DashboardStats
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
+import com.hifzcompanion.core.domain.usecase.NextPagesToday
+import ca.salmanfs.hifzcompanion.ui.summary.WeeklySummaryCardView
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,10 +37,25 @@ fun DashboardScreen(
     onNavigateToQueue: (String) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val schedulerSuggestion by viewModel.schedulerSuggestion.collectAsStateWithLifecycle()
+    val nextPages by viewModel.nextPages.collectAsStateWithLifecycle()
+    val weeklySummary by viewModel.weeklySummary.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(viewModel) {
+        viewModel.markedPages.collect { undo ->
+            val result = snackbarHostState.showSnackbar(
+                message = "Page ${undo.page} marked as memorized",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoMarkMemorized(undo)
+        }
+    }
     val windowSize = LocalWindowInfo.current.containerSize
     val isExpanded = with(LocalDensity.current) { windowSize.width.toDp() >= 840.dp }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Dashboard") },
@@ -63,7 +82,22 @@ fun DashboardScreen(
                     onNavigateToManualLog = onNavigateToManualLog,
                     onNavigateToStatistics = onNavigateToStatistics,
                     onNavigateToQueue = onNavigateToQueue,
-                    modifier = Modifier.padding(padding)
+                    modifier = Modifier.padding(padding),
+                    notices = {
+                        weeklySummary?.let { card ->
+                            WeeklySummaryCardView(card, onDismiss = { viewModel.dismissWeeklySummary(card) })
+                        }
+                        schedulerSuggestion?.let { suggestion ->
+                            SchedulerSuggestionCard(
+                                suggestion = suggestion,
+                                onAccept = { viewModel.acceptSchedulerSuggestion(suggestion) },
+                                onDismiss = { viewModel.dismissSchedulerSuggestion(suggestion) }
+                            )
+                        }
+                    },
+                    nextPages = {
+                        nextPages?.let { NextToMemorizeCard(it, onMarkMemorized = viewModel::markMemorized) }
+                    }
                 )
             }
             is DashboardUiState.Error -> {
@@ -83,49 +117,81 @@ fun DashboardContent(
     onNavigateToManualLog: () -> Unit,
     onNavigateToStatistics: () -> Unit,
     onNavigateToQueue: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    notices: @Composable ColumnScope.() -> Unit = {},
+    nextPages: @Composable ColumnScope.() -> Unit = {}
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        TodayProgressCard(stats.todayProgressPages, stats.totalProgressPages)
-
-        val columns = if (isExpanded) 3 else 2
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f)
+    // With large text on a small phone, the queues only had a sliver between the progress card and
+    // the buttons. When the screen is short, the card and buttons scroll with the queues instead.
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val short = maxHeight < 480.dp
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item {
-                StatCard("Today's Review", stats.todayReviewCount.toString(), Icons.Default.Refresh) { onNavigateToQueue("DUE") }
-            }
-            item {
-                StatCard("New Memorization", stats.newMemorizationCount.toString(), Icons.Default.Add) { onNavigateToQueue("NEW") }
-            }
-            item {
-                StatCard("Recovery", stats.recoveryCount.toString(), Icons.Default.Warning) { onNavigateToQueue("RECOVERY") }
-            }
-            item {
-                StatCard("Overdue", stats.overdueCount.toString(), Icons.Default.History) { onNavigateToQueue("OVERDUE") }
-            }
-            item {
-                StatCard("Streak", dayCount(stats.currentStreak, capitalized = true), Icons.Default.Whatshot, onNavigateToStatistics)
-            }
-            item {
-                StatCard("Health Score", "${stats.healthScore}%", Icons.Default.Favorite, onNavigateToStatistics)
-            }
-        }
+            if (!short) TodayProgressCard(stats.todayProgressPages, stats.totalProgressPages)
 
+            val columns = if (isExpanded) 3 else 2
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(columns),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                if (short) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        TodayProgressCard(stats.todayProgressPages, stats.totalProgressPages)
+                    }
+                }
+                // Notices come and go, and scroll with the queues so they never squeeze them off screen.
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { notices() }
+                }
+                item {
+                    StatCard("Today's Review", stats.todayReviewCount.toString(), Icons.Default.Refresh) { onNavigateToQueue("DUE") }
+                }
+                item {
+                    StatCard("New Memorization", stats.newMemorizationCount.toString(), Icons.Default.Add) { onNavigateToQueue("NEW") }
+                }
+                item {
+                    StatCard("Recovery", stats.recoveryCount.toString(), Icons.Default.Warning) { onNavigateToQueue("RECOVERY") }
+                }
+                item {
+                    StatCard("Overdue", stats.overdueCount.toString(), Icons.Default.History) { onNavigateToQueue("OVERDUE") }
+                }
+                item {
+                    StatCard("Streak", dayCount(stats.currentStreak, capitalized = true), Icons.Default.Whatshot, onNavigateToStatistics)
+                }
+                item {
+                    StatCard("Health Score", "${stats.healthScore}%", Icons.Default.Favorite, onNavigateToStatistics)
+                }
+                // The next page to memorize sits under the queues, so the queues stay in view on small phones.
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column { nextPages() }
+                }
+                if (short) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        SessionButtons(stats.todayReviewCount, onNavigateToReview, onNavigateToManualLog)
+                    }
+                }
+            }
+
+            if (!short) SessionButtons(stats.todayReviewCount, onNavigateToReview, onNavigateToManualLog)
+        }
+    }
+}
+
+@Composable
+private fun SessionButtons(dueCount: Int, onNavigateToReview: () -> Unit, onNavigateToManualLog: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Button(
             onClick = onNavigateToReview,
             modifier = Modifier.fillMaxWidth(),
-            enabled = stats.todayReviewCount > 0
+            enabled = dueCount > 0
         ) {
-            Text(if (stats.todayReviewCount > 0) "Start Today's Session" else "All Done for Today!")
+            Text(if (dueCount > 0) "Start Today's Session" else "All Done for Today!")
         }
         OutlinedButton(onClick = onNavigateToManualLog, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.PostAdd, contentDescription = null)
@@ -164,6 +230,50 @@ fun StatCard(label: String, value: String, icon: ImageVector, onClick: () -> Uni
             Spacer(modifier = Modifier.height(4.dp))
             Text(label, style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+fun SchedulerSuggestionCard(suggestion: SchedulerSuggestion, onAccept: () -> Unit, onDismiss: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Suggested review plan", style = MaterialTheme.typography.titleMedium)
+            Text("${suggestion.reason} ${suggestion.changes}", style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismiss) { Text("Not now") }
+                TextButton(onClick = onAccept) { Text("Use these") }
+            }
+        }
+    }
+}
+
+/** The next pages to memorize, from the memorization settings. Hidden once everything is memorized. */
+@Composable
+fun NextToMemorizeCard(next: NextPagesToday, onMarkMemorized: (Int) -> Unit) {
+    if (next.pages.isEmpty() && next.upNext == null) return
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                if (next.pagesPerDay == 1) "Next to memorize" else "Next to memorize today",
+                style = MaterialTheme.typography.titleMedium
+            )
+            if (next.pages.isEmpty()) {
+                Text(
+                    "Done for today. Next: ${next.upNext?.label}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            next.pages.forEach { page ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(page.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { onMarkMemorized(page.page) }) { Text("Mark as memorized") }
+                }
+            }
         }
     }
 }

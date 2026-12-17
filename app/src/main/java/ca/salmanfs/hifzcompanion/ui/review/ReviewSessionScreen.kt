@@ -30,6 +30,16 @@ fun ReviewSessionScreen(
     onFinished: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val extraExplanationVisible by viewModel.extraExplanationVisible.collectAsStateWithLifecycle()
+
+    val extraSession = uiState as? ReviewUiState.Session
+    if (extraExplanationVisible && extraSession != null && extraSession.currentDaysAhead > 0) {
+        ExtraPagesExplanation(
+            daysAhead = extraSession.currentDaysAhead,
+            dueDate = extraSession.currentPageProgress?.nextReviewDate,
+            onDismiss = viewModel::dismissExtraExplanation
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -67,7 +77,8 @@ fun ReviewSessionScreen(
                                 total = state.tasks.size,
                                 daysAhead = state.currentDaysAhead,
                                 onRate = viewModel::submitRating,
-                                onSkip = viewModel::skipCurrentPage
+                                onSkip = viewModel::skipCurrentPage,
+                                onExtraLabel = viewModel::showExtraExplanation
                             )
                         }
                     }
@@ -84,7 +95,8 @@ fun ReviewContent(
     total: Int,
     daysAhead: Long,
     onRate: (ReviewResult) -> Unit,
-    onSkip: () -> Unit
+    onSkip: () -> Unit,
+    onExtraLabel: () -> Unit = {}
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 600.dp && maxHeight < 560.dp) {
@@ -97,7 +109,7 @@ fun ReviewContent(
                 Column(
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally
-                ) { PageToReview(pageId, current, total, daysAhead, onSkip) }
+                ) { PageToReview(pageId, current, total, daysAhead, onSkip, onExtraLabel) }
                 Column(
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -113,7 +125,7 @@ fun ReviewContent(
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                PageToReview(pageId, current, total, daysAhead, onSkip)
+                PageToReview(pageId, current, total, daysAhead, onSkip, onExtraLabel)
                 Spacer(modifier = Modifier.weight(1f))
                 RatingButtons(onRate)
                 Spacer(modifier = Modifier.height(32.dp))
@@ -123,7 +135,14 @@ fun ReviewContent(
 }
 
 @Composable
-private fun PageToReview(pageId: Int, current: Int, total: Int, daysAhead: Long, onSkip: () -> Unit) {
+private fun PageToReview(
+    pageId: Int,
+    current: Int,
+    total: Int,
+    daysAhead: Long,
+    onSkip: () -> Unit,
+    onExtraLabel: () -> Unit
+) {
     val reference = remember(pageId) { QuranMetadata.referenceForPage(pageId) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -149,13 +168,14 @@ private fun PageToReview(pageId: Int, current: Int, total: Int, daysAhead: Long,
 
         if (daysAhead > 0) {
             Surface(
+                onClick = onExtraLabel,
                 color = MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 shape = CircleShape,
                 modifier = Modifier.padding(top = 12.dp)
             ) {
                 Text(
-                    text = "Extra · due in $daysAhead ${if (daysAhead == 1L) "day" else "days"}",
+                    text = "Extra · due in $daysAhead ${if (daysAhead == 1L) "day" else "days"} ⓘ",
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
@@ -295,4 +315,21 @@ fun SessionFinishedContent(onFinished: () -> Unit) {
             Text("Back to Dashboard")
         }
     }
+}
+
+@Composable
+private fun ExtraPagesExplanation(daysAhead: Long, dueDate: java.time.LocalDate?, onDismiss: () -> Unit) {
+    val dateText = dueDate?.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM d"))
+    val whenDue = if (daysAhead == 1L) "tomorrow" else "in $daysAhead days" + (dateText?.let { ", on $it" } ?: "")
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Got it") } },
+        title = { Text("Extra pages") },
+        text = {
+            Text(
+                "Nothing else is due today. Extra pages are reviewed ahead of time so you keep a daily " +
+                    "routine. Skipping them never makes them overdue.\n\nThis page is next due $whenDue."
+            )
+        }
+    )
 }

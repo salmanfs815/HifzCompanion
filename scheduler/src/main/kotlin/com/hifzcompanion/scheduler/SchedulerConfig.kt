@@ -1,21 +1,28 @@
 package com.hifzcompanion.scheduler
 
+/**
+ * Scheduler settings. Only [rotationDays] and [dailyGoal] are user settings; everything else the
+ * scheduler needs (long-term pages a day, minimum pages, daily maximum) is derived from them and
+ * the number of memorized pages by [SchedulerSizing].
+ */
 data class SchedulerConfig(
-    val dailyCapacity: Int = 20,
-    val minimumPages: Int = 10,
-    val rotationDays: Int = 14,
-    val maximumOverloadPercent: Int = 150,
+    /** Every long-term page comes up at least once in this many days. */
+    val rotationDays: Int = Intervals.LONG_TERM_ROTATION_DEFAULT,
+    /**
+     * Long-term pages offered a day. The scheduler never offers fewer than it needs to keep
+     * [rotationDays] (memorized ÷ rotation days), so a goal below that has no effect.
+     * 0 means "just enough for the rotation".
+     */
+    val dailyGoal: Int = 0,
+    val recoveryStrongReviewsRequired: Int = 2,
+    val reviewOrder: SchedulerReviewOrder = SchedulerReviewOrder.OLDEST_FIRST,
     val newSchedule: List<Int> = Intervals.NEW_MEMORIZATION,
     val weakSchedule: List<Int> = Intervals.RECOVERY_WEAK,
-    val failedSchedule: List<Int> = Intervals.RECOVERY_FAILED,
-    val recoveryStrongReviewsRequired: Int = 2,
-    val reviewOrder: SchedulerReviewOrder = SchedulerReviewOrder.OLDEST_FIRST
+    val failedSchedule: List<Int> = Intervals.RECOVERY_FAILED
 ) {
     init {
-        require(dailyCapacity > 0)
-        require(minimumPages > 0)
         require(rotationDays > 0)
-        require(maximumOverloadPercent >= 100)
+        require(dailyGoal >= 0)
         require(newSchedule.isNotEmpty() && weakSchedule.isNotEmpty() && failedSchedule.isNotEmpty())
         require(recoveryStrongReviewsRequired > 0)
     }

@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,7 @@ private fun PageSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, mo
     var first by rememberSaveable { mutableStateOf("") }
     var last by rememberSaveable { mutableStateOf("") }
     var showIndividual by rememberSaveable { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PageNumberField(first, { first = it }, "First page", Modifier.weight(1f))
@@ -78,6 +80,8 @@ private fun PageSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, mo
                 val start = first.toIntOrNull()
                 val end = last.toIntOrNull()
                 if (start != null && end != null) onChange((minOf(start, end).coerceAtLeast(1)..maxOf(start, end).coerceAtMost(604)).toList())
+                // Close the keyboard so the selected count above is visible again on small phones.
+                focusManager.clearFocus()
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Use page range") }

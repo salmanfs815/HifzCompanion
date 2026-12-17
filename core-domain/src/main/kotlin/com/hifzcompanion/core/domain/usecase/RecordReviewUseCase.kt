@@ -6,7 +6,8 @@ import com.hifzcompanion.scheduler.models.Progress
 import com.hifzcompanion.scheduler.models.ReviewResult
 import com.hifzcompanion.core.domain.models.ReviewType
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
-import com.hifzcompanion.scheduler.SchedulerConfig
+import com.hifzcompanion.scheduler.DueLoad
+import com.hifzcompanion.core.domain.models.toSchedulerConfig
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import javax.inject.Inject
@@ -19,17 +20,10 @@ class RecordReviewUseCase @Inject constructor(
     suspend operator fun invoke(progress: Progress, result: ReviewResult, durationSeconds: Int = 0, notes: String? = null) {
         val today = LocalDate.now()
         val settings = settingsRepository.getUserSettings().first()
-        val config = SchedulerConfig(
-            dailyCapacity = settings.dailyCapacity,
-            minimumPages = settings.minimumPages,
-            rotationDays = settings.rotationDays,
-            maximumOverloadPercent = settings.maximumOverloadPercent,
-            newSchedule = settings.newSchedule,
-            weakSchedule = settings.weakSchedule,
-            failedSchedule = settings.failedSchedule,
-            recoveryStrongReviewsRequired = settings.recoveryStrongReviewsRequired
-        )
-        val nextProgress = scheduler.scheduleNext(progress, result, today, config)
+        val config = settings.toSchedulerConfig()
+        // Long-term reviews go on a day with room, so the rotation stays even (docs/ROADMAP.md).
+        val load = DueLoad.forReview(repository.getAllProgress().first(), config, progress.unitId)
+        val nextProgress = scheduler.scheduleNext(progress, result, today, config, load)
         repository.updateProgress(nextProgress)
         val type = when (progress.queueType) {
             com.hifzcompanion.scheduler.models.QueueType.NEW -> ReviewType.NEW

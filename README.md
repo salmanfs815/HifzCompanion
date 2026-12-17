@@ -11,6 +11,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/salmanfs815/HifzCompanion/actions/workflows/ci.yml"><img src="https://github.com/salmanfs815/HifzCompanion/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
+</p>
+
+<p align="center">
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-blue.svg"></a>
@@ -29,7 +33,7 @@ Hifz Companion is in closed testing on Google Play (Android 8.0 or newer):
 ## Features
 
 - Three purpose-built queues: new, long-term, and recovery
-- Configurable spaced-repetition schedules and daily capacity
+- A review cycle and daily goal set from how much is memorized, with suggestions as it grows
 - Strong, Good, Weak, and Failed recitation ratings
 - Same-day activity history with rating correction
 - Manual review logging by page, Surah, or Juz
@@ -41,7 +45,7 @@ Hifz Companion is in closed testing on Google Play (Android 8.0 or newer):
 
 ## How scheduling works
 
-New pages follow a short schedule until they settle, then join a long-term rotation. A Weak or Failed rating moves a page to recovery, where it needs consecutive Strong ratings to return to rotation. Recovery comes first, and daily capacity settings keep the workload realistic. See the [user guide](docs/USER_GUIDE.md).
+New pages follow a short schedule until they settle, then join a long-term rotation. A Weak or Failed rating moves a page to recovery, where it needs consecutive Strong ratings to return to rotation. Recovery comes first, and each long-term page is scheduled at least once per review cycle, with reviews spread evenly across the days. See the [user guide](docs/USER_GUIDE.md).
 
 ## Privacy
 
