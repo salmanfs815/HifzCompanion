@@ -1,6 +1,7 @@
 package ca.salmanfs.hifzcompanion.ui.dashboard
 
 import com.hifzcompanion.core.ui.FitText
+import com.hifzcompanion.core.ui.WhenTooLong
 import ca.salmanfs.hifzcompanion.ui.components.dayCount
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -59,7 +60,8 @@ fun DashboardScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
-                title = { FitText("Dashboard", maxLines = 2) },
+                // With large text on a narrow phone the four buttons leave no room; the home screen can do without its title.
+                title = { FitText("Dashboard", minScale = 0.7f, whenTooLong = WhenTooLong.Hide) },
                 actions = {
                     IconButton(onClick = onNavigateToActivityLog) { Icon(Icons.Default.History, "Today's activity") }
                     IconButton(onClick = onNavigateToStatistics) { Icon(Icons.Default.BarChart, "Statistics") }
