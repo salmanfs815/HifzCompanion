@@ -1,5 +1,6 @@
 package ca.salmanfs.hifzcompanion.ui.memorization
 
+import com.hifzcompanion.core.ui.FitText
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -67,7 +68,7 @@ fun MemorizationStatusScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Current memorization") },
+                title = { FitText("Current memorization", maxLines = 2) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } }
             )
         }

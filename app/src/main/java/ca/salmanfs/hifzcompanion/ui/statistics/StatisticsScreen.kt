@@ -1,5 +1,6 @@
 package ca.salmanfs.hifzcompanion.ui.statistics
 
+import com.hifzcompanion.core.ui.FitText
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -45,7 +46,7 @@ fun StatisticsScreen(viewModel: StatisticsViewModel, onBack: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text("Statistics") },
+            title = { FitText("Statistics", maxLines = 2) },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } }
         )
     }) { padding ->

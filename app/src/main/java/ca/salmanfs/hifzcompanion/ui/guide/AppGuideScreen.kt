@@ -1,5 +1,6 @@
 package ca.salmanfs.hifzcompanion.ui.guide
 
+import com.hifzcompanion.core.ui.FitText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -107,7 +108,7 @@ fun AppGuideScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("About Hifz Companion") },
+                title = { FitText("About Hifz Companion", maxLines = 2) },
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {

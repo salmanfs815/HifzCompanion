@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Data for the release upgrade test (.github/scripts/release-smoke.sh).
 
+The test always starts from 1.1.2 (CI builds the v1.1.2 tag for it), so these stay in 1.1.2's
+formats when later releases come out.
+
 make:  writes a version 1.1.2 database (schema 2) and settings file with memorized pages,
        two months of made-up review history and non-default settings, dated from the
        device's today in the device's time zone.

@@ -1,5 +1,6 @@
 package ca.salmanfs.hifzcompanion.ui.review
 
+import com.hifzcompanion.core.ui.FitText
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -44,7 +45,7 @@ fun ReviewSessionScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Review Session") },
+                title = { FitText("Review Session", maxLines = 2) },
                 navigationIcon = {
                     IconButton(onClick = onFinished) {
                         Icon(Icons.Rounded.Close, contentDescription = "Close")
@@ -150,7 +151,7 @@ private fun PageToReview(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.secondary
         )
-        Text(
+        FitText(
             text = pageId.toString(),
             style = MaterialTheme.typography.displayLarge.copy(
                 fontWeight = FontWeight.Black,

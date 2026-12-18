@@ -1,5 +1,6 @@
 package ca.salmanfs.hifzcompanion.ui.review
 
+import com.hifzcompanion.core.ui.FitText
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -68,7 +69,7 @@ fun ManualLogScreen(viewModel: ManualLogViewModel, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Log memorization or review") },
+                title = { FitText("Log memorization or review", maxLines = 2) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } }
             )
         }
@@ -98,12 +99,12 @@ fun ManualLogScreen(viewModel: ManualLogViewModel, onBack: () -> Unit) {
                             selected = !state.newlyMemorized,
                             onClick = { viewModel.setMode(false) },
                             shape = SegmentedButtonDefaults.itemShape(0, 2)
-                        ) { Text("Reviewed") }
+                        ) { FitText("Reviewed") }
                         SegmentedButton(
                             selected = state.newlyMemorized,
                             onClick = { viewModel.setMode(true) },
                             shape = SegmentedButtonDefaults.itemShape(1, 2)
-                        ) { Text("Memorized") }
+                        ) { FitText("Memorized") }
                     }
                     Text(
                         if (state.newlyMemorized) "Select what you newly memorized." else "Select what you reviewed outside today's schedule.",

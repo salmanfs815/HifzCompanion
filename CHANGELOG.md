@@ -4,6 +4,8 @@ All notable user-facing changes are documented here.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-17
+
 ### Added
 
 - The dashboard suggests the next page to memorize, and **Mark as memorized** adds it in one tap, with Undo. Settings has the direction, unit (surah, juz or page) and pages per day.
@@ -24,6 +26,7 @@ All notable user-facing changes are documented here.
 
 ### Fixed
 
+- With large text on a small phone, titles, buttons and tabs no longer break in the middle of a word, and the page number in a review session stays on one line.
 - With large text on a small phone, the dashboard now scrolls as a whole, so the queues are no longer squeezed into one line between the progress card and the buttons.
 - Reminders now come back when the app is opened after being force-stopped (from Settings or by a phone's battery saver). Before, they could stop until the phone restarted or a reminder time was changed.
 

@@ -25,8 +25,8 @@ description: Hifz Companion turns the pages you have memorized into a manageable
     </div>
 
     <figure class="phone">
-      <img src="{{ '/assets/screens/dashboard.webp' | relative_url }}" width="540" height="1155"
-           alt="Hifz Companion dashboard showing today's review, new memorization, recovery and overdue counts, a 30-day streak and a 99% health score">
+      <img src="{{ '/assets/screens/dashboard.webp' | relative_url }}" width="540" height="1080"
+           alt="Hifz Companion dashboard with today's progress, the review, new memorization, recovery and overdue queues, a 41-day streak, a 100% health score and the next page to memorize">
     </figure>
   </div>
 </section>
@@ -56,7 +56,7 @@ description: Hifz Companion turns the pages you have memorized into a manageable
       <div class="card">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg></div>
         <h3>A load you can keep up</h3>
-        <p>Daily capacity limits mean a missed day becomes a manageable catch-up, not a wall.</p>
+        <p>A daily limit sized to your hifz means a missed day becomes a manageable catch-up, not a wall.</p>
       </div>
     </div>
   </div>
@@ -71,20 +71,20 @@ description: Hifz Companion turns the pages you have memorized into a manageable
     <div class="grid grid-3 steps">
       <div class="card step">
         <h3>Tell it what you know</h3>
-        <p>Select the pages you have memorized by page, Surah, or complete Juz. The app builds a revision rotation across all of them.</p>
-        <img class="shot" loading="lazy" src="{{ '/assets/screens/setup-juz.webp' | relative_url }}" width="540" height="1155"
+        <p>Select the pages you have memorized by page, Surah, or complete Juz. The app works out a review cycle and daily goal to suit how much you know.</p>
+        <img class="shot" loading="lazy" src="{{ '/assets/screens/setup-juz.webp' | relative_url }}" width="540" height="1080"
              alt="Setup screen with Juz 26 to 30 ticked, 103 pages selected">
       </div>
       <div class="card step">
         <h3>Recite, then rate</h3>
         <p>Open today's session, recite each page from memory with your own mushaf to hand, and rate how it went.</p>
-        <img class="shot" loading="lazy" src="{{ '/assets/screens/review-session.webp' | relative_url }}" width="540" height="1155"
+        <img class="shot" loading="lazy" src="{{ '/assets/screens/review-session.webp' | relative_url }}" width="540" height="1080"
              alt="Review session showing page 560, Juz 28, At-Tahrim 1 to 7, with Failed, Weak, Good and Strong buttons">
       </div>
       <div class="card step">
         <h3>Let the schedule adapt</h3>
         <p>Each rating decides when that page comes back. Strong pages wait longer; weak ones return sooner.</p>
-        <img class="shot" loading="lazy" src="{{ '/assets/screens/todays-activity.webp' | relative_url }}" width="540" height="1155"
+        <img class="shot" loading="lazy" src="{{ '/assets/screens/todays-activity.webp' | relative_url }}" width="540" height="1080"
              alt="Today's activity listing four rated pages, each with an edit button to correct the rating">
       </div>
     </div>
@@ -102,7 +102,7 @@ description: Hifz Companion turns the pages you have memorized into a manageable
       <div class="card">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></div>
         <h3>Today's Review</h3>
-        <p>Your long-term rotation. Everything you have memorized comes round regularly, about every two weeks by default.</p>
+        <p>Your long-term rotation. Everything you have memorized comes round within your review cycle, spread evenly across the days: about 5 days for a few surahs, about 15 for the whole Qur'an.</p>
       </div>
       <div class="card">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></div>
@@ -151,7 +151,7 @@ description: Hifz Companion turns the pages you have memorized into a manageable
         <p>Revisited the same day, then after 1, 3, 7, 14 and 30 days, until they are strong again.</p>
       </div>
     </div>
-    <p class="muted" style="margin-top: 18px">All of these schedules, the rotation length, and your daily capacity can be changed in Settings.</p>
+    <p class="muted" style="margin-top: 18px">Your review cycle and daily goal are worked out from how much you have memorized. As your hifz grows, or after a few weeks of reviews, the app suggests updates; nothing changes unless you accept, and you can set both yourself in Settings.</p>
   </div>
 </section>
 
@@ -166,6 +166,7 @@ description: Hifz Companion turns the pages you have memorized into a manageable
       </p>
       <ul class="checks">
         <li>Health from three parts: staying on schedule, recall strength, and daily consistency</li>
+        <li>A weekly summary of what came back Strong, Weak or Failed, compared with last week</li>
         <li>Current and longest revision streaks</li>
         <li>Backlog and recovery indicators</li>
         <li>Page-by-page history and notes</li>
@@ -173,7 +174,7 @@ description: Hifz Companion turns the pages you have memorized into a manageable
       </ul>
     </div>
     <figure class="phone">
-      <img loading="lazy" src="{{ '/assets/screens/statistics.webp' | relative_url }}" width="540" height="1155"
+      <img loading="lazy" src="{{ '/assets/screens/statistics.webp' | relative_url }}" width="540" height="1080"
            alt="Statistics screen with pages memorized, streaks, backlog, and a health score broken into on schedule, recall strength and daily consistency">
     </figure>
   </div>
@@ -215,13 +216,15 @@ description: Hifz Companion turns the pages you have memorized into a manageable
     </div>
     <div class="grid grid-2">
       <ul class="checks">
-        <li>Spaced-repetition scheduling you can tune</li>
+        <li>A review plan sized to your hifz, with suggestions as it grows</li>
         <li>Select memorization by page, Surah, or Juz</li>
+        <li>The next page to memorize, marked done in one tap</li>
         <li>Log extra reviews and newly memorized pages</li>
         <li>Choose review order: oldest, newest, or page order</li>
       </ul>
       <ul class="checks">
         <li>Morning, evening, and weekly-summary reminders</li>
+        <li>Daily Google Drive backup at a time you choose</li>
         <li>Light, dark, and system themes</li>
         <li>Layouts that adapt to phones and tablets</li>
         <li>Free and open source under the MIT License</li>
@@ -230,19 +233,19 @@ description: Hifz Companion turns the pages you have memorized into a manageable
 
     <div class="gallery">
       <figure>
-        <img class="shot" loading="lazy" src="{{ '/assets/screens/log-review.webp' | relative_url }}" width="540" height="1155"
-             alt="Log screen for recording an extra review or newly memorized pages by page, Surah or Juz">
+        <img class="shot" loading="lazy" src="{{ '/assets/screens/weekly-summary.webp' | relative_url }}" width="540" height="1080"
+             alt="Dashboard with the weekly summary card: health score, Strong, Weak and Failed shares with arrows against last week, 52 pages reviewed and 2 newly memorized">
+        <figcaption>A weekly summary of how it went</figcaption>
+      </figure>
+      <figure>
+        <img class="shot" loading="lazy" src="{{ '/assets/screens/settings.webp' | relative_url }}" width="540" height="1080"
+             alt="Settings showing the plan for 105 pages, about 9 pages a day every 12 days, the last 4 weeks at a glance, and the review cycle and daily goal sliders">
+        <figcaption>A plan sized to your hifz</figcaption>
+      </figure>
+      <figure>
+        <img class="shot" loading="lazy" src="{{ '/assets/screens/log-review.webp' | relative_url }}" width="540" height="1080"
+             alt="Log screen for recording an extra review or newly memorized pages by page, Surah or Juz, with two surahs ticked">
         <figcaption>Log extra reviews and new pages</figcaption>
-      </figure>
-      <figure>
-        <img class="shot" loading="lazy" src="{{ '/assets/screens/settings.webp' | relative_url }}" width="540" height="1155"
-             alt="Settings with sliders for daily capacity, minimum pages, rotation days, maximum overload and strong reviews to exit recovery">
-        <figcaption>Tune the schedule to your pace</figcaption>
-      </figure>
-      <figure>
-        <img class="shot" loading="lazy" src="{{ '/assets/screens/intro-guide.webp' | relative_url }}" width="540" height="1155"
-             alt="Built-in introduction guide opening with Assalamu alaikum">
-        <figcaption>A built-in guide to get started</figcaption>
       </figure>
     </div>
   </div>
@@ -302,7 +305,7 @@ description: Hifz Companion turns the pages you have memorized into a manageable
       </details>
       <details>
         <summary>I'm partway through memorizing. Can I still use it?</summary>
-        <p>Yes. Select only the pages you have memorized so far. As you memorize more, log each new page and it starts on the New Memorization schedule.</p>
+        <p>Yes. Select only the pages you have memorized so far. As you memorize more, the dashboard suggests the next page; tap <b>Mark as memorized</b> and it starts on the New Memorization schedule.</p>
       </details>
       <details>
         <summary>What happens if I miss a few days?</summary>

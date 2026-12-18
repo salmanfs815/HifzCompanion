@@ -1,5 +1,6 @@
 package com.hifzcompanion.settings.ui
 
+import com.hifzcompanion.core.ui.FitText
 import android.app.AlarmManager
 import android.content.Context
 import android.net.Uri
@@ -201,7 +202,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text("Settings") },
+            title = { FitText("Settings", maxLines = 2) },
             navigationIcon = { IconButton(onClick = onBackClick) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } }
         )
     }) { padding ->
@@ -257,7 +258,7 @@ fun SettingsScreen(
                         selected = settings.reviewOrder == order,
                         onClick = { viewModel.update { it.copy(reviewOrder = order) } },
                         shape = SegmentedButtonDefaults.itemShape(index, ReviewOrder.entries.size)
-                    ) { Text(order.name.substringBefore('_').lowercase().replaceFirstChar(Char::uppercase)) }
+                    ) { FitText(order.name.substringBefore('_').lowercase().replaceFirstChar(Char::uppercase)) }
                 }
             }
             SwitchSetting("Auto-advance after rating", settings.autoAdvance) { viewModel.update { s -> s.copy(autoAdvance = it) } }
@@ -279,7 +280,7 @@ fun SettingsScreen(
                         selected = settings.theme == theme,
                         onClick = { viewModel.update { it.copy(theme = theme) } },
                         shape = SegmentedButtonDefaults.itemShape(index, AppTheme.entries.size)
-                    ) { Text(theme.name.lowercase().replaceFirstChar(Char::uppercase)) }
+                    ) { FitText(theme.name.lowercase().replaceFirstChar(Char::uppercase)) }
                 }
             }
 

@@ -1,5 +1,6 @@
 package ca.salmanfs.hifzcompanion.ui.onboarding
 
+import com.hifzcompanion.core.ui.FitText
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -58,7 +59,7 @@ fun OnboardingScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Welcome to Hifz Companion") },
+                title = { FitText("Welcome to Hifz Companion", maxLines = 2) },
                 navigationIcon = {
                     if (uiState.currentStep == 1) {
                         IconButton(onClick = { showGuide = true }) {
