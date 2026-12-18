@@ -132,6 +132,6 @@ Welcome to Hifz Companion on Google Play!
 |---|---|---|
 | App icon | `icon-512.png` | 512×512 PNG, from `hifz_logo.png` |
 | Feature graphic | `feature-graphic.png` | 1024×500 PNG |
-| Phone screenshots | `screenshots/01-…08-*.png` | 1080×2160 PNG (1:2, Play's tallest allowed), upload in numbered order; remove the old seven first |
+| Phone screenshots | `screenshots/01-…08-*.png` | 1080×1920 PNG (9:16), upload in numbered order; remove the old seven first |
 
-The screenshots are from the v1.2.0 release build on an emulator (Android 16, 1080×2160 at 420 dpi, light theme), set up with Juz 26–30 and 40 days of sample history, with Juz 25 being memorized. The website uses the same images at half size (`docs/assets/screens/`). Retake them when the UI changes noticeably.
+The screenshots are from the v1.2.0 release build on an emulator (Android 16, 1080×2160 at 420 dpi, light theme), set up with Juz 26–30 and 40 days of sample history, with Juz 25 being memorized. The raw captures are in `screenshots/raw/`; `python play-store/frame_screenshots.py` puts each on the green background under its headline (the headlines are in the script). The website uses the raw captures at half size (`docs/assets/screens/`). Retake them when the UI changes noticeably.
