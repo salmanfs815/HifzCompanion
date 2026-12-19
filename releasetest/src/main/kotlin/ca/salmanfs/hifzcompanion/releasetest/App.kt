@@ -70,16 +70,16 @@ class App {
     }
 
     fun tap(selector: BySelector, what: String) {
+        waitFor(selector, what)
+        // A tap while one screen replaces another can land on the one that is leaving.
+        settle()
         waitFor(selector, what).click()
         device.waitForIdle()
     }
 
     /**
-     * Scrolls each scrollable area on screen from its top until [text] is shown; null if it never
-     * is. Compose lists only hold the items on screen, so the text can't be found without scrolling.
-     */
-    /**
-     * Finds [text], scrolling each scrollable area on screen from its top to its bottom. It asks the
+     * Finds [text], scrolling each scrollable area on screen to its top and then to its bottom, and
+     * looking after every move: Compose lists only hold the items on screen. It asks the
      * list itself to scroll, the way accessibility services do, and drags with the finger only if
      * the list doesn't take the request. `UiObject2.scroll` reported the end of the app's Compose
      * lists after one move.
@@ -91,7 +91,7 @@ class App {
         device.wait(Until.findObject(target), 2_000)?.let { return it }
         for (area in scrollables().indices) {
             var moves = 0
-            while (moves++ < 100 && moveOrRetry(area, forward = false)) Unit
+            while (moves++ < 100 && moveOrRetry(area, forward = false)) find(target)?.let { return it }
             moves = 0
             do {
                 find(target)?.let { return it }
@@ -113,8 +113,7 @@ class App {
         if (bounds.height() >= device.displayHeight / 4) {
             val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
             if (runCatching { node.performAction(action) }.getOrDefault(false)) {
-                settle()
-                if (appLayout() != before) {
+                if (movedFrom(before)) {
                     scrollStats[0]++
                     return true
                 }
@@ -134,8 +133,7 @@ class App {
         val distance = bounds.height() * 8 / 10 + 2 * slop
         if (forward) device.swipe(x, y, x, (y - distance).coerceAtLeast(1), 200)
         else device.swipe(x, y, x, (y + distance).coerceAtMost(device.displayHeight - 1), 200)
-        settle()
-        val moved = appLayout() != before
+        val moved = movedFrom(before)
         scrollStats[if (moved) 2 else 3]++
         return moved
     }
@@ -157,9 +155,32 @@ class App {
     private fun automation() =
         InstrumentationRegistry.getInstrumentation().getUiAutomation(Configurator.getInstance().uiAutomationFlags)
 
+    /**
+     * Whether the layout changes from [before], waiting for it to settle if so. The app reports a
+     * scroll up to a second or so after it happens on a slow emulator. Taking that for "didn't
+     * move" and scrolling again skips a screenful unseen, so give it time.
+     */
+    private fun movedFrom(before: List<String>): Boolean {
+        val deadline = SystemClock.uptimeMillis() + 2_000
+        while (appLayout() == before) {
+            if (SystemClock.uptimeMillis() > deadline) return false
+            SystemClock.sleep(100)
+        }
+        settle()
+        return true
+    }
+
+    /** Waits until the layout stops changing, as while a list scrolls or a screen opens. */
     private fun settle() {
         device.waitForIdle()
-        SystemClock.sleep(300)
+        val deadline = SystemClock.uptimeMillis() + 5_000
+        var last = appLayout()
+        do {
+            SystemClock.sleep(300)
+            val now = appLayout()
+            if (now == last) return
+            last = now
+        } while (SystemClock.uptimeMillis() < deadline)
     }
 
     /** The scrollable areas on screen, in the order they appear in the window. */
@@ -224,12 +245,20 @@ class App {
         seen += item
     }
 
+    /**
+     * Goes back until [until] is shown. The second press is for a keyboard that took the first. It
+     * waits long enough before that: pressing again while the dashboard is only slow to open would
+     * leave the app.
+     */
     fun back(until: BySelector, what: String) {
+        settle()
         repeat(3) {
             if (find(until) != null) return
             device.pressBack()
-            device.waitForIdle()
-            if (device.wait(Until.hasObject(until), 3_000) == true) return
+            if (device.wait(Until.hasObject(until), TIMEOUT) == true) {
+                settle()
+                return
+            }
         }
         waitFor(until, what)
     }
