@@ -60,6 +60,16 @@ Page numbers follow the 15-line, 604-page Madinah Mushaf. Hifz Companion has no 
 Hifz Companion is for anyone keeping up their memorization: huffaz maintaining the whole Qur'an, students part-way through hifz, and anyone revising the surahs they know.
 ```
 
+## Release notes for 1.2.1 (500 max)
+
+```
+<en-US>
+• Review plan suggestions no longer mistake days you finished everything for days you stopped early. If you're still memorizing, the app could suggest a longer and longer review cycle
+• After updating from 1.1, suggestions based on your reviews wait for 4 weeks of reviews in the new version
+• If you accepted a longer review cycle that feels too slow, you can shorten it in Settings
+</en-US>
+```
+
 ## Release notes for 1.2.0 (500 max)
 
 ```
