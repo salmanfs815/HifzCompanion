@@ -4,6 +4,13 @@ All notable user-facing changes are documented here.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-18
+
+### Fixed
+
+- While you were still memorizing new pages, days when you finished every review could be counted as days you stopped early, so the app suggested a longer and longer review cycle. Each day is now compared with the goal and daily maximum you had then.
+- After upgrading from 1.1 or restoring its backup, suggestions from your review history wait until there are 4 weeks of reviews under the new daily limits. Before, finishing everything the old version offered could count as stopping early.
+
 ## [1.2.0] - 2026-12-17
 
 ### Added

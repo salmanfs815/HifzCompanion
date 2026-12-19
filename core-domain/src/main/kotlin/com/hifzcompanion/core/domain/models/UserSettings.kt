@@ -24,8 +24,8 @@ data class UserSettings(
     /** The last suggestion dismissed, as "rotationDays/dailyGoal"; empty if none. */
     val dismissedSchedulerSuggestion: String = "",
     /**
-     * ISO date the review cycle or daily goal last changed, by hand or by accepting a suggestion;
-     * empty if never recorded. Review history from before it describes other settings.
+     * ISO date the review cycle or daily goal last changed, by hand or by accepting a suggestion, or
+     * the app was upgraded from a version with other daily limits; empty if never recorded. Review history from before it describes other settings.
      */
     val schedulerSettingsChangedOn: String = "",
     /**
@@ -56,6 +56,13 @@ data class UserSettings(
     val theme: AppTheme = AppTheme.SYSTEM,
     val sessionSortOrder: SessionSortOrder = SessionSortOrder.PRIORITY
 )
+
+/**
+ * Whether these settings come from before the current scheduler, or from 1.2.0, which upgraded the
+ * schedule without recording when ([UserSettings.schedulerSettingsChangedOn]).
+ */
+val UserSettings.needsScheduleUpgrade: Boolean
+    get() = onboardingCompleted && (scheduleVersion < CURRENT_SCHEDULE_VERSION || schedulerSettingsChangedOn.isEmpty())
 
 /**
  * Page layouts. Only [MADINAH] has page data ([com.hifzcompanion.core.domain.quran.QuranMetadata]);

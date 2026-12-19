@@ -35,12 +35,13 @@ data class ReviewHistoryStats(
     /**
      * Review days with fewer long-term reviews than the daily target where the user stopped: fewer
      * reviews in all than the daily maximum. On days at the maximum the app stopped them, often
-     * because recovery reviews took the room, and a longer cycle wouldn't help.
+     * because recovery reviews took the room, and a longer cycle wouldn't help. Each day is measured
+     * against the target and maximum for the pages memorized by then.
      */
     val daysBelowTarget: Int,
-    /** Review days with at least 25% more long-term reviews than the daily target. */
+    /** Review days with at least 25% more long-term reviews than that day's target. */
     val daysWellOverTarget: Int,
-    /** The daily long-term target and review cycle the window is measured against. */
+    /** Today's daily long-term target and review cycle. */
     val target: Int,
     val rotationDays: Int,
     /** Days since the scheduler settings were last changed; null if never recorded. */
@@ -73,8 +74,10 @@ object ReviewHistory {
     const val WELL_OVER_TARGET = 1.25
 
     /**
-     * The 4 weeks ending yesterday (today isn't over), measured against the current settings and
-     * memorized pages. Null before the first review.
+     * The 4 weeks ending yesterday (today isn't over), measured against the current settings. Each
+     * day's target and maximum come from the pages memorized by then: they grow as pages are added,
+     * and against today's a day at the maximum would look like one the user cut short. Null before
+     * the first review.
      */
     fun stats(
         events: List<ReviewRecord>,
@@ -87,7 +90,6 @@ object ReviewHistory {
         if (events.isEmpty()) return null
         val config = settings.toSchedulerConfig()
         val target = SchedulerSizing.longTermTarget(memorizedPages, config)
-        val dailyMaximum = SchedulerSizing.dailyMaximum(memorizedPages, config)
         val windowStart = today.minusDays(WINDOW_DAYS.toLong())
         val windowEnd = today.minusDays(1)
         val dated = events.map { it to it.date(zone) }.sortedBy { it.first.timestamp }
@@ -117,6 +119,10 @@ object ReviewHistory {
 
         val loads = reviewDays.map { longTermByDay[it] ?: 0 }.sorted()
         val counted = generateSequence(maxOf(windowStart, firstReview)) { it.plusDays(1) }.takeWhile { it <= windowEnd }.count()
+        val memorizedDates = progress.filter { it.active }.mapNotNull { it.dateMemorized }
+        val pagesOn = reviewDays.associateWith { day -> memorizedDates.count { it <= day } }
+        fun targetOn(day: LocalDate) = SchedulerSizing.longTermTarget(pagesOn.getValue(day), config)
+        fun maximumOn(day: LocalDate) = SchedulerSizing.dailyMaximum(pagesOn.getValue(day), config)
         val changedOn = runCatching { LocalDate.parse(settings.schedulerSettingsChangedOn) }.getOrNull()
         return ReviewHistoryStats(
             daysSinceFirstReview = ChronoUnit.DAYS.between(firstReview, today).toInt(),
@@ -127,8 +133,8 @@ object ReviewHistory {
             lateReviews = late,
             reviewsWithPreviousReview = measured,
             weakOrFailedReviews = weakOrFailed,
-            daysBelowTarget = reviewDays.count { (longTermByDay[it] ?: 0) < target && (allByDay[it] ?: 0) < dailyMaximum },
-            daysWellOverTarget = loads.count { it >= target * WELL_OVER_TARGET },
+            daysBelowTarget = reviewDays.count { (longTermByDay[it] ?: 0) < targetOn(it) && (allByDay[it] ?: 0) < maximumOn(it) },
+            daysWellOverTarget = reviewDays.count { (longTermByDay[it] ?: 0) >= targetOn(it) * WELL_OVER_TARGET },
             target = target,
             rotationDays = config.rotationDays,
             daysSinceSettingsChanged = changedOn?.let { ChronoUnit.DAYS.between(it, today).toInt() }

@@ -62,6 +62,33 @@ class ReviewHistoryTest {
         assertNull(stats.daysSinceSettingsChanged)
     }
 
+    /**
+     * 100 pages every 10 days: 10 long-term pages a day, at most 20 reviews. Another 40 pages on
+     * December 15 make that 14 and 24.
+     */
+    @Test
+    fun eachDayIsMeasuredAgainstThePagesMemorizedByThen() {
+        val tenDays = settings.copy(rotationDays = 10)
+        val progress = (1..100).map { page(it) } + (101..140).map { page(it, memorized = dec(15)) }
+        fun day(date: LocalDate, longTerm: Int, recovery: Int) =
+            (1..longTerm).map { review(it, date) } + (51..50 + recovery).map { review(it, date, ReviewType.RECOVERY) }
+        fun stats(events: List<ReviewRecord>) = ReviewHistory.stats(events, progress, tenDays, 140, today, zone)!!
+
+        // Recovery filled the maximum of 20: the app stopped the user, however many pages came later.
+        assertEquals(0, stats(day(dec(5), longTerm = 8, recovery = 12)).daysBelowTarget)
+        // 10 was the whole target then, so a day without recovery wasn't cut short either.
+        assertEquals(0, stats(day(dec(5), longTerm = 10, recovery = 0)).daysBelowTarget)
+        assertEquals(1, stats(day(dec(5), longTerm = 8, recovery = 0)).daysBelowTarget)
+        // With 140 pages the same days were cut short.
+        assertEquals(1, stats(day(dec(20), longTerm = 8, recovery = 12)).daysBelowTarget)
+        assertEquals(1, stats(day(dec(20), longTerm = 10, recovery = 0)).daysBelowTarget)
+        // 13 is well over 10, but not over 14.
+        assertEquals(1, stats(day(dec(5), longTerm = 13, recovery = 0)).daysWellOverTarget)
+        assertEquals(0, stats(day(dec(20), longTerm = 13, recovery = 0)).daysWellOverTarget)
+        // The target shown is today's.
+        assertEquals(14, stats(day(dec(5), longTerm = 8, recovery = 0)).target)
+    }
+
     @Test
     fun missedDaysCountFromTheFirstReview() {
         val events = listOf(review(1, dec(20)), review(2, dec(22)))
