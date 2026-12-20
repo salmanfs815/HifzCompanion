@@ -64,8 +64,10 @@ Hifz Companion is for anyone keeping up their memorization: huffaz maintaining t
 
 ```
 <en-US>
-• Review plan suggestions no longer mistake days you finished everything for days you stopped early. If you're still memorizing, the app could suggest a longer and longer review cycle
-• After updating from 1.1, suggestions based on your reviews wait for 4 weeks of reviews in the new version
+• Today's review list stays put: pages you log that weren't on it no longer push others to tomorrow
+• Select all and Clear all when choosing memorized surahs or juz
+• Current memorization asks before deleting pages and their history
+• Review plan suggestions fixed for people still memorizing, and after updating from 1.1
 • If you accepted a longer review cycle that feels too slow, you can shorten it in Settings
 </en-US>
 ```
