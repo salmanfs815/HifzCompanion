@@ -5,7 +5,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.hifzcompanion.core.data.repository.TodayPlanRepositoryImpl
 import com.hifzcompanion.core.data.repository.UserSettingsRepositoryImpl
+import com.hifzcompanion.core.domain.repository.TodayPlanRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import dagger.Binds
 import dagger.Module
@@ -22,6 +24,10 @@ abstract class DataStoreModule {
     @Binds
     @Singleton
     abstract fun bindUserSettingsRepository(impl: UserSettingsRepositoryImpl): UserSettingsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindTodayPlanRepository(impl: TodayPlanRepositoryImpl): TodayPlanRepository
 
     companion object {
         @Provides

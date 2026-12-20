@@ -7,6 +7,9 @@ import com.hifzcompanion.core.domain.models.ReviewRecord
 import com.hifzcompanion.core.domain.models.ReviewType
 import com.hifzcompanion.core.domain.models.UserSettings
 import com.hifzcompanion.core.domain.repository.HifzRepository
+import com.hifzcompanion.core.domain.scheduling.HistoryRule
+import com.hifzcompanion.core.domain.scheduling.ReviewHistory
+import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestions
 import com.hifzcompanion.core.domain.scheduling.withRecommendedScheduler
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.core.domain.repository.WeeklySummaryRepository
@@ -30,6 +33,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.time.ZoneId
 
 class SchedulerUpgradeAndSpreadTest {
     private val today = LocalDate.now()
@@ -53,6 +57,57 @@ class SchedulerUpgradeAndSpreadTest {
         }
         assertEquals(CURRENT_SCHEDULE_VERSION, settings.value.value.scheduleVersion)
         assertEquals(0, upgrade(today))
+    }
+
+    /**
+     * 1.1.2 offered at most 30 reviews a day by default. Someone with the whole Quran who did them
+     * all each day fell behind a 14-day cycle, but didn't stop early.
+     */
+    private val thirtyADay = (1..40).flatMap { daysAgo ->
+        (0 until 30).map { i ->
+            ReviewRecord(
+                id = daysAgo * 30 + i, pageId = (40 - daysAgo) % 20 * 30 + i + 1,
+                timestamp = today.minusDays(daysAgo.toLong()).atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                quality = ReviewResult.STRONG, reviewType = ReviewType.SCHEDULED
+            )
+        }
+    }
+    private val wholeQuran = (1..604).map { longTerm(it, today.plusDays(1), today.minusDays(3)) }
+
+    private fun historyRule(settings: UserSettings, on: LocalDate = today) = SchedulerSuggestions.fromHistory(
+        settings, 604, ReviewHistory.stats(thirtyADay, wholeQuran, settings, 604, on)
+    ).rule
+
+    @Test
+    fun reviewsFromBeforeTheUpgradeDoNotCountAsStoppingEarly() = runTest {
+        val old = UserSettings(onboardingCompleted = true, rotationDays = 14)
+        // What the old reviews would say if they were judged by the new daily maximum.
+        assertEquals(HistoryRule.CANT_KEEP_UP, historyRule(old))
+        val settings = MemorySettings(old)
+
+        UpgradeSavedScheduleUseCase(MemoryRepository(wholeQuran), settings, HifzScheduler())(today)
+
+        assertEquals(today.toString(), settings.value.value.schedulerSettingsChangedOn)
+        assertEquals(null, historyRule(settings.value.value))
+    }
+
+    @Test
+    fun anUpgradeThatDidNotRecordItsDateGetsOneWithoutTouchingAnythingElse() = runTest {
+        // 1.2.0 upgraded the schedule but left the date empty.
+        val upgraded = UserSettings(
+            onboardingCompleted = true, scheduleVersion = CURRENT_SCHEDULE_VERSION,
+            memorizationDirection = MemorizationDirection.FORWARD, memorizeBy = MemorizeBy.PAGE
+        )
+        val repository = MemoryRepository(wholeQuran)
+        val settings = MemorySettings(upgraded)
+        val upgrade = UpgradeSavedScheduleUseCase(repository, settings, HifzScheduler())
+
+        assertEquals(0, upgrade(today))
+        assertEquals(upgraded.copy(schedulerSettingsChangedOn = today.toString()), settings.value.value)
+        assertEquals(wholeQuran, repository.progress.value.values.toList())
+        // Only once: the 4 weeks don't start again at every launch.
+        upgrade(today.plusDays(3))
+        assertEquals(today.toString(), settings.value.value.schedulerSettingsChangedOn)
     }
 
     @Test
@@ -193,7 +248,7 @@ class WeeklySummaryUseCaseTest {
         val repository = MemoryRepository(listOf(Progress(1, QueueType.LONG_TERM, 0, summaryDay.plusDays(5), null, null, dateMemorized = summaryDay.minusDays(40))))
         val settings = MemorySettings(UserSettings(onboardingCompleted = true, weeklyNotificationDay = summaryDay.dayOfWeek.value))
         val summaries = MemorySummaries()
-        val stats = GetDashboardStatsUseCase(repository, HifzScheduler(), settings)
+        val stats = GetDashboardStatsUseCase(repository, GetDailyReviewTasksUseCase(repository, HifzScheduler(), settings, MemoryTodayPlans()))
         val lastWeek = WeeklySummaries.summarize(summaryDay.minusDays(7), summaryDay.minusDays(7), emptyList(), emptyList(), healthScore = 50)
         summaries.save(lastWeek)
         val useCase = GetWeeklySummaryCardUseCase(repository, settings, stats, summaries)

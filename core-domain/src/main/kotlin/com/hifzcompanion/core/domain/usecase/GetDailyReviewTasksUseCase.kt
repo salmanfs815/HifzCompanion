@@ -1,6 +1,7 @@
 package com.hifzcompanion.core.domain.usecase
 
 import com.hifzcompanion.core.domain.repository.HifzRepository
+import com.hifzcompanion.core.domain.repository.TodayPlanRepository
 import com.hifzcompanion.scheduler.HifzScheduler
 import com.hifzcompanion.scheduler.models.Progress
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
@@ -11,10 +12,12 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import javax.inject.Inject
 
+/** Today's review pages; they stay on the list until reviewed ([TodayReview]). */
 class GetDailyReviewTasksUseCase @Inject constructor(
     private val repository: HifzRepository,
     private val scheduler: HifzScheduler,
-    private val settingsRepository: UserSettingsRepository
+    private val settingsRepository: UserSettingsRepository,
+    private val planRepository: TodayPlanRepository
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(): Flow<List<Progress>> {
@@ -22,17 +25,13 @@ class GetDailyReviewTasksUseCase @Inject constructor(
             combine(
                 repository.getAllProgress(),
                 settingsRepository.getUserSettings(),
-                repository.getReviewCountForDate(today)
-            ) { allProgress, settings, completedToday ->
-                val config = settings.toSchedulerConfig()
-                val memorized = allProgress.count { it.active && it.dateMemorized != null }
-                val remainingAllowance = (scheduler.maximumDailyTasks(memorized, config) - completedToday).coerceAtLeast(0)
-                scheduler.getDailyTasks(
-                    allProgress = allProgress,
-                    today = today,
-                    memorizedPagesCount = memorized,
-                    config = config
-                ).take(remainingAllowance)
+                repository.getReviewCountForDate(today),
+                planRepository.plan()
+            ) { allProgress, settings, reviewedToday, plan ->
+                val result = TodayReview.tasks(allProgress, plan, today, settings.toSchedulerConfig(), reviewedToday, scheduler)
+                // Only once setup is finished, so the plan is worked out with the pages chosen there.
+                if (settings.onboardingCompleted) result.newPlan?.let { planRepository.save(it) }
+                result.tasks
             }
         }
     }
