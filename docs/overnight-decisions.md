@@ -225,3 +225,13 @@ Every check in the release checklist that runs reliably on an emulator is now in
 
 - **C1. Tests that depend on the day.** The weekly summary card, a scheduler suggestion and the Extra explanation are only checked on the release build when the test data happens to show them. I could make them show every time by changing the date on the emulator or adding a debug-only switch, but a date change also moves every due date, and a switch in the release build is something I'd rather not add without asking. Is the current coverage enough?
 - **C2. CI time.** Each emulator job now takes longer (the UI passes, the reminder wait and a reboot). If that gets in the way, the large-text pass could run only on the newest Android version.
+
+# Today's list stays put (2026-12-20)
+
+Reported 2026-12-19: logging pages that weren't on today's list (the second page of a surah that had one page due) took a page off the list, and a later log put it back.
+
+- **Cause.** The list was worked out again after every review, with every page reviewed that day counted against two limits: the long-term goal (which keeps the pages closest to the end of their review cycle) and the daily maximum (which cuts from the end of the list, so the most recently memorized pages). Each page logged off the list took one page off it. When both limits were binding, a log that used them up unevenly (for example a new page moving to long-term review on a Strong rating) swapped pages: one came back, another left. `TodayReviewTest` has the sequence.
+- **Now (`TodayReview`).** The list is worked out once a day, at the first look, and kept (`TodayPlan`, in the settings store but not in `UserSettings`, so backups leave it out). A page leaves it only when reviewed. Pages logged off the list come on top, so the dashboard's total is the pages reviewed today plus the pages left.
+- **Worked out again** on a new day, or when the review cycle, daily goal or review order changes. Then the old counting applies at that moment, since the new settings mean a new list.
+- **Pages memorized today** (setup, the memorization status screen) that are due today are added to a kept plan. No plan is saved before setup is finished.
+- **Edge case accepted.** After restoring a backup on the same day, pages due in the restored data that weren't on the kept list wait until tomorrow; they are still due then.
