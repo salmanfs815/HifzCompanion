@@ -4,6 +4,10 @@ All notable user-facing changes are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Select all** and **Clear all** on the Surahs and Juz tabs when choosing memorized pages, at setup and in Current memorization.
+
 ## [1.2.0] - 2026-12-17
 
 ### Added
