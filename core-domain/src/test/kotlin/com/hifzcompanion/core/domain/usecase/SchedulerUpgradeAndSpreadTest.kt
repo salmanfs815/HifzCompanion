@@ -193,7 +193,7 @@ class WeeklySummaryUseCaseTest {
         val repository = MemoryRepository(listOf(Progress(1, QueueType.LONG_TERM, 0, summaryDay.plusDays(5), null, null, dateMemorized = summaryDay.minusDays(40))))
         val settings = MemorySettings(UserSettings(onboardingCompleted = true, weeklyNotificationDay = summaryDay.dayOfWeek.value))
         val summaries = MemorySummaries()
-        val stats = GetDashboardStatsUseCase(repository, HifzScheduler(), settings)
+        val stats = GetDashboardStatsUseCase(repository, GetDailyReviewTasksUseCase(repository, HifzScheduler(), settings, MemoryTodayPlans()))
         val lastWeek = WeeklySummaries.summarize(summaryDay.minusDays(7), summaryDay.minusDays(7), emptyList(), emptyList(), healthScore = 50)
         summaries.save(lastWeek)
         val useCase = GetWeeklySummaryCardUseCase(repository, settings, stats, summaries)

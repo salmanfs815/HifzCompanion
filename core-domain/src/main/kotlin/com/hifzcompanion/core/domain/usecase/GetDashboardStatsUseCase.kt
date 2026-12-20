@@ -1,14 +1,11 @@
 package com.hifzcompanion.core.domain.usecase
 
 import com.hifzcompanion.core.domain.repository.HifzRepository
-import com.hifzcompanion.scheduler.HifzScheduler
 import com.hifzcompanion.scheduler.models.QueueType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import com.hifzcompanion.core.domain.repository.UserSettingsRepository
-import com.hifzcompanion.core.domain.models.toSchedulerConfig
 import com.hifzcompanion.scheduler.models.ReviewResult
 import java.time.Instant
 import java.time.ZoneId
@@ -17,7 +14,9 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 data class DashboardStats(
+    /** Pages reviewed today, whether or not they were on today's list. */
     val todayProgressPages: Int,
+    /** Pages reviewed today plus the pages still on today's list. */
     val totalProgressPages: Int,
     val todayReviewCount: Int,
     val newMemorizationCount: Int,
@@ -37,8 +36,7 @@ data class DashboardStats(
 
 class GetDashboardStatsUseCase @Inject constructor(
     private val repository: HifzRepository,
-    private val scheduler: HifzScheduler,
-    private val settingsRepository: UserSettingsRepository
+    private val getDailyReviewTasks: GetDailyReviewTasksUseCase
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(): Flow<DashboardStats> {
@@ -47,14 +45,9 @@ class GetDashboardStatsUseCase @Inject constructor(
                 repository.getAllProgress(),
                 repository.getReviewCountForDate(today),
                 repository.getAllReviewEvents(),
-                settingsRepository.getUserSettings()
-            ) { allProgress, rawTodayCount, events, settings ->
+                getDailyReviewTasks()
+            ) { allProgress, todayCount, events, dailyTasks ->
                 val memorized = allProgress.filter { it.active && it.dateMemorized != null }
-                val config = settings.toSchedulerConfig()
-                val maximum = scheduler.maximumDailyTasks(memorized.size, config)
-                val todayCount = rawTodayCount.coerceAtMost(maximum)
-                val dailyTasks = scheduler.getDailyTasks(allProgress, today, memorized.size, config)
-                    .take((maximum - todayCount).coerceAtLeast(0))
             
             val totalMemorized = memorized.size
             val overdue = memorized.count { it.nextReviewDate < today }
