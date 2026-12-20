@@ -27,7 +27,10 @@ fun MemorizationSelector(
     selectedPages: List<Int>,
     onSelectionChange: (List<Int>) -> Unit,
     modifier: Modifier = Modifier,
-    surahRule: SurahPageRule = SurahPageRule.ALL_TOUCHED_PAGES
+    surahRule: SurahPageRule = SurahPageRule.ALL_TOUCHED_PAGES,
+    // Select all and Clear all on the Surahs and Juz tabs. Off where the selection is a review
+    // to log rather than what has been memorized.
+    showSelectAll: Boolean = true
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Surahs ticked that don't yet cover most of any page (e.g. Al-Ikhlas alone on page 604).
@@ -43,6 +46,24 @@ fun MemorizationSelector(
             listOf("Pages", "Surahs", "Juz").forEachIndexed { index, title ->
                 Tab(selected = tab == index, onClick = { tab = index }, text = { FitText(title) })
             }
+        }
+        if (showSelectAll && tab != 0) {
+            SelectAllRow(
+                allSelected = selectedPages.size == ALL_PAGES.size,
+                noneSelected = selectedPages.isEmpty(),
+                onSelectAll = {
+                    pendingSurahs = emptyList()
+                    excludedSurahs = emptyList()
+                    excludedFor = emptyList()
+                    onSelectionChange(ALL_PAGES)
+                },
+                onClearAll = {
+                    pendingSurahs = emptyList()
+                    excludedSurahs = emptyList()
+                    excludedFor = emptyList()
+                    onSelectionChange(emptyList())
+                }
+            )
         }
         when (tab) {
             0 -> PageSelection(selectedPages, onSelectionChange, Modifier.weight(1f))
@@ -60,6 +81,21 @@ fun MemorizationSelector(
                 modifier = Modifier.weight(1f)
             )
             else -> JuzSelection(selectedPages, onSelectionChange, Modifier.weight(1f))
+        }
+    }
+}
+
+private val ALL_PAGES = (1..604).toList()
+
+/** Selects or clears every page in one tap. The whole selection, from any tab, is affected. */
+@Composable
+private fun SelectAllRow(allSelected: Boolean, noneSelected: Boolean, onSelectAll: () -> Unit, onClearAll: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = onSelectAll, enabled = !allSelected, modifier = Modifier.weight(1f)) {
+            FitText("Select all")
+        }
+        OutlinedButton(onClick = onClearAll, enabled = !noneSelected, modifier = Modifier.weight(1f)) {
+            FitText("Clear all")
         }
     }
 }

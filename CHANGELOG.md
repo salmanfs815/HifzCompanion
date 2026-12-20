@@ -4,6 +4,14 @@ All notable user-facing changes are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Select all** and **Clear all** on the Surahs and Juz tabs when choosing memorized pages, at setup and in Current memorization.
+
+### Changed
+
+- Saving Current memorization asks first when it would remove pages, since their review history is deleted too.
+
 ### Fixed
 
 - Today's review list no longer changes while you review. Each page stays on it until you review it, and pages you log that weren't on the list come on top of the day's pages. Before, every page you logged counted against the day's goal and daily maximum, so a page on the list could move to the next day and sometimes come back later.

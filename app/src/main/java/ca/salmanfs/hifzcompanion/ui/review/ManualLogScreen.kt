@@ -115,7 +115,9 @@ fun ManualLogScreen(viewModel: ManualLogViewModel, onBack: () -> Unit) {
                         onSelectionChange = viewModel::setPages,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         // Log only pages mostly covered by the surahs recited, not the neighbours' edge pages.
-                        surahRule = SurahPageRule.MAJORITY_OF_PAGE
+                        surahRule = SurahPageRule.MAJORITY_OF_PAGE,
+                        // Logging every page as reviewed at once is never meant.
+                        showSelectAll = false
                     )
                     OutlinedTextField(
                         value = state.notes,
