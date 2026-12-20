@@ -15,7 +15,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import com.hifzcompanion.core.domain.models.CURRENT_SCHEDULE_VERSION
+import com.hifzcompanion.core.domain.models.needsScheduleUpgrade
 import com.hifzcompanion.core.domain.usecase.UpgradeSavedScheduleUseCase
 import kotlinx.coroutines.launch
 
@@ -39,9 +39,9 @@ class HifzApp : Application(), Configuration.Provider {
         }
         applicationScope.launch {
             // Saved schedules from before the scheduler fix (after an upgrade, or after restoring an
-            // older backup) are moved back inside the review cycle once.
+            // older backup) are moved back inside the review cycle once, and the day is recorded.
             settingsRepository.getUserSettings()
-                .map { it.onboardingCompleted && it.scheduleVersion < CURRENT_SCHEDULE_VERSION }
+                .map { it.needsScheduleUpgrade }
                 .distinctUntilChanged()
                 .filter { it }
                 .collect { upgradeSavedSchedule() }

@@ -29,8 +29,13 @@ class ReviewHistorySimulationTest {
     private val zone = ZoneOffset.UTC
 
     /** What the app's card would offer every 4 weeks, accepted straight away. */
-    private inner class AcceptHistorySuggestions(start: SchedulerConfig) : SettingsCheck {
-        var settings = UserSettings(onboardingCompleted = true, rotationDays = start.rotationDays, dailyGoal = start.dailyGoal)
+    private inner class AcceptHistorySuggestions(start: Scenario) : SettingsCheck {
+        var settings = UserSettings(
+            onboardingCompleted = true,
+            rotationDays = start.config.rotationDays,
+            dailyGoal = start.config.dailyGoal,
+            schedulerSettingsBasisPages = start.memorizedPages
+        )
         val checks = mutableListOf<HistoryCheck>()
 
         override fun check(today: LocalDate, reviews: List<SimulatedReview>, pages: Collection<Progress>, config: SchedulerConfig): SchedulerConfig? {
@@ -38,7 +43,10 @@ class ReviewHistorySimulationTest {
             val stats = ReviewHistory.stats(reviews.toRecords(), pages.toList(), settings, memorized, today, zone)
             val check = SchedulerSuggestions.fromHistory(settings, memorized, stats)
             checks += check
-            val suggestion = check.suggestion ?: return null
+            // Adding pages also brings suggestions from the memorized amount, as on the card.
+            val changed = SchedulerSuggestions.isSignificantChange(settings.schedulerSettingsBasisPages, memorized)
+            val suggestion = (if (changed) SchedulerSuggestions.suggestion(settings, memorized, today, stats) else check.suggestion)
+                ?: return null
             settings = SchedulerSuggestions.accept(settings, suggestion, today)
             return settings.toSchedulerConfig()
         }
@@ -68,6 +76,8 @@ class ReviewHistorySimulationTest {
             return if (measured == 0) 0.0 else late.toDouble() / measured
         }
 
+        fun reviewsADayAtEnd(): Int = result.days.takeLast(28).filter { !it.missed }.map { it.reviewed }.average().toInt()
+
         fun lateShareFirstMonth(): Double {
             val until = result.days.first().date.plusDays(28 + 27)
             val from = until.minusDays(27)
@@ -78,7 +88,7 @@ class ReviewHistorySimulationTest {
     }
 
     private fun run(scenario: Scenario): Outcome {
-        val accept = AcceptHistorySuggestions(scenario.config)
+        val accept = AcceptHistorySuggestions(scenario)
         val result = Simulator(scenario, accept).run()
         return Outcome(result, accept.checks)
     }
@@ -96,10 +106,14 @@ class ReviewHistorySimulationTest {
         Scenario("30juz-strong-30aday", 604, RatingMix.MOSTLY_STRONG, sessionLimit = 30, days = 252),
         Scenario("30juz-mixed-50aday", 604, RatingMix.MIXED, sessionLimit = 50, days = 252),
         Scenario("15juz-strong-15aday", 300, RatingMix.MOSTLY_STRONG, sessionLimit = 15, days = 252),
-        Scenario("15juz-mixed-25aday", 300, RatingMix.MIXED, sessionLimit = 25, days = 252)
+        Scenario("15juz-mixed-25aday", 300, RatingMix.MIXED, sessionLimit = 25, days = 252),
+        // Still memorizing: the goal and the daily maximum grow along the way.
+        Scenario("15juz-mixed-learning", 300, RatingMix.MIXED, newPagesPerDay = 1, days = 252),
+        Scenario("5juz-mixed-learning", 100, RatingMix.MIXED, newPagesPerDay = 1, days = 252),
+        Scenario("15juz-strong-learning", 300, RatingMix.MOSTLY_STRONG, newPagesPerDay = 1, days = 252)
     )
 
-    private val outcomes by lazy { scenarios.associate { it.name to run(it) } }
+    private val outcomes by lazy { scenarios.parallelStream().map { it.name to run(it) }.toList().toMap() }
 
     @Test
     fun usersWhoKeepUpAreLeftAlone() {
@@ -114,6 +128,14 @@ class ReviewHistorySimulationTest {
             val outcome = outcomes.getValue(it)
             assertTrue("$it: ${outcome.lateShareAtEnd()}", outcome.lateShareAtEnd() < 0.05)
             assertTrue(it, outcome.result.configs.last().second.rotationDays > outcome.result.configs.first().second.rotationDays)
+        }
+    }
+
+    /** These users finish everything they're offered. Reading that as stopping early took one to a 60-day cycle. */
+    @Test
+    fun addingPagesIsNotMistakenForStoppingEarly() {
+        listOf("15juz-mixed-learning", "5juz-mixed-learning", "15juz-strong-learning").forEach {
+            assertTrue(it, outcomes.getValue(it).checks.none { check -> check.rule == HistoryRule.CANT_KEEP_UP })
         }
     }
 
@@ -142,12 +164,12 @@ class ReviewHistorySimulationTest {
             appendLine()
             appendLine("252 days per scenario. Every 28 days the simulated user accepts whatever the review-history rules suggest. Late: long-term reviews later than the review cycle in force, over 4 weeks.")
             appendLine()
-            appendLine("| Scenario | Rules applied, by month | Settings (cycle / goal) | Late, days 29–56 | Late, last 4 weeks |")
-            appendLine("|---|---|---|---|---|")
+            appendLine("| Scenario | Rules applied, by month | Settings (cycle / goal) | Late, days 29–56 | Late, last 4 weeks | Reviews a day, last 4 weeks |")
+            appendLine("|---|---|---|---|---|---|")
             outcomes.forEach { o ->
                 val rules = o.checks.joinToString(", ") { it.rule?.name?.lowercase() ?: "-" }
                 val settings = o.result.configs.joinToString(" → ") { (_, c) -> "${c.rotationDays}/${if (c.dailyGoal == 0) "cycle" else c.dailyGoal}" }
-                appendLine("| ${o.result.scenario.name} | $rules | $settings | ${pct(o.lateShareFirstMonth())} | ${pct(o.lateShareAtEnd())} |")
+                appendLine("| ${o.result.scenario.name} | $rules | $settings | ${pct(o.lateShareFirstMonth())} | ${pct(o.lateShareAtEnd())} | ${o.reviewsADayAtEnd()} |")
             }
         }
         File("build/simulation").apply { mkdirs() }.resolve("history-summary.md").writeText(table)

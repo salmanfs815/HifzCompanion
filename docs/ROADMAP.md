@@ -1,12 +1,12 @@
 # Roadmap
 
-Nothing here is scheduled for a release yet. Last updated 2026-12-12.
+Last updated 2026-12-18.
 
 ## Where things stand
 
-The original items 1–4 (scheduling engine, settings from the memorized amount, backup time and failure notices, simpler onboarding with the next page to memorize, weekly summary) are **built** in [PR #2](https://github.com/salmanfs815/HifzCompanion/pull/2), branch `roadmap/overnight-2026-12-11`. It isn't merged or released. CI passes on it, including the database migration test on both emulators.
+The original items 1–4 (scheduling engine, settings from the memorized amount, backup time and failure notices, simpler onboarding with the next page to memorize, weekly summary) and items A–E below were built in [PR #2](https://github.com/salmanfs815/HifzCompanion/pull/2) and released in 1.2.0. 1.2.1 fixes two mistakes in the review-history suggestions (item D).
 
-What's left, in suggested order:
+Built since, with the questions still open:
 
 | | Work | Ready to build? |
 |---|---|---|
@@ -18,7 +18,7 @@ What's left, in suggested order:
 
 **For whoever picks this up:**
 
-- Continue on the PR #2 branch while it is open, otherwise branch from `main`. Don't push to `main`.
+- Branch from `main`. Don't push to `main`.
 - Read [overnight-decisions.md](overnight-decisions.md) first. It records how items 1–4 were built and why. Where it differs from the original plans at the end of this file, it wins.
 - Run the checks in [TESTING.md](TESTING.md) before pushing. Add user-facing changes to `CHANGELOG.md` under Unreleased, and keep `docs/USER_GUIDE.md` and `docs/TESTING.md` in step.
 - Settings are never changed without the user accepting a suggestion.
