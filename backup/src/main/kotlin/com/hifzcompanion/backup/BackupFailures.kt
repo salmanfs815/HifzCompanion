@@ -16,8 +16,8 @@ data class BackupFailure(
 class DriveSignInRequiredException(message: String) : IllegalStateException(message)
 
 /**
- * Counts failed days and decides when to tell the user (docs/ROADMAP.md, "Tell the user when
- * backups keep failing"): after 3 failed days in a row, or at once when they need to sign in again.
+ * Counts failed days and decides when to tell the user (docs/overnight-decisions.md, "Backup at a set time,
+ * and failures"): after 3 failed days in a row, or at once when they need to sign in again.
  * One notification per run of failures, until a backup succeeds.
  */
 object BackupFailurePolicy {

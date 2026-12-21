@@ -11,7 +11,7 @@ data class SuggestedPage(val page: Int, val label: String)
 data class MemorizationPlan(val direction: MemorizationDirection, val memorizeBy: MemorizeBy)
 
 /**
- * Suggests the next pages to memorize (docs/ROADMAP.md, "Suggest the next page to memorize").
+ * Suggests the next pages to memorize (docs/overnight-decisions.md, "Simpler onboarding and the next page to memorize").
  * Direction applies to units (surahs or juz); pages within a unit go front to back. A unit the
  * user is partway through comes first, then the first unit in the chosen direction that isn't
  * fully memorized.

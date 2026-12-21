@@ -1,6 +1,7 @@
 package com.hifzcompanion.core.domain.usecase
 
 import com.hifzcompanion.core.domain.repository.HifzRepository
+import com.hifzcompanion.core.domain.repository.TestSwitches
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.core.domain.scheduling.ReviewHistory
 import com.hifzcompanion.core.domain.scheduling.ReviewHistoryStats
@@ -24,11 +25,14 @@ fun HifzRepository.memorizedPageCount(): Flow<Int> =
 /** The scheduler settings suggestion to show, if any (Settings and the dashboard). */
 class GetSchedulerSuggestionUseCase @Inject constructor(
     private val repository: HifzRepository,
-    private val settingsRepository: UserSettingsRepository
+    private val settingsRepository: UserSettingsRepository,
+    private val switches: TestSwitches
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(): Flow<SchedulerSuggestion?> = systemDateFlow().flatMapLatest { today ->
-        combine(settingsRepository.getUserSettings(), repository.memorizedPageCount()) { settings, memorized ->
+        combine(settingsRepository.getUserSettings(), repository.memorizedPageCount()) { saved, memorized ->
+            // The test switch makes the monthly check due every day. A dismissal still counts.
+            val settings = if (switches.showDaySpecificItems) saved.copy(schedulerSettingsCheckedOn = "") else saved
             Triple(settings, memorized, today)
         }.distinctUntilChanged().flatMapLatest { (settings, memorized, today) ->
             // Review history is only read when the card could show: after a big change in memorized

@@ -23,12 +23,18 @@ import java.io.File
  * Instrumentation arguments (`am instrument -e name value`):
  * - `run`: a name for this run's screenshots, such as `default` or `large`.
  * - `rotate`: `false` to skip the landscape check on each screen.
+ * - `day_items`: `on` when release-ui.sh turned on the app's switch that shows the day-specific
+ *   items (the weekly summary card, the scheduler suggestion and an Extra page) whatever the day;
+ *   they must then be there.
+ * - `dismiss_suggestion`: `false` to leave the scheduler suggestion for the next run.
  */
 class App {
     val device: UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private val args: Bundle = InstrumentationRegistry.getArguments()
     private val runName = args.getString("run") ?: "default"
     val rotate = args.getString("rotate") != "false"
+    val dayItems = args.getString("day_items") == "on"
+    val dismissSuggestion = args.getString("dismiss_suggestion") != "false"
     private val screenshots = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "screenshots/$runName")
         .also { it.mkdirs() }
     private var shot = 0

@@ -4,6 +4,7 @@ import com.hifzcompanion.core.domain.models.ReviewRecord
 import com.hifzcompanion.core.domain.models.UserSettings
 import com.hifzcompanion.core.domain.models.WeeklySummary
 import com.hifzcompanion.core.domain.repository.HifzRepository
+import com.hifzcompanion.core.domain.repository.TestSwitches
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.core.domain.repository.WeeklySummaryRepository
 import com.hifzcompanion.core.domain.summary.WeeklySummaries
@@ -50,7 +51,8 @@ class GetWeeklySummaryCardUseCase @Inject constructor(
     private val repository: HifzRepository,
     private val settingsRepository: UserSettingsRepository,
     private val getStats: GetDashboardStatsUseCase,
-    private val summaries: WeeklySummaryRepository
+    private val summaries: WeeklySummaryRepository,
+    private val switches: TestSwitches
 ) {
     private class SummaryDay(
         val settings: UserSettings,
@@ -59,16 +61,19 @@ class GetWeeklySummaryCardUseCase @Inject constructor(
         val progress: List<Progress>
     )
 
-    /** This week's summary while it is the summary day, kept up to date as reviews come in. */
+    /**
+     * This week's summary while it is the summary day, kept up to date as reviews come in. With
+     * [anyDay], every day is (the test switch, for the card only: nothing is saved on other days).
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun summaryDay(): Flow<SummaryDay?> = systemDateFlow().flatMapLatest { today ->
+    private fun summaryDay(anyDay: Boolean = false): Flow<SummaryDay?> = systemDateFlow().flatMapLatest { today ->
         combine(
             settingsRepository.getUserSettings(),
             getStats(),
             repository.getAllReviewEvents(),
             repository.getAllProgress()
         ) { settings, stats, events, progress ->
-            if (!settings.onboardingCompleted || !WeeklySummaries.isSummaryDay(today, settings.weeklyNotificationDay)) {
+            if (!settings.onboardingCompleted || !(anyDay || WeeklySummaries.isSummaryDay(today, settings.weeklyNotificationDay))) {
                 null
             } else {
                 SummaryDay(settings, WeeklySummaries.summarize(today, today, events, progress, stats.healthScore), events, progress)
@@ -76,7 +81,7 @@ class GetWeeklySummaryCardUseCase @Inject constructor(
         }
     }
 
-    operator fun invoke(): Flow<WeeklySummaryCard?> = summaryDay().map { day ->
+    operator fun invoke(): Flow<WeeklySummaryCard?> = summaryDay(anyDay = switches.showDaySpecificItems).map { day ->
         if (day == null || day.settings.dismissedWeeklySummary == day.summary.weekEnd.toString()) return@map null
         WeeklySummaries.card(day.summary, day.events, day.progress, summaries.latestEndingBefore(day.summary.weekStart))
     }.distinctUntilChanged()

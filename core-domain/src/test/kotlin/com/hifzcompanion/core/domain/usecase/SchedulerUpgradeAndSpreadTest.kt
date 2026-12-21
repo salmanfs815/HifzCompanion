@@ -1,5 +1,6 @@
 package com.hifzcompanion.core.domain.usecase
 
+import com.hifzcompanion.core.domain.repository.TestSwitches
 import com.hifzcompanion.core.domain.models.CURRENT_SCHEDULE_VERSION
 import com.hifzcompanion.core.domain.models.MemorizationDirection
 import com.hifzcompanion.core.domain.models.MemorizeBy
@@ -248,10 +249,10 @@ class WeeklySummaryUseCaseTest {
         val repository = MemoryRepository(listOf(Progress(1, QueueType.LONG_TERM, 0, summaryDay.plusDays(5), null, null, dateMemorized = summaryDay.minusDays(40))))
         val settings = MemorySettings(UserSettings(onboardingCompleted = true, weeklyNotificationDay = summaryDay.dayOfWeek.value))
         val summaries = MemorySummaries()
-        val stats = GetDashboardStatsUseCase(repository, GetDailyReviewTasksUseCase(repository, HifzScheduler(), settings, MemoryTodayPlans()))
+        val stats = GetDashboardStatsUseCase(repository, GetDailyReviewTasksUseCase(repository, HifzScheduler(), settings, MemoryTodayPlans(), TestSwitches.Off))
         val lastWeek = WeeklySummaries.summarize(summaryDay.minusDays(7), summaryDay.minusDays(7), emptyList(), emptyList(), healthScore = 50)
         summaries.save(lastWeek)
-        val useCase = GetWeeklySummaryCardUseCase(repository, settings, stats, summaries)
+        val useCase = GetWeeklySummaryCardUseCase(repository, settings, stats, summaries, TestSwitches.Off)
 
         val card = useCase().first()!!
         assertEquals(summaryDay, card.summary.weekEnd)
@@ -277,4 +278,44 @@ private class MemorySummaries : WeeklySummaryRepository {
     override suspend fun save(summary: WeeklySummary) { saved[summary.weekEnd] = summary; latest.value = saved.values.last() }
     override fun latest(): Flow<WeeklySummary?> = latest
     override suspend fun latestEndingBefore(date: LocalDate): WeeklySummary? = saved.headMap(date).values.lastOrNull()
+}
+
+/** The release UI tests' switch (docs/TESTING.md): day-specific items show on any day. */
+class DaySpecificItemsSwitchTest {
+    private object On : TestSwitches { override val showDaySpecificItems = true }
+
+    private val today = LocalDate.now()
+    private val pages = (1..60).map { Progress(it, QueueType.LONG_TERM, 0, today.plusDays(it % 20L + 1), null, null, dateMemorized = today.minusDays(100)) }
+
+    @Test
+    fun weeklyCardShowsOnAnyDayButNothingIsSaved() = runTest {
+        val repository = MemoryRepository(pages)
+        val notToday = today.plusDays(1).dayOfWeek.value
+        val settings = MemorySettings(UserSettings(onboardingCompleted = true, weeklyNotificationDay = notToday))
+        val summaries = MemorySummaries()
+        val stats = GetDashboardStatsUseCase(repository, GetDailyReviewTasksUseCase(repository, HifzScheduler(), settings, MemoryTodayPlans(), TestSwitches.Off))
+
+        assertEquals(null, GetWeeklySummaryCardUseCase(repository, settings, stats, summaries, TestSwitches.Off)().first())
+        val useCase = GetWeeklySummaryCardUseCase(repository, settings, stats, summaries, On)
+        val card = useCase().first()!!
+        assertEquals(today, card.summary.weekEnd)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { useCase.keepSaved() }
+        assertTrue(summaries.saved.isEmpty())
+        useCase.dismiss(card)
+        assertEquals(null, useCase().first())
+    }
+
+    @Test
+    fun suggestionCheckIsDueEveryDayAndNotNowStillHidesIt() = runTest {
+        val repository = MemoryRepository(pages)
+        // Checked today, nothing changed since: no card without the switch.
+        val settings = MemorySettings(
+            UserSettings(onboardingCompleted = true, rotationDays = 60, schedulerSettingsBasisPages = 60, schedulerSettingsCheckedOn = today.toString())
+        )
+        assertEquals(null, GetSchedulerSuggestionUseCase(repository, settings, TestSwitches.Off)().first())
+        val useCase = GetSchedulerSuggestionUseCase(repository, settings, On)
+        val suggestion = useCase().first()!!
+        UpdateSchedulerSettingsUseCase(repository, settings).dismiss(suggestion, today)
+        assertEquals(null, useCase().first())
+    }
 }

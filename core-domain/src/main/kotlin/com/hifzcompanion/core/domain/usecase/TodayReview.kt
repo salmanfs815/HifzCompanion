@@ -4,6 +4,7 @@ import com.hifzcompanion.core.domain.models.TodayPlan
 import com.hifzcompanion.scheduler.HifzScheduler
 import com.hifzcompanion.scheduler.SchedulerConfig
 import com.hifzcompanion.scheduler.models.Progress
+import com.hifzcompanion.scheduler.models.QueueType
 import java.time.LocalDate
 
 /**
@@ -70,4 +71,19 @@ object TodayReview {
     }
 
     private fun Progress.isOpen(today: LocalDate) = active && dateMemorized != null && lastReviewDate != today
+
+    /**
+     * For the test switch ([com.hifzcompanion.core.domain.repository.TestSwitches]): puts one
+     * long-term page that isn't due yet at the top of the list, so a review session shows the
+     * Extra label, unless the list already has one. It isn't saved in the day's plan.
+     */
+    fun withOneExtraPage(tasks: List<Progress>, allProgress: List<Progress>, today: LocalDate): List<Progress> {
+        if (tasks.any { it.nextReviewDate > today }) return tasks
+        val extra = allProgress
+            .filter { it.active && it.dateMemorized != null && it.queueType == QueueType.LONG_TERM }
+            .filter { it.lastReviewDate != today && it.nextReviewDate > today && tasks.none { t -> t.unitId == it.unitId } }
+            // The lowest page, so it comes early when the session is sorted by page number.
+            .minByOrNull { it.unitId } ?: return tasks
+        return listOf(extra) + tasks
+    }
 }

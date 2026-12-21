@@ -53,7 +53,7 @@ data class HistoryCheck(val rule: HistoryRule?, val suggestion: SchedulerSuggest
 }
 
 /**
- * When to suggest scheduler settings: from the number of memorized pages (docs/ROADMAP.md) and from
+ * When to suggest scheduler settings: from the number of memorized pages (docs/overnight-decisions.md) and from
  * review history (docs/review-history-suggestions.md). Always a suggestion: nothing here changes
  * settings by itself.
  */

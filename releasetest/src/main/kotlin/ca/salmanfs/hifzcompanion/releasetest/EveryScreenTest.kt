@@ -2,6 +2,7 @@ package ca.salmanfs.hifzcompanion.releasetest
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
 import ca.salmanfs.hifzcompanion.releasetest.App.Companion.dashboard
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -44,15 +45,24 @@ class EveryScreenTest {
         reviewSession()
     }
 
-    /** Cards that depend on the day and the data: exercised when shown, and listed in the report. */
+    /**
+     * Cards that depend on the day and the data: listed in the report. With the app's switch on
+     * (`day_items`) they must be there; otherwise they are exercised when shown.
+     */
     private fun dashboardCards() {
-        app.scrollTo("Suggested review plan")?.let {
+        val suggestion = app.scrollTo("Suggested review plan")
+        if (suggestion == null && app.dayItems) app.waitFor(By.text("Suggested review plan"), "the scheduler suggestion")
+        if (suggestion != null) {
             app.note("scheduler suggestion")
             app.screenshot("scheduler-suggestion")
-            app.scrollToAndTap("Not now")
-            app.waitGone(By.text("Suggested review plan"), "The scheduler suggestion")
+            if (app.dismissSuggestion) {
+                app.scrollToAndTap("Not now")
+                app.waitGone(By.text("Suggested review plan"), "The scheduler suggestion")
+            }
         }
-        app.find(By.desc("Dismiss weekly summary"))?.let {
+        val weekly = app.scrollTo(By.desc("Dismiss weekly summary"))
+        if (weekly == null && app.dayItems) app.waitFor(By.desc("Dismiss weekly summary"), "the weekly summary card")
+        if (weekly != null) {
             app.note("weekly summary card")
             app.screenshot("weekly-summary")
         }
@@ -78,10 +88,10 @@ class EveryScreenTest {
             app.scrollToAndTap(card)
             app.waitGone(dashboard, "The dashboard, after opening $card,")
             app.checkScreen("queue-$title", By.text(title))
+            // The rows load a moment after the title, also after rotating back.
+            app.waitFor(By.text(Pattern.compile("Page \\d+|No pages in this list\\.")), "Pages or an empty list in $title")
             val firstPage = app.find(pageRow)
-            if (firstPage == null) {
-                app.waitFor(By.text("No pages in this list."), "Pages or an empty list in $title")
-            } else {
+            if (firstPage != null) {
                 val label = firstPage.text
                 firstPage.click()
                 app.waitGone(By.text(title), "The $title list, after opening $label,")
@@ -139,22 +149,52 @@ class EveryScreenTest {
             return
         }
         app.scrollToAndTap("Start Today's Session")
+        extraExplanationShownByItself()
         // Wait for the session first, so the number isn't read off the dashboard on its way out.
         app.waitFor(By.text("How was your recitation?"), "the review session")
         val pageNumber = app.waitFor(By.text(Pattern.compile("\\d{1,3}")), "the page number").text
         app.checkScreen("review-session", By.text("Review Session"), By.text(pageNumber))
-        app.find(By.textStartsWith("Extra · due in"))?.let {
-            it.click()
-            app.waitFor(By.text("Extra pages"), "the Extra explanation")
-            app.note("extra pages explanation")
-            app.screenshot("extra-explanation")
-            app.tap(By.text("Got it"), "Got it")
-        }
+        extraPage()
         app.scrollToAndTap("Strong")
         assertEquals(App.PACKAGE, app.device.currentPackageName)
         app.screenshot("after-rating")
         app.tap(By.desc("Close"), "Close")
         app.back(dashboard, "the dashboard")
+    }
+
+    /** The first Extra page explains itself in a dialog over the session. */
+    private fun extraExplanationShownByItself() {
+        val explanation = By.text("Extra pages")
+        app.device.wait(Until.hasObject(By.text(Pattern.compile("How was your recitation\\?|Extra pages"))), App.TIMEOUT)
+        if (app.find(explanation) == null) return
+        app.note("extra pages explanation, shown by itself")
+        app.screenshot("extra-explanation")
+        app.tap(By.text("Got it"), "Got it")
+        app.waitGone(explanation, "The Extra explanation")
+    }
+
+    /**
+     * The Extra label opens the explanation. With the switch on, the session has an Extra page;
+     * where depends on the sort order, so this skips pages until it comes up.
+     */
+    private fun extraPage() {
+        val label = By.textStartsWith("Extra · due in")
+        val explanation = By.text("Extra pages")
+        if (app.dayItems) {
+            val total = app.reach(By.text(Pattern.compile("\\d+ / \\d+")), "the session's page count").text.substringAfter("/ ").toInt()
+            var skipped = 0
+            while (app.find(label) == null && skipped++ < total) {
+                app.scrollToAndTap("Skip for now")
+                extraExplanationShownByItself()
+            }
+            app.reach(label, "an Extra page in the review session")
+        }
+        (app.find(label) ?: return).click()
+        app.waitFor(explanation, "the Extra explanation")
+        app.note("extra pages explanation, from the label")
+        app.screenshot("extra-explanation-tapped")
+        app.tap(By.text("Got it"), "Got it")
+        app.waitGone(explanation, "The Extra explanation")
     }
 
     private companion object {

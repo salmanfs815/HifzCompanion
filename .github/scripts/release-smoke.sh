@@ -6,6 +6,8 @@
 #   4. Upgrade with real data: install 1.1.2 (FIXTURE_BASE_APK, the release whose formats
 #      .github/scripts/upgrade_fixture.py writes), give it a prepared database and settings,
 #      open it, upgrade, open the new version, and compare the data before and after.
+#      The upgraded data is left in place, as it was before the last random input, for
+#      release-ui.sh.
 # Fails if the app crashes (or stops responding) at any point, or if the upgrade loses
 # or wrongly changes data. R8-shrunk code isn't covered by the unit or instrumented
 # tests, which is why this exists.
@@ -118,5 +120,17 @@ python3 "$(dirname "$0")/upgrade_fixture.py" check "$OUT/data-before" "$OUT/data
 launch
 monkey 44 data-head
 check_alive_and_no_crash data-head
+
+# release-ui.sh runs next on this data. The monkey can press "Not now" or "Use these" on the
+# scheduler suggestion, dismiss the weekly summary card or change settings, and the app rightly
+# keeps those choices even with the test switch on, so put the upgraded data back as it was
+# before the monkey.
+adb shell am force-stop "$PKG"
+adb shell "rm -f $DATA/databases/hifz_companion.db* $DATA/files/datastore/user_settings.preferences_pb"
+for f in hifz_companion.db hifz_companion.db-wal hifz_companion.db-shm; do
+  if [ -f "$OUT/data-after/$f" ]; then adb push "$OUT/data-after/$f" "$DATA/databases/$f" >/dev/null; fi
+done
+adb push "$OUT/data-after/user_settings.preferences_pb" "$DATA/files/datastore/user_settings.preferences_pb" >/dev/null
+adb shell "chown -R $APP_UID:$APP_UID $DATA/databases $DATA/files && chcon -R $APP_CONTEXT $DATA/databases $DATA/files"
 adb unroot >/dev/null 2>&1 || true
 echo "Upgrade with real data passed"
