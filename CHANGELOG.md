@@ -4,6 +4,8 @@ All notable user-facing changes are documented here.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-20
+
 ### Added
 
 - **Select all** and **Clear all** on the Surahs and Juz tabs when choosing memorized pages, at setup and in Current memorization.
@@ -15,11 +17,6 @@ All notable user-facing changes are documented here.
 ### Fixed
 
 - Today's review list no longer changes while you review. Each page stays on it until you review it, and pages you log that weren't on the list come on top of the day's pages. Before, every page you logged counted against the day's goal and daily maximum, so a page on the list could move to the next day and sometimes come back later.
-
-## [1.2.1] - 2026-12-18
-
-### Fixed
-
 - While you were still memorizing new pages, days when you finished every review could be counted as days you stopped early, so the app suggested a longer and longer review cycle. Each day is now compared with the goal and daily maximum you had then.
 - After upgrading from 1.1 or restoring its backup, suggestions from your review history wait until there are 4 weeks of reviews under the new daily limits. Before, finishing everything the old version offered could count as stopping early.
 

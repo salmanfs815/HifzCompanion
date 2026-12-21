@@ -82,7 +82,7 @@ fun ManualLogScreen(viewModel: ManualLogViewModel, onBack: () -> Unit) {
             ) {
                 Icon(Icons.Rounded.CheckCircle, null, Modifier.size(80.dp), tint = MaterialTheme.colorScheme.primary)
                 Text("Progress updated", style = MaterialTheme.typography.headlineSmall)
-                Text("These pages were rescheduled and removed from today's queue.")
+                Text("These pages were rescheduled. Any that were on today's list are done for today.")
                 Spacer(Modifier.height(24.dp))
                 Button(onClick = onBack) { Text("Back to dashboard") }
             }
