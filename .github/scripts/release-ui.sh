@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # UI Automator tests on the installed release build (the releasetest module), run after
 # release-smoke.sh, which leaves the upgraded 1.1.2 data in place:
-#   1. Every screen, each also in landscape, with screenshots.
+#   1. Every screen, each also in landscape, with screenshots. The app's test switch is on for
+#      this and step 2, so the weekly summary card, the scheduler suggestion and an Extra page
+#      show whatever the day.
 #   2. Every screen again with large text and display size, with screenshots.
 #   3. Reminder alarms, delivery in deep idle and after a reboot (reminders.sh).
 #   4. A fresh install with Wi-Fi and mobile data off (clears the app's data, so it runs last).
@@ -41,14 +43,26 @@ run_tests() {
   fi
 }
 
+# The test switch (FileTestSwitches in the app): a file in the app's private storage, which only
+# root can create. It takes the app's owner and SELinux label, as release-smoke.sh does.
+SWITCH_DATA=/data/data/$PKG/files
+SWITCH="$SWITCH_DATA/test-show-day-specific-items"
+become_root
+APP_UID=$(adb shell stat -c %u "/data/data/$PKG" | tr -d '\r')
+APP_CONTEXT=$(adb shell ls -Zd "/data/data/$PKG" | tr -d '\r' | awk '{print $1}')
+adb shell "mkdir -p $SWITCH_DATA && touch $SWITCH && chown $APP_UID:$APP_UID $SWITCH_DATA $SWITCH && chcon $APP_CONTEXT $SWITCH_DATA $SWITCH"
+adb shell ls -lZ "$SWITCH" || echo "::error::Couldn't turn on the test switch"
+
 CLASS=ca.salmanfs.hifzcompanion.releasetest
-run_tests ui-every-screen -e class "$CLASS.EveryScreenTest" -e run default
+# The suggestion is left for the large-text run, which dismisses it.
+run_tests ui-every-screen -e class "$CLASS.EveryScreenTest" -e run default -e day_items on -e dismiss_suggestion false
 
 DENSITY=$(adb shell wm density | tr -d '\r' | grep -oE 'Physical density: [0-9]+' | grep -oE '[0-9]+')
 adb shell settings put system font_scale 1.3
 adb shell wm density $((${DENSITY:-420} * 5 / 4))
 sleep 3
-run_tests ui-every-screen-large -e class "$CLASS.EveryScreenTest" -e run large -e rotate false
+run_tests ui-every-screen-large -e class "$CLASS.EveryScreenTest" -e run large -e rotate false -e day_items on
+adb shell rm -f "$SWITCH"
 adb shell settings put system font_scale 1.0
 adb shell wm density reset
 sleep 3

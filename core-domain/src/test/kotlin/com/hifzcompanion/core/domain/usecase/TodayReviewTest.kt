@@ -1,5 +1,6 @@
 package com.hifzcompanion.core.domain.usecase
 
+import com.hifzcompanion.core.domain.repository.TestSwitches
 import com.hifzcompanion.core.domain.models.ReviewRecord
 import com.hifzcompanion.core.domain.models.ReviewType
 import com.hifzcompanion.core.domain.models.TodayPlan
@@ -71,7 +72,7 @@ class TodayReviewTest {
         val repository = TodayRepository(pages())
         val settingsRepository = TodaySettings(settings)
         val plans = MemoryTodayPlans()
-        val tasks = GetDailyReviewTasksUseCase(repository, scheduler, settingsRepository, plans)
+        val tasks = GetDailyReviewTasksUseCase(repository, scheduler, settingsRepository, plans, TestSwitches.Off)
         val log = LogManualReviewUseCase(repository, settingsRepository, scheduler)
         suspend fun today() = tasks().first().map { it.unitId }
 
@@ -137,6 +138,26 @@ class TodayReviewTest {
         val tasks = TodayReview.tasks(pages() + added, plan, today, config, 0, scheduler).tasks
         assertEquals(listOf(562, 100), tasks.map { it.unitId })
     }
+
+    @Test
+    fun testSwitchPutsOneExtraPageFirstWithoutSavingIt() = runTest {
+        val repository = TodayRepository(pages())
+        val settingsRepository = TodaySettings(settings)
+        val plans = MemoryTodayPlans()
+        val on = object : TestSwitches { override val showDaySpecificItems = true }
+        val tasks = GetDailyReviewTasksUseCase(repository, scheduler, settingsRepository, plans, on)
+        val first = tasks().first()
+        val extra = first.first()
+        assertTrue(extra.nextReviewDate > today)
+        assertEquals(start, first.drop(1).map { it.unitId })
+        assertEquals(start, plans.saved.value!!.pageIds)
+
+        // Once reviewed, another page not yet due takes its place.
+        LogManualReviewUseCase(repository, settingsRepository, scheduler)(listOf(extra.unitId), ReviewResult.STRONG, newlyMemorized = false)
+        val next = tasks().first()
+        assertTrue(next.first().unitId != extra.unitId && next.first().nextReviewDate > today)
+        assertEquals(start, next.drop(1).map { it.unitId })
+    }
 }
 
 private class TodaySettings(initial: UserSettings) : UserSettingsRepository {
@@ -173,4 +194,5 @@ private class TodayRepository(initial: List<Progress>) : HifzRepository {
         events.map { list -> list.filter { it.second == date }.map { it.first }.distinct().size }
 
     override suspend fun deleteProgressAndHistory(unitId: Int) { progress.update { it - unitId } }
+
 }

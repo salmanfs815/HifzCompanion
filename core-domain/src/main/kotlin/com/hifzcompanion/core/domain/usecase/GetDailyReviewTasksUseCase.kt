@@ -1,6 +1,7 @@
 package com.hifzcompanion.core.domain.usecase
 
 import com.hifzcompanion.core.domain.repository.HifzRepository
+import com.hifzcompanion.core.domain.repository.TestSwitches
 import com.hifzcompanion.core.domain.repository.TodayPlanRepository
 import com.hifzcompanion.scheduler.HifzScheduler
 import com.hifzcompanion.scheduler.models.Progress
@@ -17,7 +18,8 @@ class GetDailyReviewTasksUseCase @Inject constructor(
     private val repository: HifzRepository,
     private val scheduler: HifzScheduler,
     private val settingsRepository: UserSettingsRepository,
-    private val planRepository: TodayPlanRepository
+    private val planRepository: TodayPlanRepository,
+    private val switches: TestSwitches
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(): Flow<List<Progress>> {
@@ -31,7 +33,7 @@ class GetDailyReviewTasksUseCase @Inject constructor(
                 val result = TodayReview.tasks(allProgress, plan, today, settings.toSchedulerConfig(), reviewedToday, scheduler)
                 // Only once setup is finished, so the plan is worked out with the pages chosen there.
                 if (settings.onboardingCompleted) result.newPlan?.let { planRepository.save(it) }
-                result.tasks
+                if (switches.showDaySpecificItems) TodayReview.withOneExtraPage(result.tasks, allProgress, today) else result.tasks
             }
         }
     }

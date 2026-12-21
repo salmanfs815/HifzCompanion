@@ -11,7 +11,7 @@ data class RecommendedSettings(val rotationDays: Int, val dailyGoal: Int)
  * Derives every scheduler number from the number of memorized pages, so nothing depends on fixed
  * defaults that only suit a middle-sized hifz.
  *
- * Reference points (docs/ROADMAP.md): a small hifz cycles every 5–7 days with a minimum of 3–5
+ * Reference points (docs/overnight-decisions.md): a small hifz cycles every 5–7 days with a minimum of 3–5
  * pages; a middle one every 14 days; the whole Quran every 15 days at about 40 long-term pages a
  * day with a daily maximum of about 60. Long-term load tops out at about 40 pages a day: above that
  * the rotation gets longer instead.

@@ -21,7 +21,7 @@ class RecordReviewUseCase @Inject constructor(
         val today = LocalDate.now()
         val settings = settingsRepository.getUserSettings().first()
         val config = settings.toSchedulerConfig()
-        // Long-term reviews go on a day with room, so the rotation stays even (docs/ROADMAP.md).
+        // Long-term reviews go on a day with room, so the rotation stays even (docs/overnight-decisions.md).
         val load = DueLoad.forReview(repository.getAllProgress().first(), config, progress.unitId)
         val nextProgress = scheduler.scheduleNext(progress, result, today, config, load)
         repository.updateProgress(nextProgress)

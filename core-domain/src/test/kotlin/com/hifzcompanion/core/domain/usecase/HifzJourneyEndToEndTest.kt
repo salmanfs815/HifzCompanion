@@ -1,5 +1,6 @@
 package com.hifzcompanion.core.domain.usecase
 
+import com.hifzcompanion.core.domain.repository.TestSwitches
 import com.hifzcompanion.core.domain.models.ReviewRecord
 import com.hifzcompanion.core.domain.models.ReviewType
 import com.hifzcompanion.core.domain.models.UserSettings
@@ -42,7 +43,7 @@ class HifzJourneyEndToEndTest {
         assertEquals(today.plusDays(1), repository.progress.value.getValue(2).nextReviewDate)
 
         // Page 2 isn't due yet; it is offered as an Extra page to reach the daily minimum.
-        val beforeReview = GetDailyReviewTasksUseCase(repository, scheduler, settingsRepository, plans)().first()
+        val beforeReview = GetDailyReviewTasksUseCase(repository, scheduler, settingsRepository, plans, TestSwitches.Off)().first()
         assertEquals(listOf(1, 2), beforeReview.map { it.unitId })
 
         RecordReviewUseCase(repository, scheduler, settingsRepository)(
@@ -56,8 +57,8 @@ class HifzJourneyEndToEndTest {
         assertEquals(QueueType.RECOVERY_WEAK, reviewed.queueType)
         assertEquals(ReviewType.SCHEDULED, repository.events.single().reviewType)
         assertEquals(90, repository.events.single().durationSeconds)
-        assertFalse(GetDailyReviewTasksUseCase(repository, scheduler, settingsRepository, plans)().first().any { it.unitId == 1 })
-        val stats = GetDashboardStatsUseCase(repository, GetDailyReviewTasksUseCase(repository, scheduler, settingsRepository, plans))().first()
+        assertFalse(GetDailyReviewTasksUseCase(repository, scheduler, settingsRepository, plans, TestSwitches.Off)().first().any { it.unitId == 1 })
+        val stats = GetDashboardStatsUseCase(repository, GetDailyReviewTasksUseCase(repository, scheduler, settingsRepository, plans, TestSwitches.Off))().first()
         assertEquals(1, stats.recoveryCount)
         assertEquals(1, stats.todayProgressPages)
         assertEquals(2, stats.totalProgressPages)
