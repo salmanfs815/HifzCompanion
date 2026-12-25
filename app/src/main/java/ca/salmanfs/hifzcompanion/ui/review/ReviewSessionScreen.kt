@@ -4,6 +4,7 @@ import com.hifzcompanion.core.ui.FitText
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -13,8 +14,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -23,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.salmanfs.hifzcompanion.ui.components.SortOrderMenu
 import com.hifzcompanion.scheduler.models.ReviewResult
 import com.hifzcompanion.core.domain.quran.QuranMetadata
+import com.hifzcompanion.core.domain.usecase.WholeSurah
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,7 +83,11 @@ fun ReviewSessionScreen(
                                 daysAhead = state.currentDaysAhead,
                                 onRate = viewModel::submitRating,
                                 onSkip = viewModel::skipCurrentPage,
-                                onExtraLabel = viewModel::showExtraExplanation
+                                onExtraLabel = viewModel::showExtraExplanation,
+                                wholeSurah = state.wholeSurah,
+                                wholeSurahChosen = state.wholeSurahChosen,
+                                onChooseWholeSurah = viewModel::chooseWholeSurah,
+                                saveFailed = state.saveFailed
                             )
                         }
                     }
@@ -97,8 +105,16 @@ fun ReviewContent(
     daysAhead: Long,
     onRate: (ReviewResult) -> Unit,
     onSkip: () -> Unit,
-    onExtraLabel: () -> Unit = {}
+    onExtraLabel: () -> Unit = {},
+    wholeSurah: WholeSurah? = null,
+    wholeSurahChosen: Boolean = false,
+    onChooseWholeSurah: (Boolean) -> Unit = {},
+    saveFailed: Boolean = false
 ) {
+    val rating: @Composable () -> Unit = {
+        if (wholeSurah != null) WholeSurahChoice(wholeSurah, wholeSurahChosen, onChooseWholeSurah)
+        RatingButtons(onRate, saveFailed)
+    }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 600.dp && maxHeight < 560.dp) {
             // A phone held sideways: too short to stack everything.
@@ -114,7 +130,7 @@ fun ReviewContent(
                 Column(
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally
-                ) { RatingButtons(onRate) }
+                ) { rating() }
             }
         } else {
             Column(
@@ -128,7 +144,7 @@ fun ReviewContent(
             ) {
                 PageToReview(pageId, current, total, daysAhead, onSkip, onExtraLabel)
                 Spacer(modifier = Modifier.weight(1f))
-                RatingButtons(onRate)
+                rating()
                 Spacer(modifier = Modifier.height(32.dp))
             }
         }
@@ -203,9 +219,57 @@ private fun PageToReview(
     }
 }
 
+/** Offered on a page of a short surah: the next rating is for all its pages instead of this one. */
 @Composable
-private fun RatingButtons(onRate: (ReviewResult) -> Unit) {
+private fun WholeSurahChoice(wholeSurah: WholeSurah, chosen: Boolean, onChoose: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .padding(vertical = 12.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(
+                if (chosen) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer
+            )
+            .toggleable(value = chosen, role = Role.Checkbox, onValueChange = onChoose)
+            .padding(end = 16.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // The row handles taps and accessibility, so the checkbox itself is display-only.
+        Checkbox(checked = chosen, onCheckedChange = null, modifier = Modifier.padding(12.dp))
+        Column(Modifier.weight(1f, fill = false)) {
+            Text("Rate all of ${wholeSurah.surah.name}", style = MaterialTheme.typography.titleSmall)
+            Text(wholeSurahPagesLabel(wholeSurah), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+/** "Pages 577–578", and which pages of the surah keep a rating from earlier today. */
+internal fun wholeSurahPagesLabel(wholeSurah: WholeSurah): String {
+    val pages = "Pages ${pageRanges(wholeSurah.pages)}"
+    val reviewed = wholeSurah.reviewedToday
+    if (reviewed.isEmpty()) return pages
+    return "$pages. Already rated today: ${pageRanges(reviewed)}"
+}
+
+/** Sorted page numbers with runs shortened: 577–578, or 507–508, 510. */
+private fun pageRanges(pages: List<Int>): String {
+    val runs = mutableListOf<IntRange>()
+    for (page in pages) {
+        if (runs.lastOrNull()?.last == page - 1) runs[runs.lastIndex] = runs.last().first..page else runs += page..page
+    }
+    return runs.joinToString { if (it.first == it.last) "${it.first}" else "${it.first}–${it.last}" }
+}
+
+@Composable
+private fun RatingButtons(onRate: (ReviewResult) -> Unit, saveFailed: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        if (saveFailed) {
+            Text(
+                "Couldn't save this rating. Tap it again to retry.",
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+        }
         Text(
             text = "How was your recitation?",
             style = MaterialTheme.typography.titleMedium,

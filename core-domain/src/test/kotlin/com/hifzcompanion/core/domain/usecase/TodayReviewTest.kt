@@ -1,6 +1,7 @@
 package com.hifzcompanion.core.domain.usecase
 
 import com.hifzcompanion.core.domain.repository.TestSwitches
+import com.hifzcompanion.core.domain.models.PageReview
 import com.hifzcompanion.core.domain.models.ReviewRecord
 import com.hifzcompanion.core.domain.models.ReviewType
 import com.hifzcompanion.core.domain.models.TodayPlan
@@ -90,6 +91,27 @@ class TodayReviewTest {
         val stats = GetDashboardStatsUseCase(repository, tasks)().first()
         assertEquals(4, stats.todayProgressPages)
         assertEquals(15, stats.totalProgressPages)
+    }
+
+    /** Rating a whole surah from one page in the session mustn't move other pages off the list either. */
+    @Test
+    fun ratingAWholeSurahTakesOnlyItsPagesOffTheList() = runTest {
+        val repository = TodayRepository(pages())
+        val settingsRepository = TodaySettings(settings)
+        val tasks = GetDailyReviewTasksUseCase(repository, scheduler, settingsRepository, MemoryTodayPlans(), TestSwitches.Off)
+        val record = RecordReviewUseCase(repository, scheduler, settingsRepository)
+        assertEquals(start, tasks().first().map { it.unitId })
+
+        // Al-Qalam is pages 564 to 566, and only 565 is on the list; Al-Haqqah is 567 and 568, and only 568 is.
+        for ((page, others) in listOf(565 to listOf(564, 566), 568 to listOf(567))) {
+            val all = repository.progress.value
+            record(listOf(all.getValue(page)), ReviewResult.GOOD, extra = others.map { all.getValue(it) })
+        }
+
+        assertEquals(start - 565 - 568, tasks().first().map { it.unitId })
+        val stats = GetDashboardStatsUseCase(repository, tasks)().first()
+        assertEquals(5, stats.todayProgressPages)
+        assertEquals(start.size + 3, stats.totalProgressPages)
     }
 
     /** What happened before: the list was worked out again after each log. */
@@ -190,6 +212,10 @@ private class TodayRepository(initial: List<Progress>) : HifzRepository {
         events.update { it + (unitId to date) }
     }
 
+    override suspend fun recordReviews(reviews: List<PageReview>) = reviews.forEach {
+        updateProgress(it.next)
+        recordReview(it.next.unitId, it.result, it.date, it.type, it.durationSeconds, it.notes)
+    }
     override fun getReviewCountForDate(date: LocalDate): Flow<Int> =
         events.map { list -> list.filter { it.second == date }.map { it.first }.distinct().size }
 

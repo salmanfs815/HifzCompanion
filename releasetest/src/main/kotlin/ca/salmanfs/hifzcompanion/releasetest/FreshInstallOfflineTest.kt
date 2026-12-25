@@ -62,6 +62,7 @@ class FreshInstallOfflineTest {
         if (app.scrollTo("Start Today's Session") != null) {
             app.scrollToAndTap("Start Today's Session")
             app.waitFor(By.text("Review Session"), "the review session")
+            rateAWholeSurah()
             app.scrollToAndTap("Strong")
             app.note("review completed in a session")
             app.screenshot("offline-review")
@@ -83,5 +84,22 @@ class FreshInstallOfflineTest {
         app.waitFor(By.textStartsWith("Page "), "the review in today's activity")
         app.screenshot("offline-activity")
         app.assertInApp("at the end")
+    }
+    /**
+     * Setup puts the first pages of Juz 30 on day 1, among them both pages of An-Nazi'at (583 and
+     * 584). One rating covers both.
+     */
+    private fun rateAWholeSurah() {
+        val position = Pattern.compile("\\d+ / \\d+")
+        val total = app.reach(By.text(position), "the session's page count").text.substringAfter("/ ").toInt()
+        val wholeSurah = "Rate all of An-Nazi'at"
+        var skipped = 0
+        while (app.find(By.text("583")) == null && skipped++ < total) app.scrollToAndTap("Skip for now")
+        app.scrollToAndTap(wholeSurah)
+        app.waitFor(By.text("Pages 583–584"), "the pages of the surah")
+        app.screenshot("whole-surah")
+        app.scrollToAndTap("Strong")
+        app.reach(By.text("3 / $total"), "the session after rating two pages at once")
+        app.note("a whole surah rated in a session")
     }
 }

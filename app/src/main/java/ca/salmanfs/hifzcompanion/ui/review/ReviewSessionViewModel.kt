@@ -3,10 +3,13 @@ package ca.salmanfs.hifzcompanion.ui.review
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hifzcompanion.core.domain.models.SessionSortOrder
+import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.core.domain.usecase.GetDailyReviewTasksUseCase
 import com.hifzcompanion.core.domain.usecase.inSessionOrder
 import com.hifzcompanion.core.domain.usecase.RecordReviewUseCase
+import com.hifzcompanion.core.domain.usecase.WholeSurah
+import com.hifzcompanion.core.domain.usecase.withReviewedTogether
 import com.hifzcompanion.scheduler.models.Progress
 import com.hifzcompanion.scheduler.models.ReviewResult
 import com.hifzcompanion.notifications.ReviewNotificationManager
@@ -23,7 +26,13 @@ sealed interface ReviewUiState {
         val currentIndex: Int,
         val isFinished: Boolean = false,
         val sortOrder: SessionSortOrder = SessionSortOrder.PRIORITY,
-        val today: LocalDate = LocalDate.now()
+        val today: LocalDate = LocalDate.now(),
+        /** Every tracked page, including those not on today's list, as of the last review saved. */
+        val progressByPage: Map<Int, Progress> = emptyMap(),
+        /** Whether the next rating is for [wholeSurah] instead of the current page. Off again on every page. */
+        val wholeSurahChosen: Boolean = false,
+        val saving: Boolean = false,
+        val saveFailed: Boolean = false
     ) : ReviewUiState {
         val currentPageProgress: Progress? = if (currentIndex < tasks.size) tasks[currentIndex] else null
 
@@ -31,6 +40,10 @@ sealed interface ReviewUiState {
         val currentDaysAhead: Long = currentPageProgress
             ?.let { java.time.temporal.ChronoUnit.DAYS.between(today, it.nextReviewDate) }
             ?.coerceAtLeast(0) ?: 0
+
+        /** The short surah the current page is part of, when it can be rated as a whole. */
+        val wholeSurah: WholeSurah? = currentPageProgress
+            ?.let { WholeSurah.forPage(it.unitId, progressByPage, today) }
     }
 }
 
@@ -38,6 +51,7 @@ sealed interface ReviewUiState {
 class ReviewSessionViewModel @Inject constructor(
     private val getDailyReviewTasksUseCase: GetDailyReviewTasksUseCase,
     private val recordReviewUseCase: RecordReviewUseCase,
+    private val repository: HifzRepository,
     private val notificationManager: ReviewNotificationManager,
     private val settingsRepository: UserSettingsRepository
 ) : ViewModel() {
@@ -62,7 +76,8 @@ class ReviewSessionViewModel @Inject constructor(
                         tasks = tasks.inSessionOrder(order),
                         currentIndex = 0,
                         isFinished = tasks.isEmpty(),
-                        sortOrder = order
+                        sortOrder = order,
+                        progressByPage = allProgress()
                     )
                     if (tasks.isEmpty()) notificationManager.dismissDailyReminders()
                     explainExtraPagesIfFirstTime()
@@ -71,19 +86,47 @@ class ReviewSessionViewModel @Inject constructor(
         }
     }
 
+    private suspend fun allProgress() = repository.getAllProgress().first().associateBy { it.unitId }
+
+    /** Whether the next rating is for the whole surah; it goes back to the page alone after each rating or skip. */
+    fun chooseWholeSurah(chosen: Boolean) {
+        val currentState = _uiState.value as? ReviewUiState.Session ?: return
+        if (currentState.saving || currentState.wholeSurah == null) return
+        _uiState.value = currentState.copy(wholeSurahChosen = chosen)
+    }
+
+    /** Rates the current page, or the whole surah if chosen, and moves on to the next page not rated yet. */
     fun submitRating(result: ReviewResult) {
         val currentState = _uiState.value as? ReviewUiState.Session ?: return
         val currentProgress = currentState.currentPageProgress ?: return
+        // A second tap before the first is saved would rate the same pages twice.
+        if (currentState.saving) return
+        _uiState.value = currentState.copy(saving = true, saveFailed = false)
+
+        val pages = currentState.wholeSurah?.takeIf { currentState.wholeSurahChosen }?.pages
+            ?: listOf(currentProgress.unitId)
+        val listed = currentState.tasks.drop(currentState.currentIndex).filter { it.unitId in pages }
+        val extra = (pages - listed.map { it.unitId }.toSet()).mapNotNull { currentState.progressByPage[it] }
 
         viewModelScope.launch {
-            recordReviewUseCase(currentProgress, result)
-            
-            val nextIndex = currentState.currentIndex + 1
+            runCatching { recordReviewUseCase(listed, result, extra) }.onFailure {
+                _uiState.value = currentState.copy(saveFailed = true)
+                return@launch
+            }
+
+            val nextIndex = currentState.currentIndex + listed.size
+            val nextState = currentState.copy(
+                tasks = currentState.tasks.withReviewedTogether(currentState.currentIndex, pages),
+                currentIndex = nextIndex,
+                progressByPage = allProgress(),
+                wholeSurahChosen = false,
+                saveFailed = false
+            )
             if (nextIndex < currentState.tasks.size) {
-                _uiState.value = currentState.copy(currentIndex = nextIndex)
+                _uiState.value = nextState
                 explainExtraPagesIfFirstTime()
             } else {
-                _uiState.value = currentState.copy(currentIndex = nextIndex, isFinished = true)
+                _uiState.value = nextState.copy(isFinished = true)
                 notificationManager.dismissDailyReminders()
             }
         }
@@ -91,13 +134,13 @@ class ReviewSessionViewModel @Inject constructor(
 
     fun skipCurrentPage() {
         val currentState = _uiState.value as? ReviewUiState.Session ?: return
-        if (currentState.isFinished || currentState.currentIndex >= currentState.tasks.lastIndex) return
+        if (currentState.saving || currentState.isFinished || currentState.currentIndex >= currentState.tasks.lastIndex) return
         val current = currentState.tasks[currentState.currentIndex]
         val reordered = currentState.tasks.toMutableList().apply {
             removeAt(currentState.currentIndex)
             add(current)
         }
-        _uiState.value = currentState.copy(tasks = reordered)
+        _uiState.value = currentState.copy(tasks = reordered, wholeSurahChosen = false, saveFailed = false)
         viewModelScope.launch { explainExtraPagesIfFirstTime() }
     }
 
@@ -126,11 +169,13 @@ class ReviewSessionViewModel @Inject constructor(
     /** Re-orders only the pages not yet reviewed and remembers the choice. */
     fun setSortOrder(order: SessionSortOrder) {
         val currentState = _uiState.value as? ReviewUiState.Session ?: return
-        if (currentState.sortOrder == order) return
+        if (currentState.saving || currentState.sortOrder == order) return
         val reviewed = currentState.tasks.take(currentState.currentIndex)
         val remainingIds = currentState.tasks.drop(currentState.currentIndex).map { it.unitId }.toSet()
         val remaining = priorityTasks.filter { it.unitId in remainingIds }.inSessionOrder(order)
-        _uiState.value = currentState.copy(tasks = reviewed + remaining, sortOrder = order)
+        _uiState.value = currentState.copy(
+            tasks = reviewed + remaining, sortOrder = order, wholeSurahChosen = false, saveFailed = false
+        )
         viewModelScope.launch {
             val settings = settingsRepository.getUserSettings().first()
             settingsRepository.updateUserSettings(settings.copy(sessionSortOrder = order))

@@ -8,6 +8,7 @@ import com.hifzcompanion.scheduler.models.Progress
 import com.hifzcompanion.scheduler.models.QueueType
 import com.hifzcompanion.scheduler.models.ReviewResult
 import com.hifzcompanion.scheduler.models.SchedulerStage
+import com.hifzcompanion.core.domain.models.PageReview
 import com.hifzcompanion.core.domain.models.ReviewRecord
 import com.hifzcompanion.core.domain.models.ReviewType
 import kotlinx.coroutines.flow.Flow
@@ -55,21 +56,37 @@ class HifzRepositoryImpl @Inject constructor(
         durationSeconds: Int,
         notes: String?
     ) {
+        hifzDao.insertReviewEvent(reviewEvent(unitId, result, date, reviewType, durationSeconds, notes))
+    }
+
+    override suspend fun recordReviews(reviews: List<PageReview>) {
+        hifzDao.insertReviews(
+            pages = reviews.map { it.next.toEntity() },
+            events = reviews.map { reviewEvent(it.next.unitId, it.result, it.date, it.type, it.durationSeconds, it.notes) }
+        )
+    }
+
+    private fun reviewEvent(
+        unitId: Int,
+        result: ReviewResult,
+        date: LocalDate,
+        reviewType: ReviewType,
+        durationSeconds: Int,
+        notes: String?
+    ): ReviewEventEntity {
         val timestamp = if (date == LocalDate.now()) {
             System.currentTimeMillis()
         } else {
             date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
         }
-        hifzDao.insertReviewEvent(
-            ReviewEventEntity(
-                pageId = unitId,
-                timestamp = timestamp,
-                result = result.name,
-                difficulty = result.difficulty(),
-                reviewType = reviewType.name,
-                durationSeconds = durationSeconds,
-                notes = notes
-            )
+        return ReviewEventEntity(
+            pageId = unitId,
+            timestamp = timestamp,
+            result = result.name,
+            difficulty = result.difficulty(),
+            reviewType = reviewType.name,
+            durationSeconds = durationSeconds,
+            notes = notes
         )
     }
 

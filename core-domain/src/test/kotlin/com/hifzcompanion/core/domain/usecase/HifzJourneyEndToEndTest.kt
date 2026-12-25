@@ -1,6 +1,7 @@
 package com.hifzcompanion.core.domain.usecase
 
 import com.hifzcompanion.core.domain.repository.TestSwitches
+import com.hifzcompanion.core.domain.models.PageReview
 import com.hifzcompanion.core.domain.models.ReviewRecord
 import com.hifzcompanion.core.domain.models.ReviewType
 import com.hifzcompanion.core.domain.models.UserSettings
@@ -47,7 +48,7 @@ class HifzJourneyEndToEndTest {
         assertEquals(listOf(1, 2), beforeReview.map { it.unitId })
 
         RecordReviewUseCase(repository, scheduler, settingsRepository)(
-            repository.progress.value.getValue(1),
+            listOf(repository.progress.value.getValue(1)),
             ReviewResult.WEAK,
             durationSeconds = 90,
             notes = "Needs another pass"
@@ -101,6 +102,10 @@ private class JourneyRepository : HifzRepository {
         )
     }
 
+    override suspend fun recordReviews(reviews: List<PageReview>) = reviews.forEach {
+        updateProgress(it.next)
+        recordReview(it.next.unitId, it.result, it.date, it.type, it.durationSeconds, it.notes)
+    }
     override fun getReviewCountForDate(date: LocalDate): Flow<Int> = MutableStateFlow(events.size)
     override suspend fun deleteProgressAndHistory(unitId: Int) {
         progress.update { it - unitId }
