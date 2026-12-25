@@ -258,3 +258,13 @@ Requested 2026-12-25: with one page of a short surah up for review, Salman reads
 ## Open question
 
 - **Should the pages of a short surah come due together?** They keep their own dates, so after rating Al-Qiyamah whole, 577 can still come up some days before 578. An extra review never moves a page later than it was already due, a rule kept from the scheduler. Moving a short surah's pages to the earliest page's date would bring the surah up once per cycle instead of twice, but it changes the scheduler, so it isn't done here.
+
+# Surah and ayahs in the review lists (2026-12-25)
+
+Requested 2026-12-25 with screenshots of Overdue and Today's Review, where a row said only "Page 590".
+
+- **"Page 590 • Al-Buruj 1–22"**, on the line that had the page number. The surah and ayah part is the same text as in a review session, page details and Today's activity, so a page reads the same everywhere.
+- **All the lists** use the same row (Today's Review, New Memorization, Recovery, Overdue, and memorized pages), so they all get it.
+- **Pages with several surahs name each one:** "Page 604 • Al-Ikhlas 1–4; Al-Falaq 1–5; An-Nas 1–6".
+- **Always one line.** The line drops the usual half-point letter spacing, and shrinks when it still doesn't fit (`FitText`). By Roboto's letter widths, at normal text size on a 411 dp phone (1080 px, like the one in the screenshots) only page 602 shrinks, to 90%. On a 360 dp phone pages 601 to 604 do, to 80–90%. Large text shrinks more of the pages with several surahs.
+- **Alternatives:** dropping the word "Page" still wouldn't fit pages 602 and 603 on a 360 dp phone, and a bare number is less clear. Dropping the ayahs of whole surahs, or the "Al-" in names, fits but leaves out what was asked for or changes the names. Two lines would make the rows uneven.

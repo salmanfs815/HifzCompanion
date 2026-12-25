@@ -8,6 +8,10 @@ All notable user-facing changes are documented here.
 
 - In a review session, a page of a surah of 2 to 4 pages has a checkbox such as **Rate all of Al-Qiyamah**. Tick it before rating and every page of the surah gets the rating, including pages that weren't on today's list.
 
+### Changed
+
+- The lists behind the dashboard cards (Today's Review, New Memorization, Recovery and Overdue) show each page's surah and ayahs next to its number.
+
 ### Fixed
 
 - Tapping a rating twice quickly no longer records the page twice, and a rating that can't be saved shows a message instead of closing the app.
