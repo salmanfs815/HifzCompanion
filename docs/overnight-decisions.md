@@ -255,9 +255,9 @@ Requested 2026-12-25: with one page of a short surah up for review, Salman reads
 - **All or nothing.** The pages and their reviews are saved in one database transaction (`HifzRepository.recordReviews`). If it fails, nothing is recorded, the session stays on the page with the box still ticked, and a message says to tap again. Before, a failed save closed the app.
 - **A second tap while a rating is being saved is ignored.** Before, it recorded the page twice.
 
-## Open question
+## Open question, answered (2026-12-25)
 
-- **Should the pages of a short surah come due together?** They keep their own dates, so after rating Al-Qiyamah whole, 577 can still come up some days before 578. An extra review never moves a page later than it was already due, a rule kept from the scheduler. Moving a short surah's pages to the earliest page's date would bring the surah up once per cycle instead of twice, but it changes the scheduler, so it isn't done here.
+- **Should the pages of a short surah come due together?** They keep their own dates, so after rating Al-Qiyamah whole, 577 can still come up some days before 578. An extra review never moves a page later than it was already due, a rule kept from the scheduler. Moving a short surah's pages to the earliest page's date would bring the surah up once per cycle instead of twice, but it changes the scheduler, so it isn't done here. **Answered 2026-12-25: no.** Each page keeps its own due date.
 
 # Surah and ayahs in the review lists (2026-12-25)
 
