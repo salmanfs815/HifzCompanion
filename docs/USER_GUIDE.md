@@ -2,13 +2,7 @@
 
 ## Install
 
-Hifz Companion is in closed testing on Google Play. To install it:
-
-1. Join the [Hifz Companion testers group](https://groups.google.com/g/hifz-companion-testers) with the Google account you use for the Play Store.
-2. On your phone, open the [testing link](https://play.google.com/apps/testing/ca.salmanfs.hifzcompanion/) and tap **Become a tester**.
-3. Install [Hifz Companion from Google Play](https://play.google.com/store/apps/details?id=ca.salmanfs.hifzcompanion). Updates arrive automatically.
-
-It needs Android 8.0 or newer.
+Install [Hifz Companion from Google Play](https://play.google.com/store/apps/details?id=ca.salmanfs.hifzcompanion). Updates arrive automatically. It needs Android 8.0 or newer.
 
 ## Setup
 
