@@ -1,6 +1,7 @@
 package com.hifzcompanion.core.domain.usecase
 
 import com.hifzcompanion.core.domain.repository.TestSwitches
+import com.hifzcompanion.core.domain.models.PageReview
 import com.hifzcompanion.core.domain.models.CURRENT_SCHEDULE_VERSION
 import com.hifzcompanion.core.domain.models.MemorizationDirection
 import com.hifzcompanion.core.domain.models.MemorizeBy
@@ -169,6 +170,10 @@ private class MemoryRepository(initial: List<Progress>) : HifzRepository {
     override suspend fun updateReviewEventQuality(eventId: Int, result: ReviewResult) = Unit
     override suspend fun updateProgress(progress: Progress) { this.progress.update { it + (progress.unitId to progress) } }
     override suspend fun recordReview(unitId: Int, result: ReviewResult, date: LocalDate, reviewType: ReviewType, durationSeconds: Int, notes: String?) = Unit
+    override suspend fun recordReviews(reviews: List<PageReview>) = reviews.forEach {
+        updateProgress(it.next)
+        recordReview(it.next.unitId, it.result, it.date, it.type, it.durationSeconds, it.notes)
+    }
     override fun getReviewCountForDate(date: LocalDate): Flow<Int> = flowOf(0)
     override suspend fun deleteProgressAndHistory(unitId: Int) { progress.update { it - unitId } }
 }

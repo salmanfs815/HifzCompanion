@@ -112,6 +112,10 @@ private class FakeHifzRepository(vararg initial: Progress) : HifzRepository {
     override suspend fun recordReview(unitId: Int, result: ReviewResult, date: LocalDate, reviewType: ReviewType, durationSeconds: Int, notes: String?) {
         events += ReviewRecord(events.size + 1, unitId, 0, result, reviewType, durationSeconds, notes)
     }
+    override suspend fun recordReviews(reviews: List<PageReview>) = reviews.forEach {
+        updateProgress(it.next)
+        recordReview(it.next.unitId, it.result, it.date, it.type, it.durationSeconds, it.notes)
+    }
     override fun getReviewCountForDate(date: LocalDate): Flow<Int> = flowOf(0)
     override suspend fun deleteProgressAndHistory(unitId: Int) {
         progress.update { it - unitId }

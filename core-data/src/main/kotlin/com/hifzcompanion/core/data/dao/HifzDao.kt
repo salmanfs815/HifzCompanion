@@ -122,6 +122,13 @@ interface HifzDao {
         insertWeeklySummaries(summaries)
     }
 
+    /** Reviews with the schedules they lead to, all or none. */
+    @androidx.room.Transaction
+    suspend fun insertReviews(pages: List<UserPageEntity>, events: List<ReviewEventEntity>) {
+        insertUserPages(pages)
+        insertReviewEvents(events)
+    }
+
     @Query("SELECT COUNT(DISTINCT pageId) FROM review_events WHERE timestamp >= :start AND timestamp < :end")
     fun getReviewCountBetween(start: Long, end: Long): Flow<Int>
 

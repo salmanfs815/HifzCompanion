@@ -235,3 +235,36 @@ Reported 2026-12-19: logging pages that weren't on today's list (the second page
 - **Worked out again** on a new day, or when the review cycle, daily goal or review order changes. Then the old counting applies at that moment, since the new settings mean a new list.
 - **Pages memorized today** (setup, the memorization status screen) that are due today are added to a kept plan. No plan is saved before setup is finished.
 - **Edge case accepted.** After restoring a backup on the same day, pages due in the restored data that weren't on the kept list wait until tomorrow; they are still due then.
+
+# Rating a whole surah in a review session (2026-12-25)
+
+Requested 2026-12-25: with one page of a short surah up for review, Salman reads the whole surah and then has to leave the session to log the rest on the extra review screen.
+
+- **A checkbox above the ratings**, "Rate all of Al-Qiyamah" with "Pages 577–578" under it. Tick it, then rate as usual. Alternatives considered:
+  - A "This page / Whole surah" switch: the same number of taps, but it takes more room and makes every such page look like a decision.
+  - Asking after the rating ("Also log the rest of Al-Qiyamah?"): interrupts every short surah, including when only the page was read.
+  - Always grouping a short surah's pages into one item on the list: changes what the daily goal and maximum count, and pages at different stages (new, recovery) would have to share one schedule.
+  - A setting to always rate whole surahs: one wrong assumption would record pages that weren't recited.
+- **Surahs of 2 to 4 pages** (`WholeSurah.MAX_PAGES`), from "less than 5" in the request: 32 surahs, from Luqman to An-Nazi'at. The next three, at 5 pages, are Al-Hijr, Sad and Al-Ahqaf.
+- **Never a neighbour's ayahs.** The app gives every page of a surah longer than one page to that surah alone (`QuranMetadata.pageFragments`), so no offered page has two surahs. A test checks this for all 32. Pages with several surahs hold only whole ones, already rated together as one page.
+- **Only when the whole surah is memorized.** Otherwise the rating would either skip pages the label claims or start tracking a page that was never marked memorized.
+- **Pages already rated today keep that rating**, and the label says which. A second review on the same day would move new and recovery pages two steps at once, and could replace an honest Weak with a later Strong. With nothing else left to rate, the checkbox isn't shown.
+- **What gets recorded.** Pages on today's list are recorded as if rated one by one. The others are recorded exactly as the extra review screen does: type Manual, next due tomorrow at the earliest, and no later than they were already due. Every page counts in the dashboard's progress and the statistics. The day's list doesn't change apart from the pages rated (see "Today's list stays put").
+- **Session progress.** Pages of the surah later in the session move up and count as done, so "3 / 20" can become "5 / 20". Pages that weren't on the list don't change the session's total.
+- **Off again on every page.** The checkbox starts unticked on each page and after a skip, so a rating never covers more than was just chosen.
+- **All or nothing.** The pages and their reviews are saved in one database transaction (`HifzRepository.recordReviews`). If it fails, nothing is recorded, the session stays on the page with the box still ticked, and a message says to tap again. Before, a failed save closed the app.
+- **A second tap while a rating is being saved is ignored.** Before, it recorded the page twice.
+
+## Open question
+
+- **Should the pages of a short surah come due together?** They keep their own dates, so after rating Al-Qiyamah whole, 577 can still come up some days before 578. An extra review never moves a page later than it was already due, a rule kept from the scheduler. Moving a short surah's pages to the earliest page's date would bring the surah up once per cycle instead of twice, but it changes the scheduler, so it isn't done here.
+
+# Surah and ayahs in the review lists (2026-12-25)
+
+Requested 2026-12-25 with screenshots of Overdue and Today's Review, where a row said only "Page 590".
+
+- **"Page 590 • Al-Buruj 1–22"**, on the line that had the page number. The surah and ayah part is the same text as in a review session, page details and Today's activity, so a page reads the same everywhere.
+- **All the lists** use the same row (Today's Review, New Memorization, Recovery, Overdue, and memorized pages), so they all get it.
+- **Pages with several surahs name each one:** "Page 604 • Al-Ikhlas 1–4; Al-Falaq 1–5; An-Nas 1–6".
+- **Always one line.** The line drops the usual half-point letter spacing, and shrinks when it still doesn't fit (`FitText`). By Roboto's letter widths, at normal text size on a 411 dp phone (1080 px, like the one in the screenshots) only page 602 shrinks, to 90%. On a 360 dp phone pages 601 to 604 do, to 80–90%. Large text shrinks more of the pages with several surahs.
+- **Alternatives:** dropping the word "Page" still wouldn't fit pages 602 and 603 on a 360 dp phone, and a bare number is less clear. Dropping the ayahs of whole surahs, or the "Al-" in names, fits but leaves out what was asked for or changes the names. Two lines would make the rows uneven.

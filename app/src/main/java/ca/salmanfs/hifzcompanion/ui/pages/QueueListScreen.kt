@@ -12,11 +12,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import ca.salmanfs.hifzcompanion.ui.components.SortOrderMenu
 import com.hifzcompanion.core.domain.models.SessionSortOrder
+import com.hifzcompanion.core.domain.quran.QuranMetadata
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.core.domain.usecase.GetDailyReviewTasksUseCase
@@ -68,6 +70,22 @@ internal fun List<Progress>.inQueue(filter: String, today: LocalDate): List<Prog
         }
         .sortedBy { it.nextReviewDate }
 
+/** "Page 578 • Al-Qiyamah 20–40", with every surah on the page as in a review session. */
+internal fun queueRowTitle(page: Int) = "Page $page • ${QuranMetadata.ayahLabelForPage(page)}"
+
+@Composable
+internal fun QueueRow(page: Progress, onClick: () -> Unit) {
+    ListItem(
+        // One line. Without the usual letter spacing even pages 601 to 604, with three surahs each,
+        // need little or no shrinking.
+        headlineContent = {
+            FitText(queueRowTitle(page.unitId), style = LocalTextStyle.current.copy(letterSpacing = 0.sp))
+        },
+        supportingContent = { Text("${page.stage.name.lowercase()} • due ${page.nextReviewDate}") },
+        modifier = Modifier.clickable(onClick = onClick)
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QueueListScreen(viewModel: QueueListViewModel, filter: String, onBack: () -> Unit, onPage: (Int) -> Unit) {
@@ -100,11 +118,7 @@ fun QueueListScreen(viewModel: QueueListViewModel, filter: String, onBack: () ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), state = listState) {
             if (pages.isEmpty()) item { Text("No pages in this list.", Modifier.padding(24.dp)) }
             items(pages, key = Progress::unitId) { page ->
-                ListItem(
-                    headlineContent = { Text("Page ${page.unitId}") },
-                    supportingContent = { Text("${page.stage.name.lowercase()} • due ${page.nextReviewDate}") },
-                    modifier = Modifier.clickable { onPage(page.unitId) }
-                )
+                QueueRow(page, onClick = { onPage(page.unitId) })
                 HorizontalDivider()
             }
         }

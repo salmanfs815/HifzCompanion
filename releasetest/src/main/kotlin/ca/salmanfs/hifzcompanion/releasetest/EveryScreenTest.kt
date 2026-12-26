@@ -20,7 +20,7 @@ import java.util.regex.Pattern
 @RunWith(AndroidJUnit4::class)
 class EveryScreenTest {
     private val app = App()
-    private val pageRow = By.text(Pattern.compile("Page \\d+"))
+    private val pageRow = By.text(Pattern.compile("Page \\d+ • .+ \\d+–\\d+"))
 
     @Before
     fun setUp() {
@@ -89,10 +89,10 @@ class EveryScreenTest {
             app.waitGone(dashboard, "The dashboard, after opening $card,")
             app.checkScreen("queue-$title", By.text(title))
             // The rows load a moment after the title, also after rotating back.
-            app.waitFor(By.text(Pattern.compile("Page \\d+|No pages in this list\\.")), "Pages or an empty list in $title")
+            app.waitFor(By.text(Pattern.compile("Page \\d+ • .+|No pages in this list\\.")), "Pages or an empty list in $title")
             val firstPage = app.find(pageRow)
             if (firstPage != null) {
-                val label = firstPage.text
+                val label = firstPage.text.substringBefore(" •")
                 firstPage.click()
                 app.waitGone(By.text(title), "The $title list, after opening $label,")
                 app.checkScreen("page-details", By.textStartsWith("Strength: "), By.text(label))

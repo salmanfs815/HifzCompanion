@@ -37,6 +37,8 @@ Rate each recitation honestly:
 | Weak | Needed prompting or hesitated often | Moves to recovery |
 | Failed | Couldn't complete it reliably | Moves to recovery, with more review steps than Weak |
 
+On a page of a surah of 2 to 4 pages, tick **Rate all of** (the surah's name) before rating if you recited the whole surah. Every page of it gets the rating, and those later in the session don't come up again. Pages that weren't on today's list are logged as extra reviews. The checkbox shows once the whole surah is memorized, and pages you already rated today keep their rating.
+
 To fix a rating by mistake, open **Today's activity** and change it.
 
 Use **Log memorization or extra review** for pages reviewed outside today's session, or newly memorized pages that weren't the suggested one.
