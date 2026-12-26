@@ -60,7 +60,24 @@ Page numbers follow the 15-line, 604-page Madinah Mushaf. Hifz Companion has no 
 Hifz Companion is for anyone keeping up their memorization: huffaz maintaining the whole Qur'an, students part-way through hifz, and anyone revising the surahs they know.
 ```
 
-Release notes from 1.2.2 on are wrapped in `<en-CA>…</en-CA>`. Earlier ones below used `<en-US>`.
+Release notes from 1.3.0 on are wrapped in `<en-CA>…</en-CA>`. Earlier ones below used `<en-US>`.
+
+## Release notes for 1.3.0 (500 max)
+
+The first production release, so they introduce the app and also mark what is new for testers.
+
+```
+<en-CA>
+Welcome to Hifz Companion!
+• A daily revision plan for the pages you have memorized, sized to your hifz
+• Rate each page Strong, Good, Weak or Failed and the schedule adapts
+• New: rate a whole short surah at once
+• New: review lists show each page's surah and ayahs
+• The next page to memorize, suggested on your dashboard
+• Weekly summary, streaks and a health score with tips
+• Works offline, with no ads; Google Drive backup is optional
+</en-CA>
+```
 
 ## Release notes for 1.2.1 (500 max)
 
@@ -148,4 +165,4 @@ Welcome to Hifz Companion on Google Play!
 | Feature graphic | `feature-graphic.png` | 1024×500 PNG |
 | Phone screenshots | `screenshots/01-…08-*.png` | 1080×1920 PNG (9:16), upload in numbered order; remove the old seven first |
 
-The screenshots are from the v1.2.0 release build on an emulator (Android 16, 1080×2160 at 420 dpi, light theme), set up with Juz 26–30 and 40 days of sample history, with Juz 25 being memorized. The raw captures are in `screenshots/raw/`; `python play-store/frame_screenshots.py` puts each on the green background under its headline (the headlines are in the script). The website uses the raw captures at half size (`docs/assets/screens/`). Retake them when the UI changes noticeably.
+The screenshots are from the v1.2.0 release build on an emulator (Android 16, 1080×2160 at 420 dpi, light theme), set up with Juz 26–30 and 40 days of sample history, with Juz 25 being memorized. `02-review.png` was retaken for v1.3.0, on Android 17 with the same data, to show the whole-surah checkbox. The raw captures are in `screenshots/raw/`; `python play-store/frame_screenshots.py` puts each on the green background under its headline (the headlines are in the script). The website uses the raw captures at half size (`docs/assets/screens/`). Retake them when the UI changes noticeably.
