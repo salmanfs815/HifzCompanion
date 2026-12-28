@@ -2,6 +2,12 @@
 
 All notable user-facing changes are documented here.
 
+## [Unreleased]
+
+### Fixed
+
+- On **Log memorization or review**, the page numbers you type are selected as you type them. Before, they were ignored until you tapped **Use page range**, so tapping a rating said no page was selected. For a single page, one number is enough.
+
 ## [1.3.0] - 2026-12-25
 
 ### Added

@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.hifzcompanion.core.domain.quran.QuranMetadata
 import com.hifzcompanion.core.domain.quran.SurahInfo
 import com.hifzcompanion.core.domain.quran.SurahPageRule
+import com.hifzcompanion.core.domain.quran.TypedPages
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,7 +31,10 @@ fun MemorizationSelector(
     surahRule: SurahPageRule = SurahPageRule.ALL_TOUCHED_PAGES,
     // Select all and Clear all on the Surahs and Juz tabs. Off where the selection is a review
     // to log rather than what has been memorized.
-    showSelectAll: Boolean = true
+    showSelectAll: Boolean = true,
+    // Page numbers become the selection as they are typed, with no button to tap. Only for logging
+    // a review: where the selection is what has been memorized, a half-typed number would replace it.
+    applyTypedPages: Boolean = false
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Surahs ticked that don't yet cover most of any page (e.g. Al-Ikhlas alone on page 604).
@@ -41,7 +45,10 @@ fun MemorizationSelector(
     var excludedSurahs by rememberSaveable { mutableStateOf(listOf<Int>()) }
     var excludedFor by rememberSaveable { mutableStateOf(listOf<Int>()) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("${selectedPages.size} pages selected", style = MaterialTheme.typography.bodyMedium)
+        Text(
+            if (selectedPages.size == 1) "1 page selected" else "${selectedPages.size} pages selected",
+            style = MaterialTheme.typography.bodyMedium
+        )
         PrimaryTabRow(selectedTabIndex = tab) {
             listOf("Pages", "Surahs", "Juz").forEachIndexed { index, title ->
                 Tab(selected = tab == index, onClick = { tab = index }, text = { FitText(title) })
@@ -66,7 +73,7 @@ fun MemorizationSelector(
             )
         }
         when (tab) {
-            0 -> PageSelection(selectedPages, onSelectionChange, Modifier.weight(1f))
+            0 -> PageSelection(selectedPages, onSelectionChange, applyTypedPages, Modifier.weight(1f))
             1 -> SurahSelection(
                 selected = selectedPages,
                 onChange = onSelectionChange,
@@ -101,26 +108,51 @@ private fun SelectAllRow(allSelected: Boolean, noneSelected: Boolean, onSelectAl
 }
 
 @Composable
-private fun PageSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, modifier: Modifier) {
+private fun PageSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, applyTyped: Boolean, modifier: Modifier) {
     var first by rememberSaveable { mutableStateOf("") }
     var last by rememberSaveable { mutableStateOf("") }
     var showIndividual by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    val typed = TypedPages.of(first, last)
+    fun type(newFirst: String, newLast: String) {
+        // Nothing changed, for example because the key typed wasn't a digit.
+        if (newFirst == first && newLast == last) return
+        first = newFirst
+        last = newLast
+        if (applyTyped) onChange(TypedPages.of(newFirst, newLast).pages)
+    }
+    if (applyTyped) {
+        // Android can close the app in the background and bring back the typed numbers without the selection.
+        LaunchedEffect(Unit) {
+            if ((first.isNotEmpty() || last.isNotEmpty()) && typed.pages != selected) onChange(typed.pages)
+        }
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PageNumberField(first, { first = it }, "First page", Modifier.weight(1f))
-            PageNumberField(last, { last = it }, "Last page", Modifier.weight(1f))
+            PageNumberField(first, { type(it, last) }, "First page", Modifier.weight(1f))
+            PageNumberField(last, { type(first, it) }, "Last page", Modifier.weight(1f))
         }
-        Button(
-            onClick = {
-                val start = first.toIntOrNull()
-                val end = last.toIntOrNull()
-                if (start != null && end != null) onChange((minOf(start, end).coerceAtLeast(1)..maxOf(start, end).coerceAtMost(604)).toList())
-                // Close the keyboard so the selected count above is visible again on small phones.
-                focusManager.clearFocus()
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Use page range") }
+        if (applyTyped) {
+            Text(
+                when (typed.problem) {
+                    TypedPages.Problem.NOT_A_PAGE -> "Pages go from 1 to 604."
+                    TypedPages.Problem.LAST_BEFORE_FIRST -> "The last page comes before the first page."
+                    null -> "For one page, just type its number. You can also use the Surahs and Juz tabs."
+                },
+                style = MaterialTheme.typography.bodySmall
+            )
+        } else {
+            Button(
+                onClick = {
+                    val start = first.toIntOrNull()
+                    val end = last.toIntOrNull()
+                    if (start != null && end != null) onChange((minOf(start, end).coerceAtLeast(1)..maxOf(start, end).coerceAtMost(604)).toList())
+                    // Close the keyboard so the selected count above is visible again on small phones.
+                    focusManager.clearFocus()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Use page range") }
+        }
         TextButton(onClick = { showIndividual = !showIndividual }) {
             Text(if (showIndividual) "Hide individual pages" else "Edit individual pages")
         }
@@ -129,12 +161,19 @@ private fun PageSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, mo
                 gridItems((1..604).toList()) { page ->
                     FilterChip(
                         selected = page in selected,
-                        onClick = { onChange(if (page in selected) selected - page else (selected + page).sorted()) },
+                        onClick = {
+                            // The numbers above no longer describe the selection.
+                            if (applyTyped) {
+                                first = ""
+                                last = ""
+                            }
+                            onChange(if (page in selected) selected - page else (selected + page).sorted())
+                        },
                         label = { Text(page.toString()) }
                     )
                 }
             }
-        } else {
+        } else if (!applyTyped) {
             Text("Enter a page range, or use the Surahs and Juz tabs.", style = MaterialTheme.typography.bodySmall)
         }
     }

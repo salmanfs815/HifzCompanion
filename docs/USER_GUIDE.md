@@ -35,7 +35,7 @@ On a page of a surah of 2 to 4 pages, tick **Rate all of** (the surah's name) be
 
 To fix a rating by mistake, open **Today's activity** and change it.
 
-Use **Log memorization or extra review** for pages reviewed outside today's session, or newly memorized pages that weren't the suggested one.
+Use **Log memorization or extra review** for pages reviewed outside today's session, or newly memorized pages that weren't the suggested one. On the **Pages** tab, type a page number, or a first and last page, check the count above, then tap a rating.
 
 On a day with nothing due, the app offers a few pages ahead of time, marked **Extra**. Tap the label to see when the next page is due.
 

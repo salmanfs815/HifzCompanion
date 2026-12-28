@@ -268,3 +268,17 @@ Requested 2026-12-25 with screenshots of Overdue and Today's Review, where a row
 - **Pages with several surahs name each one:** "Page 604 • Al-Ikhlas 1–4; Al-Falaq 1–5; An-Nas 1–6".
 - **Always one line.** The line drops the usual half-point letter spacing, and shrinks when it still doesn't fit (`FitText`). By Roboto's letter widths, at normal text size on a 411 dp phone (1080 px, like the one in the screenshots) only page 602 shrinks, to 90%. On a 360 dp phone pages 601 to 604 do, to 80–90%. Large text shrinks more of the pages with several surahs.
 - **Alternatives:** dropping the word "Page" still wouldn't fit pages 602 and 603 on a 360 dp phone, and a bare number is less clear. Dropping the ayahs of whole surahs, or the "Al-" in names, fits but leaves out what was asked for or changes the names. Two lines would make the rows uneven.
+
+# Logging pages by number (2026-12-27)
+
+Reported 2026-12-27 with a screenshot of the log screen: 584 typed as first and last page, "0 pages selected", and "Select at least one page, Surah, or Juz." after tapping a rating.
+
+- **Cause.** The typed numbers stayed inside the two fields until **Use page range** was tapped. The ratings only look at the selection, so they found nothing. It was the same for a range as for one page.
+- **Now the numbers are the selection as they are typed**, on the log screen only, and the count above follows. The button is gone from this screen, since it would do nothing. Alternatives considered:
+  - Reading the fields when a rating is tapped: the count would still say 0 for pages about to be logged.
+  - Keeping the button and pointing to it in the error: still one more tap than needed, and a tap can miss the button while the keyboard closes.
+- **One number is enough**, in either field.
+- **A last page before the first selects nothing**, and a line under the fields says so. The button used to swap them, but while 584 to 586 is being typed the last page reads 5, and swapping would select 580 pages. Numbers that aren't pages (0, or above 604) also select nothing and say why.
+- **Typing replaces the selection**, as the button did, including surahs or juz ticked on the other tabs. Changing a page under **Edit individual pages** clears the two fields, so numbers on screen always match the selection.
+- **After Android closes the app in the background**, it brings back the typed numbers but not the selection, which gave the same mismatch. The selection is now made again from the numbers.
+- **Setup and Current memorization keep the button.** There the selection is every memorized page, so a half-typed number would replace all of it.
