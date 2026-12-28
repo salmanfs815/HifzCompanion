@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class BackupSnapshot(
+    /** 3 when there are pages of another layout than Madinah, which app versions up to 1.3.0 don't know. */
     val version: Int = 2,
     val timestamp: Long,
     val quranPages: List<String>, // JSON serialized entities to avoid circular dependency

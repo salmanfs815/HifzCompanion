@@ -1,6 +1,6 @@
 package com.hifzcompanion.core.domain.usecase
 
-import com.hifzcompanion.core.domain.quran.QuranMetadata
+import com.hifzcompanion.core.domain.quran.PageLayout
 import com.hifzcompanion.core.domain.quran.SurahInfo
 import com.hifzcompanion.scheduler.models.Progress
 import java.time.LocalDate
@@ -25,8 +25,8 @@ data class WholeSurah(
          * rating the page: the surah is on one page (as are all surahs that share a page) or on more
          * than [MAX_PAGES], a page of it isn't memorized, or its other pages were all reviewed today.
          */
-        fun forPage(page: Int, progressByPage: Map<Int, Progress>, today: LocalDate): WholeSurah? {
-            val surah = QuranMetadata.referenceForPage(page).surahs.singleOrNull() ?: return null
+        fun forPage(page: Int, progressByPage: Map<Int, Progress>, today: LocalDate, layout: PageLayout): WholeSurah? {
+            val surah = layout.referenceForPage(page).surahs.singleOrNull() ?: return null
             val surahPages = surah.pageRange.toList()
             if (surahPages.size !in 2..MAX_PAGES) return null
             val progress = surahPages.map { progressByPage[it] ?: return null }

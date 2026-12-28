@@ -1,5 +1,7 @@
 package com.hifzcompanion.core.domain.models
 
+import com.hifzcompanion.core.domain.quran.PageLayout
+import com.hifzcompanion.core.domain.quran.PageLayouts
 import kotlinx.serialization.Serializable
 
 /** Saved schedules from before this version may have pages past the review cycle. */
@@ -9,6 +11,8 @@ const val CURRENT_SCHEDULE_VERSION = 2
 data class UserSettings(
     val onboardingCompleted: Boolean = false,
     val mushafType: MushafType = MushafType.MADINAH,
+    /** The number on Al-Fatihah's page in the user's copy; 0 for the layout's usual one. */
+    val firstPageNumber: Int = 0,
     val reviewOrder: ReviewOrder = ReviewOrder.OLDEST_FIRST,
     /** Review cycle: every long-term page comes up at least once in this many days. */
     val rotationDays: Int = 14,
@@ -65,20 +69,33 @@ val UserSettings.needsScheduleUpgrade: Boolean
     get() = onboardingCompleted && (scheduleVersion < CURRENT_SCHEDULE_VERSION || schedulerSettingsChangedOn.isEmpty())
 
 /**
- * Page layouts. Only [MADINAH] has page data ([com.hifzcompanion.core.domain.quran.QuranMetadata]);
- * [URDU] and [TAJWEED] remain so settings and backups saved by earlier versions still load.
+ * The page layout of the mushaf the user recites from ([com.hifzcompanion.core.domain.quran.PageLayouts]).
+ * [URDU] and [TAJWEED] never had pages of their own and used Madinah's; they remain so settings and
+ * backups saved by earlier versions still load.
  */
 @Serializable
 enum class MushafType(val label: String) {
-    MADINAH("Madinah (15-line, 604 pages)"),
-    URDU("Indopak"),
-    TAJWEED("Tajweed");
+    MADINAH("Madinah, 15 lines"),
+    URDU("Madinah, 15 lines"),
+    TAJWEED("Madinah, 15 lines"),
+    INDOPAK_15("IndoPak, 15 lines"),
+    INDOPAK_13("IndoPak, 13 lines");
+
+    /** The layout whose pages this one uses. */
+    val supportedType: MushafType get() = if (this == URDU || this == TAJWEED) MADINAH else this
+
+    /** The number most copies print on Al-Fatihah's page: IndoPak prints count the title page. */
+    val usualFirstPageNumber: Int get() = if (supportedType == MADINAH) 1 else 2
 
     companion object {
-        /** Layouts the app has page data for, offered during onboarding. */
-        val supported: List<MushafType> = listOf(MADINAH)
+        /** Layouts the app has pages for, offered during setup and in Settings. */
+        val supported: List<MushafType> = listOf(MADINAH, INDOPAK_15, INDOPAK_13)
     }
 }
+
+/** The pages of the user's mushaf, numbered as in their copy. */
+val UserSettings.pageLayout: PageLayout
+    get() = PageLayouts.of(mushafType, firstPageNumber.takeIf { it > 0 } ?: mushafType.usualFirstPageNumber)
 
 @Serializable
 enum class ReviewOrder { OLDEST_FIRST, NEWEST_FIRST, PAGE_ORDER }

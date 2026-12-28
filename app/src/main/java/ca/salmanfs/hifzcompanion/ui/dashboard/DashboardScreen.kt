@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
 import com.hifzcompanion.core.domain.usecase.NextPagesToday
+import com.hifzcompanion.core.ui.LocalPageLayout
 import ca.salmanfs.hifzcompanion.ui.summary.WeeklySummaryCardView
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,10 +44,11 @@ fun DashboardScreen(
     val nextPages by viewModel.nextPages.collectAsStateWithLifecycle()
     val weeklySummary by viewModel.weeklySummary.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val layout by rememberUpdatedState(LocalPageLayout.current)
     LaunchedEffect(viewModel) {
         viewModel.markedPages.collect { undo ->
             val result = snackbarHostState.showSnackbar(
-                message = "Page ${undo.page} marked as memorized",
+                message = "Page ${layout.numberOf(undo.page)} marked as memorized",
                 actionLabel = "Undo",
                 duration = SnackbarDuration.Long
             )

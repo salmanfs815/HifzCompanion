@@ -1,6 +1,7 @@
 package ca.salmanfs.hifzcompanion
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.AnnotatedString
 import ca.salmanfs.hifzcompanion.ui.theme.HifzCompanionTheme
+import com.hifzcompanion.core.domain.models.MushafType
+import com.hifzcompanion.core.domain.quran.PageLayout
+import com.hifzcompanion.core.domain.quran.PageLayouts
+import com.hifzcompanion.core.ui.LocalPageLayout
 import com.hifzcompanion.core.ui.MemorizationSelector
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -36,18 +41,23 @@ class MemorizationSelectorUiTest {
 
     private var selection: List<Int> = emptyList()
 
-    private fun showSelector(initial: List<Int>, showSelectAll: Boolean = true, applyTypedPages: Boolean = false) {
+    private fun showSelector(
+        initial: List<Int>, showSelectAll: Boolean = true, applyTypedPages: Boolean = false,
+        layout: PageLayout = PageLayouts.madinah
+    ) {
         selection = initial
         composeRule.setContent {
             HifzCompanionTheme {
                 var pages by remember { mutableStateOf(initial) }
-                MemorizationSelector(
-                    selectedPages = pages,
-                    onSelectionChange = { pages = it; selection = it },
-                    modifier = Modifier.fillMaxSize(),
-                    showSelectAll = showSelectAll,
-                    applyTypedPages = applyTypedPages
-                )
+                CompositionLocalProvider(LocalPageLayout provides layout) {
+                    MemorizationSelector(
+                        selectedPages = pages,
+                        onSelectionChange = { pages = it; selection = it },
+                        modifier = Modifier.fillMaxSize(),
+                        showSelectAll = showSelectAll,
+                        applyTypedPages = applyTypedPages
+                    )
+                }
             }
         }
     }
@@ -165,4 +175,29 @@ class MemorizationSelectorUiTest {
 
     private fun hasEditableText(text: String) =
         SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(text))
+
+    /** IndoPak pages are shown and typed with the numbers printed on them, one more than their place. */
+    @Test fun indoPakPagesUseTheNumbersInTheMushaf() {
+        showSelector(emptyList(), applyTypedPages = true, layout = PageLayouts.of(MushafType.INDOPAK_13))
+        composeRule.onNodeWithText("First page").performTextInput("848")
+        composeRule.onNodeWithText("1 page selected").assertExists()
+        assertEquals(listOf(847), selection)
+        composeRule.onNodeWithText("First page").performTextReplacement("849")
+        composeRule.onNodeWithText("Pages go from 2 to 848.").assertExists()
+
+        composeRule.onNodeWithText("Juz").performClick()
+        composeRule.onNodeWithText("Pages 2–28").assertExists()
+        composeRule.onNodeWithText("Select all").performClick()
+        composeRule.onNodeWithText("847 pages selected").assertExists()
+        composeRule.onNodeWithText("Surahs").performClick()
+        composeRule.onNodeWithText("Page 2").assertExists()
+    }
+
+    @Test fun aPageRangeUsesTheNumbersInTheMushaf() {
+        showSelector(emptyList(), layout = PageLayouts.of(MushafType.INDOPAK_15))
+        composeRule.onNodeWithText("First page").performTextInput("587")
+        composeRule.onNodeWithText("Last page").performTextInput("700")
+        composeRule.onNodeWithText("Use page range").performClick()
+        assertEquals((586..610).toList(), selection)
+    }
 }

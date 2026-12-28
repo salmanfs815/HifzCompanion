@@ -62,9 +62,9 @@ class WholeSurahReviewTest {
         val context = composeRule.activity
         settingsFile = File(context.filesDir, "whole-surah-test.preferences_pb").also { it.delete() }
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
-        repository = HifzRepositoryImpl(database.hifzDao())
         val store = PreferenceDataStoreFactory.create(scope = scope) { settingsFile }
         settings = UserSettingsRepositoryImpl(store)
+        repository = HifzRepositoryImpl(database.hifzDao(), settings)
         plans = TodayPlanRepositoryImpl(store)
     }
 

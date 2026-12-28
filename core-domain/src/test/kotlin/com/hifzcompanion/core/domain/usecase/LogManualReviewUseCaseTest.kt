@@ -1,5 +1,7 @@
 package com.hifzcompanion.core.domain.usecase
 
+import com.hifzcompanion.core.domain.models.MushafType
+import com.hifzcompanion.core.domain.quran.LayoutChanges
 import com.hifzcompanion.core.domain.models.*
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
@@ -96,6 +98,8 @@ private class FakeSettingsRepository(private val settings: UserSettings = UserSe
 }
 
 private class FakeHifzRepository(vararg initial: Progress) : HifzRepository {
+    override fun inLayout(layout: MushafType): HifzRepository = this
+    override suspend fun saveLayoutChanges(changes: LayoutChanges) = Unit
     val progress = MutableStateFlow(initial.associateBy { it.unitId })
     val events = mutableListOf<ReviewRecord>()
 

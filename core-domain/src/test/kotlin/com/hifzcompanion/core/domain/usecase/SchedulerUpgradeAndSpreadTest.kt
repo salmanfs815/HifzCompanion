@@ -1,5 +1,7 @@
 package com.hifzcompanion.core.domain.usecase
 
+import com.hifzcompanion.core.domain.models.MushafType
+import com.hifzcompanion.core.domain.quran.LayoutChanges
 import com.hifzcompanion.core.domain.repository.TestSwitches
 import com.hifzcompanion.core.domain.models.PageReview
 import com.hifzcompanion.core.domain.models.CURRENT_SCHEDULE_VERSION
@@ -161,6 +163,8 @@ private class MemorySettings(initial: UserSettings) : UserSettingsRepository {
 }
 
 private class MemoryRepository(initial: List<Progress>) : HifzRepository {
+    override fun inLayout(layout: MushafType): HifzRepository = this
+    override suspend fun saveLayoutChanges(changes: LayoutChanges) = Unit
     val progress = MutableStateFlow(initial.associateBy { it.unitId })
     override fun getAllProgress(): Flow<List<Progress>> = progress.map { it.values.toList() }
     override fun getProgress(unitId: Int): Flow<Progress?> = progress.map { it[unitId] }

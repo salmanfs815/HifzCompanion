@@ -14,6 +14,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSerializable
@@ -53,6 +54,8 @@ import ca.salmanfs.hifzcompanion.ui.pages.PageDetailViewModel
 import ca.salmanfs.hifzcompanion.ui.pages.QueueListScreen
 import ca.salmanfs.hifzcompanion.ui.pages.QueueListViewModel
 import com.hifzcompanion.core.domain.models.AppTheme
+import com.hifzcompanion.core.domain.models.pageLayout
+import com.hifzcompanion.core.ui.LocalPageLayout
 import com.hifzcompanion.settings.ui.SettingsScreen
 import com.hifzcompanion.settings.ui.SettingsViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -107,7 +110,8 @@ class MainActivity : ComponentActivity() {
             }
 
             HifzCompanionTheme(darkTheme = darkTheme) {
-                if (onboardingCompleted != null) {
+                val settings = userSettings
+                if (onboardingCompleted != null && settings != null) CompositionLocalProvider(LocalPageLayout provides settings.pageLayout) {
                     val initialRoute = if (onboardingCompleted == true) Route.Dashboard else Route.Onboarding
                     // Saved so that rotating the phone, or Android closing the app in the background, keeps the open screen.
                     val backStack = rememberSerializable(serializer = NavBackStackSerializer(Route.serializer())) {
@@ -119,6 +123,15 @@ class MainActivity : ComponentActivity() {
                     }
                     fun close(route: Route) {
                         if (backStack.size > 1 && backStack.last() == route) backStack.removeLastOrNull()
+                    }
+
+                    // Settings can open over a review session or a page, from a notification. Those
+                    // are about pages of the old layout once it changes, so they close.
+                    val layoutName = settings.mushafType.name
+                    var openLayout by rememberSaveable { mutableStateOf(layoutName) }
+                    LaunchedEffect(layoutName) {
+                        if (openLayout != layoutName) backStack.removeAll { it.holdsPages }
+                        openLayout = layoutName
                     }
 
                     val request by openRequest.collectAsState()
