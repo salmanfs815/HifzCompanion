@@ -117,7 +117,9 @@ fun ManualLogScreen(viewModel: ManualLogViewModel, onBack: () -> Unit) {
                         // Log only pages mostly covered by the surahs recited, not the neighbours' edge pages.
                         surahRule = SurahPageRule.MAJORITY_OF_PAGE,
                         // Logging every page as reviewed at once is never meant.
-                        showSelectAll = false
+                        showSelectAll = false,
+                        // A rating logs the page numbers on screen, without a button to confirm them first.
+                        applyTypedPages = true
                     )
                     OutlinedTextField(
                         value = state.notes,
