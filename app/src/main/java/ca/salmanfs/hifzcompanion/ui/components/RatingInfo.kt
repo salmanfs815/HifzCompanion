@@ -36,7 +36,7 @@ internal val ReviewResult.meaning: String
 internal val ReviewResult.effect: String
     get() = when (this) {
         ReviewResult.STRONG -> "Long-term pages can wait until late in your review cycle. " +
-            "New pages settle faster, and two in a row end Recovery."
+            "New pages settle faster. Two in a row bring a page out of Recovery."
         ReviewResult.GOOD -> "Long-term pages usually come back a little sooner than after Strong. " +
             "New pages settle at the normal pace."
         ReviewResult.WEAK -> "Moves to Recovery and comes back tomorrow."
