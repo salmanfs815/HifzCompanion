@@ -223,6 +223,18 @@ class App {
         device.waitForIdle()
     }
 
+    /** Taps [text] through its accessibility action, as TalkBack does, and not with a touch. */
+    fun accessibilityClick(text: String) {
+        // Compose doesn't answer findAccessibilityNodeInfosByText, so look through the nodes.
+        fun find(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? =
+            if (node == null || node.text?.toString() == text) node
+            else (0 until node.childCount).firstNotNullOfOrNull { find(node.getChild(it)) }
+        val clicked = generateSequence(find(automation().rootInActiveWindow)) { it.parent }
+            .firstOrNull { it.isClickable }?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+        if (!clicked) fail("\"$text\" didn't take a tap from accessibility. On screen: ${onScreen()}")
+        device.waitForIdle()
+    }
+
     /**
      * Checks a screen: its [title] is shown, a screenshot is saved, and, unless rotation is off, it
      * survives a real rotation to landscape and back with [kept] still on screen.

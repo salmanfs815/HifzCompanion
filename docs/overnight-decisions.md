@@ -283,6 +283,49 @@ Reported 2026-12-27 with a screenshot of the log screen: 584 typed as first and 
 - **After Android closes the app in the background**, it brings back the typed numbers but not the selection, which gave the same mismatch. The selection is now made again from the numbers.
 - **Setup and Current memorization keep the button.** There the selection is every memorized page, so a half-typed number would replace all of it.
 
+# Hold to peek (2026-12-28)
+
+Requested 2026-12-28: "Sometimes I forget the starting of the page. Maybe holding peek button shows page preview while it's being held down, releasing hides it again". And, about showing the Qur'an text at all: "Only if lines match". It is the first Qur'an text in the app.
+
+## How it works
+
+- **A button above the ratings**, "Hold to peek". The page covers everything above it, so the thumb doesn't cover the text. Letting go hides it at once.
+- **Only in a review session.** The log screen is for pages already recited.
+- **The page fits over the button** when it can be read at that size. It shrinks to no less than 75% of its full size, and then its last lines go behind the finger: peeking is for the start of a page. With the phone sideways it shows beside the button.
+- **On a short screen the page number is smaller** (64 sp instead of 120 sp), to make up for the button. Otherwise Good and Strong would be below the fold on phones up to about 700 dp tall.
+- **A finger that moves keeps the page** and doesn't scroll the screen. If the page changes while the button is held, the next page isn't shown.
+- **TalkBack, Switch Access and keyboards** can't hold, so their tap opens the page and another one hides it. TalkBack gets the words marked as Arabic.
+- **Peeking changes nothing else:** no rating is suggested and nothing is recorded. Suggested ratings were turned down when the screens were planned.
+
+## The app's pages aren't always the printed ones
+
+Where a surah ends partway down a page, the app gives that part to the surah's previous page (or a start to its next one), so 82 of the 604 pages hold other ayahs than the printed page. Peek shows exactly the ayahs the app asks for, on the lines they have in print, with a line such as "Page 551" where the mushaf turns the page. Showing the whole printed page instead would leave out ayahs that are being rated, and show the next surah's.
+
+A surah's title and basmala always stay together with its first line. The print sometimes ends a page with them: Ash-Shams's title is at the bottom of page 594, and the rest is on 595.
+
+## Text, lines and font
+
+- **From DigitalKhatt**, in its data for the 1405H print: the text, which words are on each line, and the font "DigitalKhatt Old Madina", drawn after that print's own hand. The text is written for the font, so neither is changed.
+- **Alternatives:** Tanzil's text with the DigitalKhatt V2 font, as in the prototype. That font follows the newer print, and had to be patched to show Tanzil's pause marks and tanween properly. King Fahd Complex's own fonts look exactly like the print, but there is one for each page, tens of MB together. Pictures of the pages are 36 to 48 MB and don't suit dark mode.
+- **Size:** 1.5 MB of text and a 0.7 MB font, about 0.47 MB compressed.
+- **On Android 8 and 9, letters after others like و and ر stand further apart**, up to 0.15 em, which can look like a small gap within a word. The font brings them closer in a way that HarfBuzz, the library Android draws text with, only follows since 2.0 (Android 10). The emulator test found it. All 21,588 different words of the text were drawn with both versions, and compared by how much ink, how many separate parts and what height they have, with the words that differ most compared by eye: every letter and mark is there and in place. A second font for those versions wasn't worth its size.
+- **Lines are stretched with wider spaces.** The print also stretches letters, so the words sit slightly differently within a line. Which words are on it, and the letters and marks, are the same.
+
+## What was checked, on all 604 pages
+
+- **Every letter and mark of every ayah** against Tanzil's Uthmani text 1.1, from two copies that are the same (`tools/page_text.py`). It found one difference: DigitalKhatt leaves out the pause mark after يَأْتُونَنَا in Maryam 38. The print has it, so the script adds it.
+- **The shapes of tanween**, which Tanzil 1.1 doesn't tell apart, against Quran.com's text of this print, line by line (same script).
+- **The line breaks** against Quran.com's and QUL's for this print. QUL's are the same everywhere. Quran.com's differ by one word on pages 177 and 443, and by a sajdah mark on 454.
+- **The line breaks against the print itself:** in the King Fahd Complex's fonts for the 1405H print, the words of each full line, broken as here, come out equally wide, within 3.1%. That settles pages 177 and 443 for these line breaks. The widths say nothing on page 254, where the three other sources agree.
+- **The ayahs of each page** against the app's page map (`PageTextTest`).
+- **How it looks,** by eye next to those fonts on pages 3, 177, 307, 454 and 560, and on the review screen for 1, 2, 207, 454, 550, 560, 577, 591, 595, 596, 600, 603 and 604, among them small phones, large text, dark theme and sideways. Page 560's lines were also compared with Salman's own mushaf, in the prototype.
+
+Not checked: every page by eye, and the look on a real phone.
+
+## With the IndoPak layouts
+
+Peek has Madinah's text only, so a session with an IndoPak layout has no button (`PeekLayoutTest`). `MushafType.hasPageText` names the types it is for, so a type added later has none either until it gets a text of its own. The guide, setup and the store text say that peeking needs the Madinah layout. When both were merged (2026-12-29), nothing changed in how either works.
+
 # What the ratings mean, on the rating screens (2026-12-28)
 
 Requested 2026-12-28: an info button on the rating screen that reminds what each rating means, "because i've found that i forget that over time".

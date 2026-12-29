@@ -224,7 +224,7 @@ fun LayoutStep(
     }
 }
 
-/** Hifz Companion has no Qur'an text, so point people to a mushaf app with the same page layout, where there is one. */
+/** The app shows a page only while someone peeks at it, so point people to a mushaf app with the same page layout, where there is one. */
 @Composable
 internal fun MushafCompanionNote(layout: MushafType, modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
@@ -232,10 +232,10 @@ internal fun MushafCompanionNote(layout: MushafType, modifier: Modifier = Modifi
     Column(modifier = modifier) {
         Text(
             if (hasMatchingApp) {
-                "The app doesn't include the Qur'an text, so recite from a printed mushaf or from Quran for Android, " +
-                    "a free app with the same page numbers."
+                "You can peek at a page before you recite it, but to read from, use a printed mushaf or " +
+                    "Quran for Android, a free app with the same page numbers."
             } else {
-                "The app doesn't include the Qur'an text, so recite from your printed mushaf."
+                "The app doesn't include the text of this mushaf, so recite from your printed copy."
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant

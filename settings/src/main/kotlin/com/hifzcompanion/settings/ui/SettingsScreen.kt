@@ -363,6 +363,9 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Restore from Google Drive") }
             if (state.isBusy || state.message != null) BackupStatus(state.isBusy, state.message)
+
+            HorizontalDivider()
+            PageTextCredit()
         }
     }
 }

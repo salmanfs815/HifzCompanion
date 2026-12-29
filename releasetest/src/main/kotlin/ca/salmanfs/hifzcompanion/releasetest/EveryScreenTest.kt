@@ -194,9 +194,10 @@ class EveryScreenTest {
         app.scrollToAndTap("Start Today's Session")
         extraExplanationShownByItself()
         // Wait for the session first, so the number isn't read off the dashboard on its way out.
-        app.waitFor(By.text("How was your recitation?"), "the review session")
+        app.waitFor(By.text("Skip for now"), "the review session")
         val pageNumber = app.waitFor(By.text(Pattern.compile("\\d{1,3}")), "the page number").text
         app.checkScreen("review-session", By.text("Review Session"), By.text(pageNumber))
+        peek()
         ratingsExplanation()
         extraPage()
         app.scrollToAndTap("Strong")
@@ -204,6 +205,19 @@ class EveryScreenTest {
         app.screenshot("after-rating")
         app.tap(By.desc("Close"), "Close")
         app.back(dashboard, "the dashboard")
+    }
+
+    /** Opens the page's text as TalkBack does, with a tap instead of a hold, and closes it again. */
+    private fun peek() {
+        app.scrollTo("Hold to peek") ?: app.waitFor(By.text("Hold to peek"), "the peek button")
+        app.accessibilityClick("Hold to peek")
+        // Every page has the end of an ayah.
+        val pageText = By.textContains("\u06DD")
+        app.waitFor(pageText, "the page's text")
+        app.screenshot("peek")
+        app.waitFor(pageText, "the page's text").click()
+        app.waitGone(pageText, "The page's text")
+        app.note("peek at the page")
     }
 
     /** The info button by the rating question. The explanation stays open when the phone is turned. */
@@ -218,7 +232,7 @@ class EveryScreenTest {
     /** The first Extra page explains itself in a dialog over the session. */
     private fun extraExplanationShownByItself() {
         val explanation = By.text("Extra pages")
-        app.device.wait(Until.hasObject(By.text(Pattern.compile("How was your recitation\\?|Extra pages"))), App.TIMEOUT)
+        app.device.wait(Until.hasObject(By.text(Pattern.compile("Skip for now|Extra pages"))), App.TIMEOUT)
         if (app.find(explanation) == null) return
         app.note("extra pages explanation, shown by itself")
         app.screenshot("extra-explanation")

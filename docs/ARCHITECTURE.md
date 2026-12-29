@@ -60,6 +60,10 @@ Backups are versioned JSON snapshots in the user's private Drive AppData area. A
 
 OAuth access tokens are encrypted with a Tink key protected by Android Keystore, and are excluded from Android system backup.
 
+## Page text
+
+The Qur'an text behind **Hold to peek** is one file, `app/src/main/assets/quran/madinah-1405.txt`, with a row for each printed line, in the app's own pages. `tools/page_text.py` writes it from its sources and stops if a letter, mark or line differs from a second source; `PageTextTest` checks it against the page map and fails if the file changes by itself. The review session reads one page of it at a time, off the main thread, and draws each line to the page's full width (`PageLines`). [Credits](CREDITS.md) lists the sources and licences.
+
 ## Offline
 
 The network is used only for Google Drive backup and restore. If Google authorization fails, onboarding can still be skipped and every revision feature still works.

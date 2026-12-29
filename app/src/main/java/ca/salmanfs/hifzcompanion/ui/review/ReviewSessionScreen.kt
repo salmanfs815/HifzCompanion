@@ -18,9 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -91,7 +94,8 @@ fun ReviewSessionScreen(
                                 wholeSurah = state.wholeSurah,
                                 wholeSurahChosen = state.wholeSurahChosen,
                                 onChooseWholeSurah = viewModel::chooseWholeSurah,
-                                saveFailed = state.saveFailed
+                                saveFailed = state.saveFailed,
+                                canPeek = state.canPeek
                             )
                         }
                     }
@@ -113,18 +117,25 @@ fun ReviewContent(
     wholeSurah: WholeSurah? = null,
     wholeSurahChosen: Boolean = false,
     onChooseWholeSurah: (Boolean) -> Unit = {},
-    saveFailed: Boolean = false
+    saveFailed: Boolean = false,
+    canPeek: Boolean = false
 ) {
+    val peek = remember { PeekState() }
     // Kept here, above the portrait and landscape layouts, so turning the phone doesn't close it.
     var explainRatings by rememberSaveable { mutableStateOf(false) }
     if (explainRatings) RatingsExplanation(onDismiss = { explainRatings = false })
 
     val rating: @Composable () -> Unit = {
+        if (canPeek) PeekButton(pageId, peek, Modifier.padding(vertical = 12.dp))
         if (wholeSurah != null) WholeSurahChoice(wholeSurah, wholeSurahChosen, onChooseWholeSurah)
         RatingButtons(onRate, onExplainRatings = { explainRatings = true }, saveFailed)
     }
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        if (maxWidth >= 600.dp && maxHeight < 560.dp) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().onGloballyPositioned { peek.screenTop = it.positionInRoot().y },
+        contentAlignment = Alignment.TopCenter
+    ) {
+        val sideways = maxWidth >= 600.dp && maxHeight < 560.dp
+        if (sideways) {
             // A phone held sideways: too short to stack everything.
             Row(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
@@ -150,11 +161,22 @@ fun ReviewContent(
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                PageToReview(pageId, current, total, daysAhead, onSkip, onExtraLabel)
+                // On a short screen, a smaller number makes up for the peek button, so the ratings stay in view.
+                val small = canPeek && this@BoxWithConstraints.maxHeight < 616.dp
+                PageToReview(pageId, current, total, daysAhead, onSkip, onExtraLabel, if (small) 64.sp else 120.sp)
                 Spacer(modifier = Modifier.weight(1f))
                 rating()
                 Spacer(modifier = Modifier.height(32.dp))
             }
+        }
+        if (canPeek) {
+            // Over everything above the button, or beside it when the phone is held sideways.
+            PeekedPage(
+                page = pageId,
+                peek = peek,
+                roomAbove = if (sideways) maxHeight else peek.roomAbove,
+                modifier = if (sideways) Modifier.align(Alignment.TopStart).fillMaxWidth(0.5f) else Modifier.widthIn(max = 720.dp)
+            )
         }
     }
 }
@@ -166,7 +188,8 @@ private fun PageToReview(
     total: Int,
     daysAhead: Long,
     onSkip: () -> Unit,
-    onExtraLabel: () -> Unit
+    onExtraLabel: () -> Unit,
+    numberSize: TextUnit = 120.sp
 ) {
     val layout = LocalPageLayout.current
     val reference = remember(pageId, layout) { layout.referenceForPage(pageId) }
@@ -180,7 +203,7 @@ private fun PageToReview(
             text = layout.numberOf(pageId).toString(),
             style = MaterialTheme.typography.displayLarge.copy(
                 fontWeight = FontWeight.Black,
-                fontSize = 120.sp
+                fontSize = numberSize
             ),
             color = MaterialTheme.colorScheme.primary
         )
