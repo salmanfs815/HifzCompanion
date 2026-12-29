@@ -8,14 +8,15 @@ class TakeTest {
     private val take = Take(582, toldThePage = true, Battery(80, 3_000_000, 30.0, pluggedIn = false))
 
     private fun locked(wallMs: Long, ayah: Int, word: Int = 1, from: Int = ayah, surah: Int = 78, heardMs: Long = wallMs - 500) =
-        take.onPosition(wallMs, heardMs, "locked", Place(surah, ayah, word), Place(surah, from, 1), Place(surah, ayah, word))
+        take.onPosition(wallMs, heardMs, "locked", Place(surah, ayah, word), Place(surah, from, 1))
 
     private fun report() = take.report(90_000, 700, Battery(79, 2_970_000, 31.5, pluggedIn = false), 300)
 
     @Test fun `counts the ayahs followed on each page`() {
-        locked(2_000, 1, surah = 2)
-        locked(5_000, 3, from = 2, surah = 2)
-        locked(6_000, 6, from = 5, surah = 2)
+        locked(2_000, 2, from = 1, surah = 2)
+        locked(5_000, 3, from = 1, surah = 2)
+        locked(6_000, 5, from = 1, surah = 2) // ayah 4 skipped: the range covers it, but it wasn't followed
+        locked(7_000, 6, from = 1, surah = 2)
         assertEquals(4, take.followedOn(2))
         assertEquals(1, take.followedOn(3))
         assertTrue(report(), "Page 2: followed 4 of 5 ayahs" in report())
@@ -70,7 +71,9 @@ class TakeTest {
     }
 
     @Test fun `reports the delay, the battery and being plugged in`() {
-        locked(1_000, 1, heardMs = 700)
+        take.onPosition(500, 0, "acquiring", null)
+        locked(1_000, 1, heardMs = 0) // finding the place: not a delay
+        locked(1_500, 1, heardMs = 1_200)
         locked(2_000, 2, heardMs = 1_500)
         locked(9_000, 3, heardMs = 5_000)
         assertTrue(report(), "Behind me by 0.5 s usually, 4.0 s at most. Done 0.7 s after Stop" in report())

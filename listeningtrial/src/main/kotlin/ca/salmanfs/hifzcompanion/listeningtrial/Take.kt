@@ -38,9 +38,10 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
 
     fun followedOn(page: Int): Int = followed[page]?.size ?: 0
 
-    fun onPosition(wallMs: Long, heardMs: Long, newState: String, word: Place?, spanStart: Place? = word, spanEnd: Place? = word) {
-        behind += (wallMs - heardMs).coerceAtLeast(0)
+    fun onPosition(wallMs: Long, heardMs: Long, newState: String, word: Place?, spanStart: Place? = word) {
         val before = place
+        // Only while following: finding a place looks back over audio from seconds ago.
+        if (state == "locked" && newState == "locked") behind += (wallMs - heardMs).coerceAtLeast(0)
         if (state == "locked" && newState != "locked") {
             awaySince = wallMs
             if (newState == "ambiguous") unsure++
@@ -53,8 +54,9 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
             awaySince = null
             if (before != null && isJump(before, word)) jumps += before to word
             place = word
-            follow(word, word)
-            if (spanStart != null && spanEnd != null) follow(spanStart, spanEnd)
+            // What it had already heard counts when it first finds the place. After that only the word it is on does,
+            // because Tilawa's matched range also covers ayahs that were skipped.
+            follow(if (before == null && spanStart != null) spanStart else word, word)
         }
         state = newState
     }

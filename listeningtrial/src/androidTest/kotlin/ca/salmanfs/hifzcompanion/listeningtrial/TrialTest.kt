@@ -50,6 +50,7 @@ class TrialTest {
         instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, Manifest.permission.RECORD_AUDIO)
         compose.waitUntil(300_000) { trial.phase == Phase.Ready || trial.phase == Phase.Failed }
         assertEquals(trial.status, Phase.Ready, trial.phase)
+        Log.i("TrialReport", trial.savedResults.split("\n\n").last { it.startsWith("Start-up") })
     }
 
     private fun report(name: String, extra: String = "") = Log.i("TrialReport", "$name$extra | " + trial.savedResults.substringAfterLast("\n\n").replace("\n", " | "))
@@ -85,6 +86,7 @@ class TrialTest {
     @Test fun marksASkippedAyah() {
         val take = recite("Ayah 3 left out", told = true, clip.copyOfRange(0, 16 * 9_800) + clip.copyOfRange(16 * 15_900, clip.size))
         assertTrue(take.marks.toString(), take.marks.any { it.place.surah == 36 && it.place.ayah == 3 })
+        assertEquals(4, take.followedOn(yaSin))
         val mark = take.marks.first { it.place.ayah == 3 }
         assertNotNull(trial.words!!.word(mark.place))
         compose.onNodeWithText("My slip").performScrollTo().performClick()

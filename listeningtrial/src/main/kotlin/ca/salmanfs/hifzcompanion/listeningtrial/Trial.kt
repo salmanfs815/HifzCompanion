@@ -157,7 +157,7 @@ class Trial(private val context: Context) {
             is TilawaEvent.Position -> event.observed.firstOrNull().let { best ->
                 current.onPosition(
                     SystemClock.elapsedRealtime() - startedAt, event.timeMs, event.state,
-                    best?.word?.place(), best?.spanStart?.place(), best?.spanEnd?.place(),
+                    best?.word?.place(), best?.spanStart?.place(),
                 )
             }
             is TilawaEvent.Checker -> current.onChecker(event.id, event.state, event.due, event.errorClass, event.location.place())
