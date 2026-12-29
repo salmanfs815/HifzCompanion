@@ -13,7 +13,7 @@ class PagesTest {
 
     @Test fun `a passage runs from the page's first ayah to the end of its surah`() {
         assertEquals(AyahRange(78, 1, 40), Pages.passageFrom(582))
-        assertEquals(AyahRange(78, 31, 40), Pages.passageFrom(583))
+        assertEquals(AyahRange(2, 1, 286), Pages.passageFrom(2))
         assertEquals(AyahRange(2, 6, 286), Pages.passageFrom(3))
     }
 

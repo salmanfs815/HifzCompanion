@@ -13,12 +13,12 @@ class TakeTest {
     private fun report() = take.report(90_000, 700, Battery(79, 2_970_000, 31.5, pluggedIn = false), 300)
 
     @Test fun `counts the ayahs followed on each page`() {
-        locked(2_000, 1)
-        locked(5_000, 4, from = 2)
-        locked(6_000, 31, from = 30)
-        assertEquals(5, take.followedOn(582))
-        assertEquals(1, take.followedOn(583))
-        assertTrue(report(), "Page 582: followed 5 of 30 ayahs" in report())
+        locked(2_000, 1, surah = 2)
+        locked(5_000, 3, from = 2, surah = 2)
+        locked(6_000, 6, from = 5, surah = 2)
+        assertEquals(4, take.followedOn(2))
+        assertEquals(1, take.followedOn(3))
+        assertTrue(report(), "Page 2: followed 4 of 5 ayahs" in report())
         assertTrue(report(), "Found the place after 2.0 s" in report())
     }
 
