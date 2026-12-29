@@ -31,6 +31,8 @@ sealed interface ReviewUiState {
         val progressByPage: Map<Int, Progress> = emptyMap(),
         /** Whether the next rating is for [wholeSurah] instead of the current page. Off again on every page. */
         val wholeSurahChosen: Boolean = false,
+        /** Whether the app has the text of the user's mushaf, to peek at a page before reciting it. */
+        val canPeek: Boolean = false,
         val saving: Boolean = false,
         val saveFailed: Boolean = false
     ) : ReviewUiState {
@@ -70,14 +72,16 @@ class ReviewSessionViewModel @Inject constructor(
         viewModelScope.launch {
             getDailyReviewTasksUseCase().collect { tasks ->
                 if (_uiState.value is ReviewUiState.Loading) {
-                    val order = settingsRepository.getUserSettings().first().sessionSortOrder
+                    val settings = settingsRepository.getUserSettings().first()
+                    val order = settings.sessionSortOrder
                     priorityTasks = tasks
                     _uiState.value = ReviewUiState.Session(
                         tasks = tasks.inSessionOrder(order),
                         currentIndex = 0,
                         isFinished = tasks.isEmpty(),
                         sortOrder = order,
-                        progressByPage = allProgress()
+                        progressByPage = allProgress(),
+                        canPeek = settings.mushafType.hasPageText
                     )
                     if (tasks.isEmpty()) notificationManager.dismissDailyReminders()
                     explainExtraPagesIfFirstTime()

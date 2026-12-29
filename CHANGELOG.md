@@ -4,6 +4,10 @@ All notable user-facing changes are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Hold to peek** in a review session, for when you forget how a page starts. Hold it to see the page with the lines of the Madinah mushaf (1405H print), and let go to hide it. It works offline.
+
 ### Fixed
 
 - On **Log memorization or review**, the page numbers you type are selected as you type them. Before, they were ignored until you tapped **Use page range**, so tapping a rating said no page was selected. For a single page, one number is enough.

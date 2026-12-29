@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# The checksum in PageTextTest is of the file with LF line ends.
+app/src/main/assets/quran/*.txt text eol=lf linguist-generated=true

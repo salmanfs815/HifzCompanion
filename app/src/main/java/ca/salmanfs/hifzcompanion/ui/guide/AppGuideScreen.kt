@@ -40,7 +40,7 @@ private val guidePages = listOf(
             "It turns your memorized pages into a manageable daily revision plan, so the right " +
             "pages come up at the right time and none quietly slip away.",
         points = listOf(
-            GuidePoint(Icons.AutoMirrored.Filled.MenuBook, "Bring your own mushaf", "This is a companion app: it plans and tracks your revision, but has no Qur'an text built in. Recite from a printed mushaf or a mushaf app."),
+            GuidePoint(Icons.AutoMirrored.Filled.MenuBook, "Bring your own mushaf", "This is a companion app: it plans and tracks your revision. You can peek at a page before you recite it, but to read or memorize, use a printed mushaf or a mushaf app."),
             GuidePoint(Icons.Default.Lock, "Private and offline", "Everything stays on your device. No account is needed; Google Drive backup is optional."),
             GuidePoint(Icons.Default.Schedule, "Spaced revision", "Pages you know well come up less often, pages you struggle with come up sooner.")
         ),
@@ -82,7 +82,7 @@ private val guidePages = listOf(
         intro = "Some tips for effective revision:",
         points = listOf(
             GuidePoint(Icons.Default.Whatshot, "Consistency beats volume", "A short session every day keeps your streak and health score up better than an occasional long one."),
-            GuidePoint(Icons.Default.Visibility, "Recite before you look", "Try each page fully from memory first, then check. Rate what you actually recited."),
+            GuidePoint(Icons.Default.Visibility, "Recite before you look", "Try each page fully from memory first, then check. If you only forgot how it starts, hold \"Hold to peek\" to see it. Rate what you actually recited."),
             GuidePoint(Icons.Default.Tune, "Adjust to your pace", "In Settings you can change your review cycle, daily goal, how new pages are suggested, and which pages you have memorized."),
             GuidePoint(Icons.Default.CloudUpload, "Back up your progress", "Connect Google Drive in Settings so you can restore on a new phone."),
             GuidePoint(Icons.Default.Info, "Come back anytime", "Open this guide again from the info button on the dashboard.")

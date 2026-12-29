@@ -6,7 +6,7 @@ Install [Hifz Companion from Google Play](https://play.google.com/store/apps/det
 
 ## Setup
 
-Hifz Companion plans and tracks your revision but doesn't include the Qur'an text. Recite from a printed 15-line Madinah mushaf, or a mushaf app with the same page numbers such as [Quran for Android](https://play.google.com/store/apps/details?id=com.quran.labs.androidquran).
+Hifz Companion plans and tracks your revision. You can peek at a page before you recite it, but to read or memorize, use a printed 15-line Madinah mushaf, or a mushaf app with the same page numbers such as [Quran for Android](https://play.google.com/store/apps/details?id=com.quran.labs.androidquran).
 
 During setup, choose the pages you have memorized by page range, Surah, or Juz. Connecting Google Drive is optional; everything else works offline. The last step shows the plan the app worked out from your pages: how much to review each day, and the order for new memorization. You can just tap **Finish**, and change any of it later in **Settings**.
 
@@ -21,6 +21,8 @@ Pages are in three groups:
 - **New:** recently memorized pages, reviewed often until they settle.
 - **Long-term:** settled pages. Each one is scheduled to come up at least once per review cycle, which the app sets from how much you've memorized (for example about 40 pages a day, all 30 juz every 15 days). You can change the cycle or the daily goal in **Settings**, and the app suggests new values as you memorize more. Settings also shows the recommended values whenever yours differ, with **Use these**. After 4 weeks of reviews, it also suggests changes from how your reviews went: a longer cycle if pages keep coming up late because the daily goal is too much, a shorter one if many come back Weak or Failed, and a higher goal if you regularly review more. Settings shows the last 4 weeks under the review plan.
 - **Recovery:** pages rated Weak or Failed, reviewed at short intervals until they are strong again.
+
+Forgot how a page starts? Hold **Hold to peek**, above the ratings, and the page shows with the lines of the Madinah mushaf. Let go and it's hidden again. With TalkBack or a keyboard, a tap opens the page and another one hides it. Where a surah ends or starts partway down a page, the app keeps that part with the rest of its surah, and a line such as **Page 551** marks where it is in your mushaf. The lines are those of the older Madinah print (1405H); newer prints break most pages a little differently.
 
 Rate each recitation honestly:
 

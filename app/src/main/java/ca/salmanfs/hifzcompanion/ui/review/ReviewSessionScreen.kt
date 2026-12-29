@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -87,7 +89,8 @@ fun ReviewSessionScreen(
                                 wholeSurah = state.wholeSurah,
                                 wholeSurahChosen = state.wholeSurahChosen,
                                 onChooseWholeSurah = viewModel::chooseWholeSurah,
-                                saveFailed = state.saveFailed
+                                saveFailed = state.saveFailed,
+                                canPeek = state.canPeek
                             )
                         }
                     }
@@ -109,14 +112,21 @@ fun ReviewContent(
     wholeSurah: WholeSurah? = null,
     wholeSurahChosen: Boolean = false,
     onChooseWholeSurah: (Boolean) -> Unit = {},
-    saveFailed: Boolean = false
+    saveFailed: Boolean = false,
+    canPeek: Boolean = false
 ) {
+    val peek = remember { PeekState() }
     val rating: @Composable () -> Unit = {
+        if (canPeek) PeekButton(pageId, peek, Modifier.padding(vertical = 12.dp))
         if (wholeSurah != null) WholeSurahChoice(wholeSurah, wholeSurahChosen, onChooseWholeSurah)
         RatingButtons(onRate, saveFailed)
     }
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        if (maxWidth >= 600.dp && maxHeight < 560.dp) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().onGloballyPositioned { peek.screenTop = it.positionInRoot().y },
+        contentAlignment = Alignment.TopCenter
+    ) {
+        val sideways = maxWidth >= 600.dp && maxHeight < 560.dp
+        if (sideways) {
             // A phone held sideways: too short to stack everything.
             Row(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
@@ -147,6 +157,15 @@ fun ReviewContent(
                 rating()
                 Spacer(modifier = Modifier.height(32.dp))
             }
+        }
+        if (canPeek) {
+            // Over everything above the button, or beside it when the phone is held sideways.
+            PeekedPage(
+                page = pageId,
+                peek = peek,
+                roomAbove = if (sideways) maxHeight else peek.roomAbove,
+                modifier = if (sideways) Modifier.align(Alignment.TopStart).fillMaxWidth(0.5f) else Modifier.widthIn(max = 720.dp)
+            )
         }
     }
 }

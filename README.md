@@ -31,6 +31,7 @@ Install [Hifz Companion from Google Play](https://play.google.com/store/apps/det
 - Three purpose-built queues: new, long-term, and recovery
 - A review cycle and daily goal set from how much is memorized, with suggestions as it grows
 - Strong, Good, Weak, and Failed recitation ratings
+- Hold to peek at a page before reciting it, with the lines of the Madinah mushaf
 - Same-day activity history with rating correction
 - Manual review logging by page, Surah, or Juz
 - Statistics, streaks, backlog indicators, and memorization health
@@ -101,4 +102,4 @@ Issues and focused pull requests are welcome. Please add tests for changes to sc
 
 ## License
 
-Hifz Companion is available under the [MIT License](LICENSE).
+Hifz Companion is available under the [MIT License](LICENSE). The Qur'an text and font are by [DigitalKhatt](https://github.com/DigitalKhatt), under the MIT License and the SIL Open Font License, with line breaks from the [Quranic Universal Library](https://qul.tarteel.ai) by Tarteel. See [Credits](docs/CREDITS.md).

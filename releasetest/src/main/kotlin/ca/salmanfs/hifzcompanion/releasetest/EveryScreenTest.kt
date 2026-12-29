@@ -154,12 +154,26 @@ class EveryScreenTest {
         app.waitFor(By.text("How was your recitation?"), "the review session")
         val pageNumber = app.waitFor(By.text(Pattern.compile("\\d{1,3}")), "the page number").text
         app.checkScreen("review-session", By.text("Review Session"), By.text(pageNumber))
+        peek()
         extraPage()
         app.scrollToAndTap("Strong")
         assertEquals(App.PACKAGE, app.device.currentPackageName)
         app.screenshot("after-rating")
         app.tap(By.desc("Close"), "Close")
         app.back(dashboard, "the dashboard")
+    }
+
+    /** Opens the page's text as TalkBack does, with a tap instead of a hold, and closes it again. */
+    private fun peek() {
+        app.scrollTo("Hold to peek") ?: app.waitFor(By.text("Hold to peek"), "the peek button")
+        app.accessibilityClick("Hold to peek")
+        // Every page has the end of an ayah.
+        val pageText = By.textContains("\u06DD")
+        app.waitFor(pageText, "the page's text")
+        app.screenshot("peek")
+        app.waitFor(pageText, "the page's text").click()
+        app.waitGone(pageText, "The page's text")
+        app.note("peek at the page")
     }
 
     /** The first Extra page explains itself in a dialog over the session. */

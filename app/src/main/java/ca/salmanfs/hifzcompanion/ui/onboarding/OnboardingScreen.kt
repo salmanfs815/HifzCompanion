@@ -188,14 +188,14 @@ fun GoogleSignInStep(
 
 private const val QURAN_FOR_ANDROID_URL = "https://play.google.com/store/apps/details?id=com.quran.labs.androidquran"
 
-/** Hifz Companion has no Qur'an text, so point people to a mushaf app with the same page layout. */
+/** The app only shows a page while someone peeks at it, so point people to a mushaf app with the same page layout. */
 @Composable
 internal fun MushafCompanionNote(modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
     Column(modifier = modifier) {
         Text(
-            "Pages follow the 15-line Madinah mushaf. The app doesn't include the Qur'an text, so recite " +
-                "from a printed mushaf or from Quran for Android, a free app with the same page numbers.",
+            "Pages follow the 15-line Madinah mushaf. You can peek at a page before you recite it, but to read " +
+                "from, use a printed mushaf or Quran for Android, a free app with the same page numbers.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
