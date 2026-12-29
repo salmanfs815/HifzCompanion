@@ -170,16 +170,16 @@ fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
     }
 }
 
-private fun ReviewResult.displayName() = name.lowercase().replaceFirstChar(Char::uppercase)
+internal fun ReviewResult.displayName() = name.lowercase().replaceFirstChar(Char::uppercase)
 
-private fun ReviewResult.color() = when (this) {
+internal fun ReviewResult.color() = when (this) {
     ReviewResult.STRONG -> Color(0xFF81C784)
     ReviewResult.GOOD -> Color(0xFFFFF176)
     ReviewResult.WEAK -> Color(0xFFFFB74D)
     ReviewResult.FAILED -> Color(0xFFE57373)
 }
 
-private fun ReviewResult.contentColor() = when (this) {
+internal fun ReviewResult.contentColor() = when (this) {
     ReviewResult.GOOD -> Color.Black
     else -> Color.White
 }

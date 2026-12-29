@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,6 +24,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ca.salmanfs.hifzcompanion.ui.components.RatingQuestion
+import ca.salmanfs.hifzcompanion.ui.components.RatingsExplanation
 import ca.salmanfs.hifzcompanion.ui.components.SortOrderMenu
 import com.hifzcompanion.scheduler.models.ReviewResult
 import com.hifzcompanion.core.domain.quran.QuranMetadata
@@ -111,9 +114,13 @@ fun ReviewContent(
     onChooseWholeSurah: (Boolean) -> Unit = {},
     saveFailed: Boolean = false
 ) {
+    // Kept here, above the portrait and landscape layouts, so turning the phone doesn't close it.
+    var explainRatings by rememberSaveable { mutableStateOf(false) }
+    if (explainRatings) RatingsExplanation(onDismiss = { explainRatings = false })
+
     val rating: @Composable () -> Unit = {
         if (wholeSurah != null) WholeSurahChoice(wholeSurah, wholeSurahChosen, onChooseWholeSurah)
-        RatingButtons(onRate, saveFailed)
+        RatingButtons(onRate, onExplainRatings = { explainRatings = true }, saveFailed)
     }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         if (maxWidth >= 600.dp && maxHeight < 560.dp) {
@@ -260,7 +267,7 @@ private fun pageRanges(pages: List<Int>): String {
 }
 
 @Composable
-private fun RatingButtons(onRate: (ReviewResult) -> Unit, saveFailed: Boolean) {
+private fun RatingButtons(onRate: (ReviewResult) -> Unit, onExplainRatings: () -> Unit, saveFailed: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (saveFailed) {
             Text(
@@ -270,13 +277,9 @@ private fun RatingButtons(onRate: (ReviewResult) -> Unit, saveFailed: Boolean) {
                 modifier = Modifier.padding(bottom = 8.dp)
             )
         }
-        Text(
-            text = "How was your recitation?",
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center
-        )
+        RatingQuestion("How was your recitation?", onExplainRatings)
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),

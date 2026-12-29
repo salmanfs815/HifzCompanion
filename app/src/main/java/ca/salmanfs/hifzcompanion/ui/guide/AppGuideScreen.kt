@@ -22,6 +22,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ca.salmanfs.hifzcompanion.ui.components.HifzLogo
+import ca.salmanfs.hifzcompanion.ui.components.effect
+import ca.salmanfs.hifzcompanion.ui.components.meaning
+import com.hifzcompanion.scheduler.models.ReviewResult
 import kotlinx.coroutines.launch
 
 private data class GuidePoint(val icon: ImageVector, val title: String, val body: String)
@@ -32,6 +35,9 @@ private data class GuidePage(
     val points: List<GuidePoint> = emptyList(),
     val showLogo: Boolean = false
 )
+
+/** The same words as the info button on the rating screens. */
+private fun ReviewResult.explained() = "$meaning $effect"
 
 private val guidePages = listOf(
     GuidePage(
@@ -60,10 +66,10 @@ private val guidePages = listOf(
         title = "Rate each recitation honestly",
         intro = "After reciting a page from memory, choose how it went. The rating decides when you will see it next.",
         points = listOf(
-            GuidePoint(Icons.Default.Star, "Strong", "Fluent and confident. The page waits longer before coming back."),
-            GuidePoint(Icons.Default.ThumbUp, "Good", "Correct with minor hesitation. Advances normally."),
-            GuidePoint(Icons.Default.Warning, "Weak", "Needed prompting or hesitated repeatedly. Moves to Recovery."),
-            GuidePoint(Icons.Default.Close, "Failed", "Could not complete it reliably. Starts a dedicated recovery schedule.")
+            GuidePoint(Icons.Default.Star, "Strong", ReviewResult.STRONG.explained()),
+            GuidePoint(Icons.Default.ThumbUp, "Good", ReviewResult.GOOD.explained()),
+            GuidePoint(Icons.Default.Warning, "Weak", ReviewResult.WEAK.explained()),
+            GuidePoint(Icons.Default.Close, "Failed", ReviewResult.FAILED.explained())
         )
     ),
     GuidePage(

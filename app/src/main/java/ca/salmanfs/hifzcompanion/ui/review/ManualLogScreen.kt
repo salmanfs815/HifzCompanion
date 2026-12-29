@@ -9,6 +9,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -16,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import ca.salmanfs.hifzcompanion.ui.components.RatingQuestion
+import ca.salmanfs.hifzcompanion.ui.components.RatingsExplanation
 import com.hifzcompanion.core.domain.quran.SurahPageRule
 import com.hifzcompanion.core.domain.usecase.LogManualReviewUseCase
 import com.hifzcompanion.core.ui.MemorizationSelector
@@ -60,12 +63,15 @@ class ManualLogViewModel @Inject constructor(
     }
 }
 
-private val MIN_CONTENT_HEIGHT = 480.dp
+private val MIN_CONTENT_HEIGHT = 504.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManualLogScreen(viewModel: ManualLogViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var explainRatings by rememberSaveable { mutableStateOf(false) }
+    if (explainRatings) RatingsExplanation(onDismiss = { explainRatings = false })
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -128,7 +134,7 @@ fun ManualLogScreen(viewModel: ManualLogViewModel, onBack: () -> Unit) {
                         modifier = Modifier.fillMaxWidth(),
                         maxLines = 2
                     )
-                    Text("How strong was the recitation?", style = MaterialTheme.typography.titleMedium)
+                    RatingQuestion("How strong was the recitation?", onExplain = { explainRatings = true })
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RatingButton("Failed", Icons.Rounded.Error, Color(0xFFE57373), Modifier.weight(1f)) { viewModel.submit(ReviewResult.FAILED) }
                         RatingButton("Weak", Icons.Rounded.Warning, Color(0xFFFFB74D), Modifier.weight(1f)) { viewModel.submit(ReviewResult.WEAK) }

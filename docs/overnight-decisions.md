@@ -282,3 +282,18 @@ Reported 2026-12-27 with a screenshot of the log screen: 584 typed as first and 
 - **Typing replaces the selection**, as the button did, including surahs or juz ticked on the other tabs. Changing a page under **Edit individual pages** clears the two fields, so numbers on screen always match the selection.
 - **After Android closes the app in the background**, it brings back the typed numbers but not the selection, which gave the same mismatch. The selection is now made again from the numbers.
 - **Setup and Current memorization keep the button.** There the selection is every memorized page, so a half-typed number would replace all of it.
+
+# What the ratings mean, on the rating screens (2026-12-28)
+
+Requested 2026-12-28: an info button on the rating screen that reminds what each rating means, "because i've found that i forget that over time".
+
+- **An info button beside the question**, in a review session and on the log screen. It opens a dialog like the one that explains Extra pages, with the four ratings in the guide's order, Strong first. Opening or closing it never rates anything. Alternatives considered:
+  - A line under each button, always visible: no tap needed, but it crowds the screen for something needed now and then, and the log screen's four narrow buttons have no room for it.
+  - Long-pressing a rating: takes no room, but nobody finds it.
+  - The mockup's bottom sheet: the app has none so far, and a dialog keeps **Got it** on screen with large text and in landscape while the text scrolls.
+- **The meaning comes first, what happens next in smaller text below it.** The meanings are the guide's, unchanged.
+- **What happens next is reworded, because the old lines weren't true for every page.** The guide said a Strong page "waits longer" and the user guide "late in the review cycle". That holds for long-term pages only: new pages follow their own steps, and Recovery pages theirs. "Can wait" and "usually", because a page reviewed early keeps its due date, and busy days move pages a little.
+- **Failed is "more often than after Weak", not "more reviews".** Two Strong ratings in a row end Recovery after either one, so a page can leave both after the same number of reviews. The gaps are what differ: 1, 1, 3, 7, 14 and 30 days after Failed, 1, 3 and 7 after Weak.
+- **One set of words.** The dialog and the app guide use the same text (`RatingInfo.kt`), the user guide's table repeats it, and `RatingInfoTest` checks each claim against the scheduler.
+- **Not added to Today's activity**, where a rating can be corrected. It wasn't asked for, and the page was already rated by then.
+- **Noticed, not changed.** A new page always rated Strong reaches its last step after a 21-day wait, and then joins the long-term cycle, 14 days or less by default. A Good there gives one more wait, of 30 days. So for that one review Strong brings the page back sooner than Good. That is why the text says new pages "settle faster" rather than "wait longer".

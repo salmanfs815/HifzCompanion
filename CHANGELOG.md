@@ -4,6 +4,10 @@ All notable user-facing changes are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- An info button beside the rating question, in a review session and on **Log memorization or review**, reminds you what Strong, Good, Weak and Failed mean and what each does to the page's next review.
+
 ### Fixed
 
 - On **Log memorization or review**, the page numbers you type are selected as you type them. Before, they were ignored until you tapped **Use page range**, so tapping a rating said no page was selected. For a single page, one number is enough.
