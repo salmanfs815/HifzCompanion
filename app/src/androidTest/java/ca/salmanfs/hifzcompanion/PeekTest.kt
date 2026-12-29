@@ -1,5 +1,6 @@
 package ca.salmanfs.hifzcompanion
 
+import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -132,12 +133,17 @@ class PeekTest {
     }
 
     /**
-     * Android joins and stacks the letters itself, differently in each version, so this compares the widest line of
-     * some pages with HarfBuzz's. Another font, or letters left unjoined, would be much wider or narrower.
+     * Android joins and stacks the letters itself, so this compares the widest line of some pages with what its text
+     * library, HarfBuzz, makes of them elsewhere. Another font, or letters left unjoined, would be much wider or narrower.
+     * Before HarfBuzz 2.0, so on Android 8 and 9, the font's closer spacing after letters like waw and reh isn't applied.
      */
     @Test
     fun androidShapesTheTextAsExpected() {
-        val expected = mapOf(2 to 15.84f, 3 to 16.77f, 177 to 16.24f, 376 to 18.44f, 454 to 19.19f, 550 to 19.31f, 596 to 19.62f)
+        val expected = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            mapOf(2 to 15.84f, 3 to 16.77f, 177 to 16.24f, 376 to 18.44f, 454 to 19.19f, 550 to 19.31f, 596 to 19.62f)
+        } else {
+            mapOf(2 to 16.59f, 3 to 17.29f, 177 to 16.82f, 376 to 18.89f, 454 to 19.51f, 550 to 20.21f, 596 to 20.20f)
+        }
         var widths by mutableStateOf(emptyMap<Int, Float>())
         composeRule.setContent {
             val context = LocalContext.current
