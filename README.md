@@ -33,6 +33,7 @@ Install [Hifz Companion from Google Play](https://play.google.com/store/apps/det
 - Strong, Good, Weak, and Failed recitation ratings
 - Same-day activity history with rating correction
 - Manual review logging by page, Surah, or Juz
+- Pages of the 15-line Madinah mushaf, or the 15-line or 13-line IndoPak ones
 - Statistics, streaks, backlog indicators, and memorization health
 - Morning, evening, and weekly reminders
 - Light, dark, and system themes
@@ -101,4 +102,4 @@ Issues and focused pull requests are welcome. Please add tests for changes to sc
 
 ## License
 
-Hifz Companion is available under the [MIT License](LICENSE).
+Hifz Companion is available under the [MIT License](LICENSE). The IndoPak page layouts are adapted from the [Quranic Universal Library](https://qul.tarteel.ai) by Tarteel and [Open 13-line Mushaf](https://github.com/owaismai/open-13-line-mushaf) by Mikroserv, both under CC BY 4.0. See [Credits](docs/CREDITS.md).

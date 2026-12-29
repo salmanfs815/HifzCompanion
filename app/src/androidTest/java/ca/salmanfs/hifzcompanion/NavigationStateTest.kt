@@ -87,6 +87,8 @@ class NavigationStateTest {
         if (compose.onAllNodes(hasText("Skip")).fetchSemanticsNodes().isEmpty()) return
         compose.onNodeWithText("Skip").performClick()
         compose.onNodeWithText("Skip for now").performClick()
+        // The mushaf layout, then the memorized pages.
+        compose.onNodeWithText("Next").performClick()
         compose.onNodeWithText("Next").performClick()
         compose.onNodeWithText("Finish").performClick()
         compose.waitUntilAtLeastOneExists(hasContentDescription("Settings"), TIMEOUT)

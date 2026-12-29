@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import ca.salmanfs.hifzcompanion.ui.pages.QueueRow
 import ca.salmanfs.hifzcompanion.ui.pages.queueRowTitle
 import ca.salmanfs.hifzcompanion.ui.theme.HifzCompanionTheme
+import com.hifzcompanion.core.domain.quran.PageLayouts
 import com.hifzcompanion.scheduler.models.Progress
 import com.hifzcompanion.scheduler.models.QueueType
 import org.junit.Assert.assertEquals
@@ -47,7 +48,7 @@ class QueueRowTest {
 
     private fun layout(page: Int): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
-        composeRule.onNodeWithText(queueRowTitle(page), useUnmergedTree = true)
+        composeRule.onNodeWithText(queueRowTitle(page, PageLayouts.madinah), useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
         return results.single()
     }

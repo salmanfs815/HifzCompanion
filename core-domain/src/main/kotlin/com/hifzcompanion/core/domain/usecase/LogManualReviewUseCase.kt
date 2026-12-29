@@ -1,6 +1,7 @@
 package com.hifzcompanion.core.domain.usecase
 
 import com.hifzcompanion.core.domain.models.ReviewType
+import com.hifzcompanion.core.domain.models.pageLayout
 import com.hifzcompanion.core.domain.models.toSchedulerConfig
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
@@ -26,9 +27,10 @@ class LogManualReviewUseCase @Inject constructor(
         notes: String? = null
     ) {
         val today = LocalDate.now()
-        val config = settingsRepository.getUserSettings().first().toSchedulerConfig()
+        val settings = settingsRepository.getUserSettings().first()
+        val config = settings.toSchedulerConfig()
 
-        pageIds.filter { it in 1..604 }.distinct().forEach { page ->
+        pageIds.filter { it in settings.pageLayout.pages }.distinct().forEach { page ->
             val current = repository.getProgress(page).first()
             val starting = when {
                 newlyMemorized -> (current ?: blankProgress(page, today)).copy(

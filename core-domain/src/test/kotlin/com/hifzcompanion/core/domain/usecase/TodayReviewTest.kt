@@ -1,5 +1,7 @@
 package com.hifzcompanion.core.domain.usecase
 
+import com.hifzcompanion.core.domain.models.MushafType
+import com.hifzcompanion.core.domain.quran.LayoutChanges
 import com.hifzcompanion.core.domain.repository.TestSwitches
 import com.hifzcompanion.core.domain.models.PageReview
 import com.hifzcompanion.core.domain.models.ReviewRecord
@@ -122,7 +124,7 @@ class TodayReviewTest {
         val log = LogManualReviewUseCase(repository, settingsRepository, scheduler)
         suspend fun afresh() = TodayReview.tasks(
             repository.progress.value.values.toList(), plan = null, today, settings.toSchedulerConfig(),
-            repository.reviewedToday(), scheduler
+            repository.reviewedToday(), scheduler, MushafType.MADINAH
         ).tasks.map { it.unitId }
 
         assertEquals(start, afresh())
@@ -136,16 +138,16 @@ class TodayReviewTest {
     @Test
     fun planIsWorkedOutAgainOnANewDayOrWithOtherSettings() {
         val config = settings.toSchedulerConfig()
-        val stale = TodayPlan(today.minusDays(1), TodayReview.settingsKey(config), listOf(561))
-        val yesterday = TodayReview.tasks(pages(), stale, today, config, 0, scheduler)
+        val stale = TodayPlan(today.minusDays(1), TodayReview.settingsKey(config, MushafType.MADINAH), listOf(561))
+        val yesterday = TodayReview.tasks(pages(), stale, today, config, 0, scheduler, MushafType.MADINAH)
         assertEquals(start, yesterday.tasks.map { it.unitId })
-        assertEquals(TodayPlan(today, TodayReview.settingsKey(config), start), yesterday.newPlan)
+        assertEquals(TodayPlan(today, TodayReview.settingsKey(config, MushafType.MADINAH), start), yesterday.newPlan)
 
         val otherSettings = TodayPlan(today, "7/0/OLDEST_FIRST", listOf(561))
-        assertEquals(start, TodayReview.tasks(pages(), otherSettings, today, config, 0, scheduler).tasks.map { it.unitId })
+        assertEquals(start, TodayReview.tasks(pages(), otherSettings, today, config, 0, scheduler, MushafType.MADINAH).tasks.map { it.unitId })
 
-        val kept = TodayPlan(today, TodayReview.settingsKey(config), listOf(561))
-        val result = TodayReview.tasks(pages(), kept, today, config, 0, scheduler)
+        val kept = TodayPlan(today, TodayReview.settingsKey(config, MushafType.MADINAH), listOf(561))
+        val result = TodayReview.tasks(pages(), kept, today, config, 0, scheduler, MushafType.MADINAH)
         assertEquals(listOf(561), result.tasks.map { it.unitId })
         assertEquals(null, result.newPlan)
     }
@@ -156,8 +158,8 @@ class TodayReviewTest {
         val added = Progress(
             100, QueueType.LONG_TERM, 0, today, null, null, SchedulerStage.ROTATING, dateMemorized = today
         )
-        val plan = TodayPlan(today, TodayReview.settingsKey(config), listOf(562))
-        val tasks = TodayReview.tasks(pages() + added, plan, today, config, 0, scheduler).tasks
+        val plan = TodayPlan(today, TodayReview.settingsKey(config, MushafType.MADINAH), listOf(562))
+        val tasks = TodayReview.tasks(pages() + added, plan, today, config, 0, scheduler, MushafType.MADINAH).tasks
         assertEquals(listOf(562, 100), tasks.map { it.unitId })
     }
 
@@ -189,6 +191,8 @@ private class TodaySettings(initial: UserSettings) : UserSettingsRepository {
 }
 
 private class TodayRepository(initial: List<Progress>) : HifzRepository {
+    override fun inLayout(layout: MushafType): HifzRepository = this
+    override suspend fun saveLayoutChanges(changes: LayoutChanges) = Unit
     val progress = MutableStateFlow(initial.associateBy { it.unitId })
     private val events = MutableStateFlow<List<Pair<Int, LocalDate>>>(emptyList())
 

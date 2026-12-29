@@ -2,7 +2,7 @@ package com.hifzcompanion.core.domain.scheduling
 
 import com.hifzcompanion.core.domain.models.MemorizationDirection
 import com.hifzcompanion.core.domain.models.MemorizeBy
-import com.hifzcompanion.core.domain.quran.QuranMetadata
+import com.hifzcompanion.core.domain.quran.PageLayout
 
 /** A page to memorize next and how to describe it, e.g. "Surah Al-Mulk, page 563 (2 of 3)". */
 data class SuggestedPage(val page: Int, val label: String)
@@ -17,16 +17,14 @@ data class MemorizationPlan(val direction: MemorizationDirection, val memorizeBy
  * fully memorized.
  */
 object NextPageSuggester {
-    private const val HALF = 302
-
     /** Backward if most memorized pages are in the second half; juz by juz if they are whole juz. */
-    fun infer(memorized: Collection<Int>): MemorizationPlan {
-        val pages = memorized.filter { it in 1..604 }.toSet()
+    fun infer(memorized: Collection<Int>, layout: PageLayout): MemorizationPlan {
+        val pages = memorized.filter { it in layout.pages }.toSet()
         if (pages.isEmpty()) return MemorizationPlan(MemorizationDirection.BACKWARD, MemorizeBy.SURAH)
-        val secondHalf = pages.count { it > HALF }
+        val secondHalf = pages.count { it > layout.pageCount / 2 }
         val direction = if (secondHalf * 2 > pages.size) MemorizationDirection.BACKWARD else MemorizationDirection.FORWARD
-        val juzTouched = pages.map(QuranMetadata::juzForPage).toSet()
-        val wholeJuz = juzTouched.all { juz -> pages.containsAll(QuranMetadata.pagesForJuz(juz)) }
+        val juzTouched = pages.map(layout::juzForPage).toSet()
+        val wholeJuz = juzTouched.all { juz -> pages.containsAll(layout.pagesForJuz(juz)) }
         return MemorizationPlan(direction, if (wholeJuz) MemorizeBy.JUZ else MemorizeBy.SURAH)
     }
 
@@ -39,17 +37,18 @@ object NextPageSuggester {
         memorized: Collection<Int>,
         direction: MemorizationDirection,
         memorizeBy: MemorizeBy,
+        layout: PageLayout,
         count: Int = 1,
         recentlyMemorized: Int? = null
     ): List<SuggestedPage> {
-        val done = memorized.filter { it in 1..604 }.toMutableSet()
-        val units = units(memorizeBy, direction)
+        val done = memorized.filter { it in layout.pages }.toMutableSet()
+        val units = units(memorizeBy, direction, layout)
         val result = mutableListOf<SuggestedPage>()
         repeat(count.coerceAtLeast(1)) {
             val unit = currentUnit(units, done, recentlyMemorized?.takeIf { result.isEmpty() } ?: result.lastOrNull()?.page)
                 ?: return result
             val page = unit.pages.first { it !in done }
-            result += SuggestedPage(page, label(unit, page))
+            result += SuggestedPage(page, label(unit, page, layout))
             done += page
         }
         return result
@@ -57,13 +56,13 @@ object NextPageSuggester {
 
     private data class Unit(val kind: MemorizeBy, val number: Int, val pages: List<Int>)
 
-    private fun units(memorizeBy: MemorizeBy, direction: MemorizationDirection): List<Unit> {
+    private fun units(memorizeBy: MemorizeBy, direction: MemorizationDirection, layout: PageLayout): List<Unit> {
         val forward = when (memorizeBy) {
-            MemorizeBy.SURAH -> QuranMetadata.surahs.map { surah ->
-                Unit(MemorizeBy.SURAH, surah.number, surah.pageRange.filter { QuranMetadata.surahLinesOnPage(it, surah.number) > 0 })
+            MemorizeBy.SURAH -> layout.surahs.map { surah ->
+                Unit(MemorizeBy.SURAH, surah.number, surah.pageRange.filter { layout.surahLinesOnPage(it, surah.number) > 0 })
             }
-            MemorizeBy.JUZ -> (1..30).map { Unit(MemorizeBy.JUZ, it, QuranMetadata.pagesForJuz(it)) }
-            MemorizeBy.PAGE -> (1..604).map { Unit(MemorizeBy.PAGE, it, listOf(it)) }
+            MemorizeBy.JUZ -> (1..30).map { Unit(MemorizeBy.JUZ, it, layout.pagesForJuz(it)) }
+            MemorizeBy.PAGE -> layout.pages.map { Unit(MemorizeBy.PAGE, it, listOf(it)) }
         }
         return if (direction == MemorizationDirection.FORWARD) forward else forward.reversed()
     }
@@ -88,17 +87,18 @@ object NextPageSuggester {
         }
     }
 
-    private fun label(unit: Unit, page: Int): String {
-        val surahsOnPage = QuranMetadata.referenceForPage(page).surahs
+    private fun label(unit: Unit, page: Int, layout: PageLayout): String {
+        val number = layout.numberOf(page)
+        val surahsOnPage = layout.referenceForPage(page).surahs
         val position = if (unit.pages.size > 1) " (${unit.pages.indexOf(page) + 1} of ${unit.pages.size})" else ""
         return when (unit.kind) {
             MemorizeBy.SURAH -> if (surahsOnPage.size > 1) {
-                "Surahs ${surahsOnPage.joinToString(", ") { it.name }}, page $page$position"
+                "Surahs ${surahsOnPage.joinToString(", ") { it.name }}, page $number$position"
             } else {
-                "Surah ${surahsOnPage.first().name}, page $page$position"
+                "Surah ${surahsOnPage.first().name}, page $number$position"
             }
-            MemorizeBy.JUZ -> "Juz ${unit.number}, page $page$position · ${surahsOnPage.joinToString(", ") { it.name }}"
-            MemorizeBy.PAGE -> "Page $page · ${surahsOnPage.joinToString(", ") { it.name }}"
+            MemorizeBy.JUZ -> "Juz ${unit.number}, page $number$position · ${surahsOnPage.joinToString(", ") { it.name }}"
+            MemorizeBy.PAGE -> "Page $number · ${surahsOnPage.joinToString(", ") { it.name }}"
         }
     }
 

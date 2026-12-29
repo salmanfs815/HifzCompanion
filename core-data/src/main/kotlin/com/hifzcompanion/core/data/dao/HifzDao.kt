@@ -13,13 +13,15 @@ import com.hifzcompanion.core.data.entities.UserSettingsEntity
 import com.hifzcompanion.core.data.entities.WeeklySummaryEntity
 import kotlinx.coroutines.flow.Flow
 
+data class ReviewCorrection(val eventId: Int, val result: String, val difficulty: Int)
+
 @Dao
 interface HifzDao {
     @Query("SELECT * FROM quran_pages")
     fun getAllQuranPages(): Flow<List<QuranPageEntity>>
 
-    @Query("SELECT * FROM user_pages")
-    fun getAllUserPages(): Flow<List<UserPageEntity>>
+    @Query("SELECT * FROM user_pages WHERE pageId BETWEEN :first AND :last")
+    fun getUserPages(first: Int, last: Int): Flow<List<UserPageEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertUserPage(userPage: UserPageEntity)
@@ -39,8 +41,8 @@ interface HifzDao {
     @Query("UPDATE review_events SET result = :result, difficulty = :difficulty WHERE id = :eventId")
     suspend fun updateReviewEventQuality(eventId: Int, result: String, difficulty: Int)
 
-    @Query("SELECT * FROM review_events ORDER BY timestamp DESC, id DESC")
-    fun getAllReviewEvents(): Flow<List<ReviewEventEntity>>
+    @Query("SELECT * FROM review_events WHERE pageId BETWEEN :first AND :last ORDER BY timestamp DESC, id DESC")
+    fun getReviewEvents(first: Int, last: Int): Flow<List<ReviewEventEntity>>
 
     @Query("SELECT * FROM user_pages WHERE pageId = :pageId LIMIT 1")
     fun getUserPage(pageId: Int): Flow<UserPageEntity?>
@@ -129,8 +131,19 @@ interface HifzDao {
         insertReviewEvents(events)
     }
 
-    @Query("SELECT COUNT(DISTINCT pageId) FROM review_events WHERE timestamp >= :start AND timestamp < :end")
-    fun getReviewCountBetween(start: Long, end: Long): Flow<Int>
+    @Query(
+        "SELECT COUNT(DISTINCT pageId) FROM review_events " +
+            "WHERE timestamp >= :start AND timestamp < :end AND pageId BETWEEN :firstPage AND :lastPage"
+    )
+    fun getReviewCountBetween(start: Long, end: Long, firstPage: Int, lastPage: Int): Flow<Int>
+
+    /** What a switch to another page layout changes in that layout's records, all or none. */
+    @androidx.room.Transaction
+    suspend fun saveLayoutChanges(pages: List<UserPageEntity>, events: List<ReviewEventEntity>, corrected: List<ReviewCorrection>) {
+        insertUserPages(pages)
+        insertReviewEvents(events)
+        corrected.forEach { updateReviewEventQuality(it.eventId, it.result, it.difficulty) }
+    }
 
     @Query("DELETE FROM review_events WHERE pageId = :pageId")
     suspend fun deleteReviewEventsForPage(pageId: Int)

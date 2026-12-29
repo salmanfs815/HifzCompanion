@@ -6,10 +6,10 @@ import org.junit.Test
 
 class TypedPagesTest {
     private fun assertPages(expected: List<Int>, first: String, last: String) =
-        assertEquals(TypedPages(expected), TypedPages.of(first, last))
+        assertEquals(TypedPages(expected), TypedPages.of(first, last, PageLayouts.madinah))
 
     private fun assertProblem(expected: Problem, first: String, last: String) =
-        assertEquals(TypedPages(emptyList(), expected), TypedPages.of(first, last))
+        assertEquals(TypedPages(emptyList(), expected), TypedPages.of(first, last, PageLayouts.madinah))
 
     @Test fun `one number in either field is that page`() {
         assertPages(listOf(584), "584", "")

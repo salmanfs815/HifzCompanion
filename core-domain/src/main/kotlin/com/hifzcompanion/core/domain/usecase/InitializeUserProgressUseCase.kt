@@ -2,6 +2,7 @@ package com.hifzcompanion.core.domain.usecase
 
 import com.hifzcompanion.core.domain.models.CURRENT_SCHEDULE_VERSION
 import com.hifzcompanion.core.domain.models.UserSettings
+import com.hifzcompanion.core.domain.models.pageLayout
 import com.hifzcompanion.core.domain.models.toSchedulerConfig
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
@@ -19,7 +20,7 @@ class InitializeUserProgressUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(settings: UserSettings, memorizedPageIds: List<Int>) {
         val today = LocalDate.now()
-        val pages = memorizedPageIds.filter { it in 1..604 }.distinct()
+        val pages = memorizedPageIds.filter { it in settings.pageLayout.pages }.distinct()
         userSettingsRepository.updateUserSettings(
             settings.copy(
                 onboardingCompleted = true,
@@ -34,8 +35,9 @@ class InitializeUserProgressUseCase @Inject constructor(
 
         // First reviews spread over the review cycle instead of all due on day one.
         val firstReviews = scheduler.spreadFirstReviews(pages, emptyList(), today, settings.toSchedulerConfig())
+        val repository = hifzRepository.inLayout(settings.mushafType)
         pages.forEach { pageId ->
-            hifzRepository.updateProgress(
+            repository.updateProgress(
                 Progress(
                     unitId = pageId,
                     queueType = QueueType.LONG_TERM,

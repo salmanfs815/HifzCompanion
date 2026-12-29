@@ -17,7 +17,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.hifzcompanion.core.domain.quran.QuranMetadata
+import com.hifzcompanion.core.domain.quran.PageLayout
 import com.hifzcompanion.core.domain.quran.SurahInfo
 import com.hifzcompanion.core.domain.quran.SurahPageRule
 import com.hifzcompanion.core.domain.quran.TypedPages
@@ -36,6 +36,7 @@ fun MemorizationSelector(
     // a review: where the selection is what has been memorized, a half-typed number would replace it.
     applyTypedPages: Boolean = false
 ) {
+    val layout = LocalPageLayout.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Surahs ticked that don't yet cover most of any page (e.g. Al-Ikhlas alone on page 604).
     var pendingSurahs by rememberSaveable { mutableStateOf(listOf<Int>()) }
@@ -56,13 +57,13 @@ fun MemorizationSelector(
         }
         if (showSelectAll && tab != 0) {
             SelectAllRow(
-                allSelected = selectedPages.size == ALL_PAGES.size,
+                allSelected = selectedPages.size == layout.pageCount,
                 noneSelected = selectedPages.isEmpty(),
                 onSelectAll = {
                     pendingSurahs = emptyList()
                     excludedSurahs = emptyList()
                     excludedFor = emptyList()
-                    onSelectionChange(ALL_PAGES)
+                    onSelectionChange(layout.pages.toList())
                 },
                 onClearAll = {
                     pendingSurahs = emptyList()
@@ -92,8 +93,6 @@ fun MemorizationSelector(
     }
 }
 
-private val ALL_PAGES = (1..604).toList()
-
 /** Selects or clears every page in one tap. The whole selection, from any tab, is affected. */
 @Composable
 private fun SelectAllRow(allSelected: Boolean, noneSelected: Boolean, onSelectAll: () -> Unit, onClearAll: () -> Unit) {
@@ -113,13 +112,14 @@ private fun PageSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, ap
     var last by rememberSaveable { mutableStateOf("") }
     var showIndividual by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
-    val typed = TypedPages.of(first, last)
+    val layout = LocalPageLayout.current
+    val typed = TypedPages.of(first, last, layout)
     fun type(newFirst: String, newLast: String) {
         // Nothing changed, for example because the key typed wasn't a digit.
         if (newFirst == first && newLast == last) return
         first = newFirst
         last = newLast
-        if (applyTyped) onChange(TypedPages.of(newFirst, newLast).pages)
+        if (applyTyped) onChange(TypedPages.of(newFirst, newLast, layout).pages)
     }
     if (applyTyped) {
         // Android can close the app in the background and bring back the typed numbers without the selection.
@@ -135,7 +135,7 @@ private fun PageSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, ap
         if (applyTyped) {
             Text(
                 when (typed.problem) {
-                    TypedPages.Problem.NOT_A_PAGE -> "Pages go from 1 to 604."
+                    TypedPages.Problem.NOT_A_PAGE -> "Pages go from ${layout.pageNumbers.first} to ${layout.pageNumbers.last}."
                     TypedPages.Problem.LAST_BEFORE_FIRST -> "The last page comes before the first page."
                     null -> "For one page, just type its number. You can also use the Surahs and Juz tabs."
                 },
@@ -146,7 +146,10 @@ private fun PageSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, ap
                 onClick = {
                     val start = first.toIntOrNull()
                     val end = last.toIntOrNull()
-                    if (start != null && end != null) onChange((minOf(start, end).coerceAtLeast(1)..maxOf(start, end).coerceAtMost(604)).toList())
+                    if (start != null && end != null) {
+                        val typedNumbers = minOf(start, end)..maxOf(start, end)
+                        onChange(layout.pages.filter { layout.numberOf(it) in typedNumbers })
+                    }
                     // Close the keyboard so the selected count above is visible again on small phones.
                     focusManager.clearFocus()
                 },
@@ -158,7 +161,7 @@ private fun PageSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, ap
         }
         if (showIndividual) {
             LazyVerticalGrid(GridCells.Adaptive(64.dp), Modifier.weight(1f)) {
-                gridItems((1..604).toList()) { page ->
+                gridItems(layout.pages.toList()) { page ->
                     FilterChip(
                         selected = page in selected,
                         onClick = {
@@ -169,7 +172,7 @@ private fun PageSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, ap
                             }
                             onChange(if (page in selected) selected - page else (selected + page).sorted())
                         },
-                        label = { Text(page.toString()) }
+                        label = { Text(layout.numberOf(page).toString()) }
                     )
                 }
             }
@@ -190,8 +193,9 @@ private fun SurahSelection(
     onExcludedChange: (Set<Int>, List<Int>) -> Unit,
     modifier: Modifier
 ) {
-    val ownPages = remember(rule) {
-        QuranMetadata.surahs.associate { it.number to QuranMetadata.pagesForSurahs(listOf(it.number), rule) }
+    val layout = LocalPageLayout.current
+    val ownPages = remember(rule, layout) {
+        layout.surahs.associate { it.number to layout.pagesForSurahs(listOf(it.number), rule) }
     }
     val selectedSet = selected.toSet()
     // A surah that owns pages is ticked when all of them are selected. One that owns none
@@ -199,13 +203,13 @@ private fun SurahSelection(
     fun coveredBy(pages: Set<Int>, surah: SurahInfo): Boolean =
         ownPages.getValue(surah.number).ifEmpty { surah.pageRange.toList() }.all { it in pages }
     fun coveredSurahs(pages: Set<Int>): Set<Int> =
-        QuranMetadata.surahs.filter { coveredBy(pages, it) }.map { it.number }.toSet()
+        layout.surahs.filter { coveredBy(pages, it) }.map { it.number }.toSet()
     val checked = (coveredSurahs(selectedSet) - excluded) + pending
 
     fun toggle(surah: SurahInfo, enabled: Boolean) {
         val next = if (enabled) checked + surah.number else checked - surah.number
-        val before = QuranMetadata.pagesForSurahs(checked, rule).toSet()
-        val after = QuranMetadata.pagesForSurahs(next, rule).toSet()
+        val before = layout.pagesForSurahs(checked, rule).toSet()
+        val after = layout.pagesForSurahs(next, rule).toSet()
         // Only touch pages whose status this toggle changed, so pages picked elsewhere stay.
         val pages = (selectedSet - (before - after)) + after
         val sortedPages = pages.sorted()
@@ -218,12 +222,12 @@ private fun SurahSelection(
     }
 
     LazyColumn(modifier) {
-        items(QuranMetadata.surahs, key = { it.number }) { surah ->
+        items(layout.surahs, key = { it.number }) { surah ->
             val own = ownPages.getValue(surah.number)
             CheckboxRow(checked = surah.number in checked, onCheckedChange = { toggle(surah, it) }) {
                 Column(Modifier.weight(1f)) {
                     Text("${surah.number}. ${surah.name}")
-                    Text(surahPagesLabel(surah, own), style = MaterialTheme.typography.bodySmall)
+                    Text(surahPagesLabel(surah, own, layout), style = MaterialTheme.typography.bodySmall)
                     if (surah.number in pending) {
                         Text(
                             "Not counted yet: tick the surahs sharing its page to log it",
@@ -238,20 +242,25 @@ private fun SurahSelection(
     }
 }
 
-private fun surahPagesLabel(surah: SurahInfo, ownPages: List<Int>): String {
+private fun surahPagesLabel(surah: SurahInfo, ownPages: List<Int>, layout: PageLayout): String {
     if (ownPages.isEmpty()) {
         val page = surah.pageRange.first
-        val neighbours = QuranMetadata.referenceForPage(page).surahs.filter { it.number != surah.number }
-        return "Shares page $page with ${neighbours.joinToString { it.name }}"
+        val neighbours = layout.referenceForPage(page).surahs.filter { it.number != surah.number }
+        return "Shares page ${layout.numberOf(page)} with ${neighbours.joinToString { it.name }}"
     }
-    return if (ownPages.size == 1) "Page ${ownPages.first()}" else "Pages ${ownPages.first()}–${ownPages.last()}"
+    return if (ownPages.size == 1) {
+        "Page ${layout.numberOf(ownPages.first())}"
+    } else {
+        "Pages ${layout.numberOf(ownPages.first())}–${layout.numberOf(ownPages.last())}"
+    }
 }
 
 @Composable
 private fun JuzSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, modifier: Modifier) {
+    val layout = LocalPageLayout.current
     LazyColumn(modifier) {
         items((1..30).toList()) { juz ->
-            val pages = QuranMetadata.pagesForJuz(juz)
+            val pages = layout.pagesForJuz(juz)
             val checked = pages.all { it in selected }
             CheckboxRow(
                 checked = checked,
@@ -261,7 +270,7 @@ private fun JuzSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, mod
             ) {
                 Column(Modifier.weight(1f)) {
                     Text("Juz $juz")
-                    Text("Pages ${pages.first()}–${pages.last()}", style = MaterialTheme.typography.bodySmall)
+                    Text("Pages ${layout.numberOf(pages.first())}–${layout.numberOf(pages.last())}", style = MaterialTheme.typography.bodySmall)
                 }
             }
             HorizontalDivider()
