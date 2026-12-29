@@ -36,7 +36,11 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
     private val behind = mutableListOf<Long>()
     private val followed = sortedMapOf<Int, MutableSet<Pair<Int, Int>>>()
 
-    fun followedOn(page: Int): Int = followed[page]?.size ?: 0
+    /** Ayahs it was on, without those it marked as skipped from their first word: it can touch one on its way past. */
+    fun followedOn(page: Int): Int {
+        val skipped = marks.filter { it.kind == "skipped_passage" && it.place.word == 1 }.map { it.place.surah to it.place.ayah }
+        return followed[page]?.count { it !in skipped } ?: 0
+    }
 
     fun onPosition(wallMs: Long, heardMs: Long, newState: String, word: Place?, spanStart: Place? = word) {
         val before = place
@@ -93,7 +97,7 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
         appendLine("Started at page $startPage (${Pages.label(startPage)}), " + if (toldThePage) "told the page" else "not told the page")
         appendLine("Recited for ${duration(recitedMs)}")
         if (followed.isEmpty()) appendLine("Never found the place")
-        for ((page, ayahs) in followed) appendLine("  Page $page: followed ${ayahs.size} of ${Pages.ayahsOn(page)} ayahs")
+        for (page in followed.keys) appendLine("  Page $page: followed ${followedOn(page)} of ${Pages.ayahsOn(page)} ayahs")
         firstFoundMs?.let { appendLine("Found the place after ${seconds(it)}") }
         val away = awayMs + (awaySince?.let { (recitedMs - it).coerceAtLeast(0) } ?: 0)
         appendLine("Lost the place: ${lostAt.size}" + lostAt.joinToString(prefix = " (", postfix = ")").takeIf { lostAt.isNotEmpty() }.orEmpty() +

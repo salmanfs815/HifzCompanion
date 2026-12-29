@@ -20,6 +20,8 @@ class TakeTest {
         assertEquals(4, take.followedOn(2))
         assertEquals(1, take.followedOn(3))
         assertTrue(report(), "Page 2: followed 4 of 5 ayahs" in report())
+        take.onChecker("a", "confirmed", false, "skipped_passage", Place(2, 3, 1))
+        assertTrue(report(), "Page 2: followed 3 of 5 ayahs" in report())
         assertTrue(report(), "Found the place after 2.0 s" in report())
     }
 
