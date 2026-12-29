@@ -13,6 +13,10 @@ HERE="$(dirname "$0")"
 PREFS="/data/data/$PKG/files/datastore/user_settings.preferences_pb"
 mkdir -p "$OUT"
 
+# An adb command can hang for good when the emulator goes away under it, as while rebooting. Fail
+# instead, so the job reports it rather than running into its time limit.
+adb() { timeout 120 adb "$@"; }
+
 become_root() {
   adb root >/dev/null 2>&1 || true
   adb wait-for-device
@@ -98,9 +102,22 @@ echo "Delivered in deep idle"
 alarms_ok delivered
 
 echo "--- 4. After a reboot"
-adb reboot
-adb wait-for-device
-for _ in $(seq 1 150); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
+adb reboot || true
+# Let the old boot end first: until then it still answers as booted, and a command sent to it can hang.
+timeout 30 adb wait-for-disconnect || true
+booted=""
+give_up=$((SECONDS + 300))
+while [ "$SECONDS" -lt "$give_up" ]; do
+  if [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; then booted=yes; break; fi
+  # The emulator can be back while adb still lists it as offline.
+  timeout 10 adb reconnect offline >/dev/null 2>&1 || true
+  sleep 3
+done
+if [ -z "$booted" ]; then
+  echo "::error::The emulator didn't come back within 5 minutes of its reboot"
+  timeout 10 adb devices || true
+  exit 1
+fi
 become_root
 adb shell input keyevent 82 || true
 adb shell wm dismiss-keyguard 2>/dev/null || true
