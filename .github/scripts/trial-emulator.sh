@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Installs the listening trial and runs its tests; prints each report as a notice.
+set -uo pipefail
+PKG=ca.salmanfs.hifzcompanion.listeningtrial
+echo "Page size: $(adb shell getconf PAGE_SIZE)"
+adb logcat -G 16M; adb logcat -c
+adb install -t "$1/debug/listeningtrial-debug.apk" || exit 1
+adb install -t "$1/androidTest/debug/listeningtrial-debug-androidTest.apk" || exit 1
+adb shell am instrument -w -r "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > instrument.txt
+python3 .github/scripts/trial_errors.py --instrument instrument.txt; result=$?
+adb logcat -d -s TrialReport:I | grep -o 'TrialReport: .*' | sed 's/^TrialReport: //' | while IFS= read -r line; do echo "::notice title=Trial::$line"; done
+adb logcat -d -b crash | tail -40
+exit $result

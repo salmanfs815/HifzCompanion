@@ -1,0 +1,125 @@
+package ca.salmanfs.hifzcompanion.listeningtrial
+
+import java.util.Locale
+
+enum class Verdict(val text: String) { MySlip("my slip"), SaidRight("I said it right") }
+
+data class Place(val surah: Int, val ayah: Int, val word: Int) {
+    override fun toString() = "$surah:$ayah word $word"
+}
+
+/** Something Tilawa marked as a possible mistake. */
+data class Mark(val id: String, val kind: String, val place: Place, val verdict: Verdict? = null)
+
+data class Battery(val percent: Int, val microampHours: Long?, val celsius: Double, val pluggedIn: Boolean)
+
+/**
+ * What one take showed, kept as numbers and places: no audio and no Quran text. Plain Kotlin, so it is tested without a
+ * phone. Times called wall are milliseconds since the microphone opened; heard is the same moment on Tilawa's clock,
+ * which counts the audio it was given, so the difference is how far behind the reciter it is.
+ */
+class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefore: Battery?) {
+    var state = "acquiring"
+        private set
+    var place: Place? = null
+        private set
+    var missedSlips = 0
+    var marks = listOf<Mark>()
+        private set
+
+    private var firstFoundMs: Long? = null
+    private val lostAt = mutableListOf<Place>()
+    private var unsure = 0
+    private var awaySince: Long? = null
+    private var awayMs = 0L
+    private val jumps = mutableListOf<Pair<Place, Place>>()
+    private val behind = mutableListOf<Long>()
+    private val followed = sortedMapOf<Int, MutableSet<Pair<Int, Int>>>()
+
+    fun followedOn(page: Int): Int = followed[page]?.size ?: 0
+
+    fun onPosition(wallMs: Long, heardMs: Long, newState: String, word: Place?, spanStart: Place? = word, spanEnd: Place? = word) {
+        behind += (wallMs - heardMs).coerceAtLeast(0)
+        val before = place
+        if (state == "locked" && newState != "locked") {
+            awaySince = wallMs
+            if (newState == "ambiguous") unsure++
+        }
+        // It can go from following to unsure to lost: that is one loss.
+        if (newState == "lost" && state != "lost" && before != null) lostAt += before
+        if (newState == "locked" && word != null) {
+            if (firstFoundMs == null) firstFoundMs = wallMs
+            awaySince?.let { awayMs += wallMs - it }
+            awaySince = null
+            if (before != null && isJump(before, word)) jumps += before to word
+            place = word
+            follow(word, word)
+            if (spanStart != null && spanEnd != null) follow(spanStart, spanEnd)
+        }
+        state = newState
+    }
+
+    /** Ahead by more than two ayahs, or to a surah that isn't the next one. Going back to repeat is normal. */
+    private fun isJump(from: Place, to: Place) = when (to.surah) {
+        from.surah -> to.ayah > from.ayah + 2
+        from.surah + 1 -> to.ayah > 2
+        else -> true
+    }
+
+    private fun follow(from: Place, to: Place) {
+        val ayahs = if (from.surah == to.surah) (from.ayah..to.ayah).map { from.surah to it }
+        else listOf(from.surah to from.ayah, to.surah to to.ayah)
+        for (ayah in ayahs) Pages.pageOf(ayah.first, ayah.second)?.let { followed.getOrPut(it) { mutableSetOf() } += ayah }
+    }
+
+    /** Tilawa's rule for what to show: confirmed, or still owed after reading on; taken down if it is settled otherwise. */
+    fun onChecker(id: String, checkerState: String, due: Boolean, kind: String, at: Place) {
+        if (checkerState == "confirmed" || due) {
+            marks = if (marks.any { it.id == id }) marks.map { if (it.id == id) it.copy(kind = kind, place = at) else it }
+            else marks + Mark(id, kind, at)
+        } else if (checkerState != "suspected") {
+            marks = marks.filter { it.id != id }
+        }
+    }
+
+    /** Tapping the same answer again takes it back. */
+    fun judge(id: String, verdict: Verdict) {
+        marks = marks.map { if (it.id == id) it.copy(verdict = if (it.verdict == verdict) null else verdict) else it }
+    }
+
+    fun report(recitedMs: Long, finishMs: Long, batteryAfter: Battery?, memoryMb: Int?): String = buildString {
+        appendLine("Started at page $startPage (${Pages.label(startPage)}), " + if (toldThePage) "told the page" else "not told the page")
+        appendLine("Recited for ${duration(recitedMs)}")
+        if (followed.isEmpty()) appendLine("Never found the place")
+        for ((page, ayahs) in followed) appendLine("  Page $page: followed ${ayahs.size} of ${Pages.ayahsOn(page)} ayahs")
+        firstFoundMs?.let { appendLine("Found the place after ${seconds(it)}") }
+        val away = awayMs + (awaySince?.let { (recitedMs - it).coerceAtLeast(0) } ?: 0)
+        appendLine("Lost the place: ${lostAt.size}" + lostAt.joinToString(prefix = " (", postfix = ")").takeIf { lostAt.isNotEmpty() }.orEmpty() +
+            ". Unsure: $unsure. Not following for ${seconds(away)} in all")
+        appendLine("Jumped ahead or elsewhere: ${jumps.size}" + jumps.joinToString(prefix = " (", postfix = ")") { "${it.first} to ${it.second}" }.takeIf { jumps.isNotEmpty() }.orEmpty())
+        if (behind.isNotEmpty()) appendLine("Behind me by ${seconds(behind.sorted()[behind.size / 2])} usually, ${seconds(behind.max())} at most. Done ${seconds(finishMs)} after Stop")
+        appendLine("Marked: ${marks.size}. My slips: ${marks.count { it.verdict == Verdict.MySlip }}. I said it right: ${marks.count { it.verdict == Verdict.SaidRight }}. Slips it missed: $missedSlips")
+        for (mark in marks) appendLine("  ${mark.place}, ${kindText(mark.kind)}: ${mark.verdict?.text ?: "not answered"}")
+        if (batteryBefore != null && batteryAfter != null) {
+            val used = if (batteryBefore.microampHours != null && batteryAfter.microampHours != null)
+                ", ${(batteryBefore.microampHours - batteryAfter.microampHours) / 1000} mAh" else ""
+            val plugged = if (batteryBefore.pluggedIn || batteryAfter.pluggedIn) " (plugged in, so this says nothing)" else ""
+            appendLine("Battery: ${batteryBefore.percent}% to ${batteryAfter.percent}%$used, ${batteryBefore.celsius} to ${batteryAfter.celsius} °C$plugged")
+        }
+        memoryMb?.let { appendLine("Memory: $it MB") }
+    }.trimEnd()
+
+    companion object {
+        fun kindText(kind: String) = when (kind) {
+            "wrong_word" -> "heard a different word"
+            "omitted_word" -> "word not heard"
+            "added_word" -> "heard an extra word"
+            "skipped_passage" -> "skipped from here"
+            else -> kind.replace('_', ' ')
+        }
+
+        fun seconds(ms: Long) = String.format(Locale.ROOT, "%.1f s", ms / 1000.0)
+
+        private fun duration(ms: Long) = "${ms / 60_000} min ${ms / 1000 % 60} s"
+    }
+}

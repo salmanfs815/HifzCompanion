@@ -1,0 +1,121 @@
+package ca.salmanfs.hifzcompanion.listeningtrial
+
+import android.Manifest
+import android.content.Context
+import android.os.SystemClock
+import android.util.Log
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The real engine and model on an emulator, reciting Tilawa's own test clip (Ya-Sin 1 to 5), which the workflow
+ * fetches. Reports go to the log under TrialReport, and the workflow prints them.
+ */
+@RunWith(AndroidJUnit4::class)
+class TrialTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val trial by lazy { (instrumentation.targetContext.applicationContext as TrialApp).trial }
+    private val yaSin = Pages.pageOf(36, 1)!!
+
+    /** 16 kHz mono 16-bit, as the microphone delivers it; the header is 44 bytes. */
+    private val clip: FloatArray by lazy {
+        val bytes = instrumentation.context.assets.open("yasin-16k.wav").use { it.readBytes() }
+        val pcm = ByteBuffer.wrap(bytes, 44, bytes.size - 44).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+        FloatArray(pcm.remaining()) { pcm.get(it) / 32768f }
+    }
+
+    @Before fun ready() {
+        instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, Manifest.permission.RECORD_AUDIO)
+        compose.waitUntil(300_000) { trial.phase == Phase.Ready || trial.phase == Phase.Failed }
+        assertEquals(trial.status, Phase.Ready, trial.phase)
+    }
+
+    private fun report(name: String, extra: String = "") = Log.i("TrialReport", "$name$extra | " + trial.savedResults.substringAfterLast("\n\n").replace("\n", " | "))
+
+    private fun recite(name: String, told: Boolean, samples: FloatArray, realTime: Boolean = false): Take = runBlocking {
+        val session = withContext(Dispatchers.Main) { trial.begin(yaSin, told)!! }
+        val t0 = SystemClock.elapsedRealtime()
+        withContext(Dispatchers.Default) {
+            for (a in samples.indices step 1600) {
+                session.pushAudio(samples.copyOfRange(a, minOf(a + 1600, samples.size)))
+                if (realTime) delay((t0 + a / 16 + 100 - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+            }
+        }
+        val cost = (SystemClock.elapsedRealtime() - t0) * 16_000 / samples.size
+        withContext(Dispatchers.Main) { trial.finish() }
+        report(name, if (realTime) "" else " ($cost ms per second of audio)")
+        trial.take!!
+    }
+
+    @Test fun followsAPageItWasTold() {
+        val take = recite("Told the page", told = true, clip, realTime = true)
+        assertEquals(36 to 5, take.place!!.let { it.surah to it.ayah })
+        assertEquals(5, take.followedOn(yaSin))
+        // The passage runs on to the end of the surah: what wasn't recited yet must not count as skipped.
+        assertEquals(emptyList<Mark>(), take.marks)
+    }
+
+    @Test fun findsThePlaceByItself() {
+        val take = recite("Not told the page", told = false, clip)
+        assertEquals(36 to 5, take.place!!.let { it.surah to it.ayah })
+    }
+
+    @Test fun marksASkippedAyah() {
+        val take = recite("Ayah 3 left out", told = true, clip.copyOfRange(0, 16 * 9_800) + clip.copyOfRange(16 * 15_900, clip.size))
+        assertTrue(take.marks.toString(), take.marks.any { it.place.surah == 36 && it.place.ayah == 3 })
+        val mark = take.marks.first { it.place.ayah == 3 }
+        assertNotNull(trial.words!!.word(mark.place))
+        compose.onNodeWithText("My slip").performScrollTo().performClick()
+        compose.waitUntil(5_000) { "word ${mark.place.word}, ${Take.kindText(mark.kind)}: my slip" in trial.savedResults }
+    }
+
+    /** About ten minutes of audio in one take: the cost of each second and the memory shouldn't grow with it. */
+    @Test fun aLongTakeStaysSteady() {
+        var long = clip
+        repeat(19) { long += clip }
+        recite("Clip 20 times", told = false, long)
+    }
+
+    @Test fun listensThroughTheMicrophoneAndSavesTheTake() {
+        compose.onNodeWithText("Start reciting").performScrollTo().assertIsEnabled().performClick()
+        compose.waitUntil(20_000) { trial.phase == Phase.Listening || trial.status.startsWith("Couldn't") }
+        assertEquals(trial.status, Phase.Listening, trial.phase)
+        Thread.sleep(5_000)
+        compose.onNodeWithText("Stop").performScrollTo().performClick()
+        compose.waitUntil(60_000) { trial.phase == Phase.Ready }
+        report("Microphone")
+        assertTrue(trial.savedResults, "Take on " in trial.savedResults)
+        compose.onNodeWithText("Copy all results").performScrollTo().performClick()
+        assertTrue(compose.onAllNodesWithText("Start-up:", substring = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    /** Tilawa keeps the install id its usage counts need in these preferences, and only when counting is on. */
+    @Test fun leavesNoIdForUsageCounts() {
+        recite("Usage counts off", told = true, clip.copyOfRange(0, 16 * 5_000))
+        val kept = instrumentation.targetContext.getSharedPreferences("dev.tilawa", Context.MODE_PRIVATE).all
+        assertTrue(kept.toString(), kept.isEmpty())
+        assertNull(trial.words!!.word(Place(36, 1, 99)))
+    }
+}
