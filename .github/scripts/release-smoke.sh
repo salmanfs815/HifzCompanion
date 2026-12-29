@@ -133,4 +133,8 @@ done
 adb push "$OUT/data-after/user_settings.preferences_pb" "$DATA/files/datastore/user_settings.preferences_pb" >/dev/null
 adb shell "chown -R $APP_UID:$APP_UID $DATA/databases $DATA/files && chcon -R $APP_CONTEXT $DATA/databases $DATA/files"
 adb unroot >/dev/null 2>&1 || true
+# Leaving root restarts adb on the device, which is offline for a moment. Wait until it is back,
+# or release-ui.sh's first command can fail with "device offline".
+sleep 2
+adb wait-for-device
 echo "Upgrade with real data passed"

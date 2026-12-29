@@ -46,10 +46,12 @@ Rate each recitation honestly:
 
 | Rating | Meaning | Effect |
 |---|---|---|
-| Strong | Fluent and confident | Next review late in the review cycle |
-| Good | Correct with minor hesitation | Next review a little sooner |
-| Weak | Needed prompting or hesitated often | Moves to recovery |
-| Failed | Couldn't complete it reliably | Moves to recovery, with more review steps than Weak |
+| Strong | Fluent and confident | Long-term pages can wait until late in your review cycle. New pages settle faster. Two in a row bring a page out of Recovery |
+| Good | Correct with minor hesitation | Long-term pages usually come back a little sooner than after Strong. New pages settle at the normal pace |
+| Weak | Needed prompting or hesitated repeatedly | Moves to Recovery and comes back tomorrow |
+| Failed | Could not complete it reliably | Moves to Recovery and comes back tomorrow, then more often than after Weak |
+
+The **ⓘ** beside the rating question shows this in the app.
 
 On a page of a surah of 2 to 4 pages, tick **Rate all of** (the surah's name) before rating if you recited the whole surah. Every page of it gets the rating, and those later in the session don't come up again. Pages that weren't on today's list are logged as extra reviews. The checkbox shows once the whole surah is memorized, and pages you already rated today keep their rating.
 

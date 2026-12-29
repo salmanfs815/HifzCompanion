@@ -6,6 +6,7 @@ All notable user-facing changes are documented here.
 
 ### Added
 
+- An info button beside the rating question, in a review session and on **Log memorization or review**, reminds you what Strong, Good, Weak and Failed mean and what each does to the page's next review.
 - Two more mushaf layouts besides the Madinah one: **IndoPak, 15 lines** (610 pages, as printed by Qudratullah) and **IndoPak, 13 lines** (847 pages, as printed by Taj Company). Pages, page numbers, surahs and juz everywhere in the app follow the layout you choose.
 - Setup asks which mushaf (printed Quran) you use. You can change it later in **Settings → Mushaf**.
 - Changing the layout carries your memorized pages, their schedule and their past ratings over to the new pages. Your pages in the old layout are kept, and come back if you change back.

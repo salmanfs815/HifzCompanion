@@ -197,12 +197,22 @@ class EveryScreenTest {
         app.waitFor(By.text("How was your recitation?"), "the review session")
         val pageNumber = app.waitFor(By.text(Pattern.compile("\\d{1,3}")), "the page number").text
         app.checkScreen("review-session", By.text("Review Session"), By.text(pageNumber))
+        ratingsExplanation()
         extraPage()
         app.scrollToAndTap("Strong")
         assertEquals(App.PACKAGE, app.device.currentPackageName)
         app.screenshot("after-rating")
         app.tap(By.desc("Close"), "Close")
         app.back(dashboard, "the dashboard")
+    }
+
+    /** The info button by the rating question. The explanation stays open when the phone is turned. */
+    private fun ratingsExplanation() {
+        val title = By.text("What the ratings mean")
+        app.reach(By.desc("What the ratings mean"), "the ratings' info button").click()
+        app.checkScreen("ratings-explanation", title)
+        app.tap(By.text("Got it"), "Got it")
+        app.waitGone(title, "The explanation of the ratings")
     }
 
     /** The first Extra page explains itself in a dialog over the session. */

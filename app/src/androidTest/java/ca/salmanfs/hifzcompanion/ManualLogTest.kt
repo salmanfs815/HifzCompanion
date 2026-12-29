@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -128,6 +129,21 @@ class ManualLogTest {
         rate("Good")
         waitForText("Select at least one page, Surah, or Juz.")
         assertEquals(emptyList<Int>(), reviews().map { it.first })
+    }
+
+    @Test
+    fun theRatingsAreExplainedWithoutLoggingAnything() {
+        type("First page", "584")
+        Espresso.closeSoftKeyboard()
+        composeRule.onNodeWithContentDescription("What the ratings mean").performScrollTo().performClick()
+        waitForText("Needed prompting or hesitated repeatedly.")
+        composeRule.onNodeWithText("Got it").performClick()
+        // The typed page is still selected, and nothing was logged.
+        waitForText("1 page selected")
+        assertEquals(emptyList<Int>(), reviews().map { it.first })
+        rate("Good")
+        waitForText("Progress updated")
+        assertEquals(listOf(584), reviews().map { it.first })
     }
 
     private companion object {
