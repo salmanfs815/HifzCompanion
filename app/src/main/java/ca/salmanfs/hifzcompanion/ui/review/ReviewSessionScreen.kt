@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -152,7 +153,9 @@ fun ReviewContent(
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                PageToReview(pageId, current, total, daysAhead, onSkip, onExtraLabel)
+                // On a short screen, a smaller number makes up for the peek button, so the ratings stay in view.
+                val small = canPeek && this@BoxWithConstraints.maxHeight < 616.dp
+                PageToReview(pageId, current, total, daysAhead, onSkip, onExtraLabel, if (small) 64.sp else 120.sp)
                 Spacer(modifier = Modifier.weight(1f))
                 rating()
                 Spacer(modifier = Modifier.height(32.dp))
@@ -177,7 +180,8 @@ private fun PageToReview(
     total: Int,
     daysAhead: Long,
     onSkip: () -> Unit,
-    onExtraLabel: () -> Unit
+    onExtraLabel: () -> Unit,
+    numberSize: TextUnit = 120.sp
 ) {
     val reference = remember(pageId) { QuranMetadata.referenceForPage(pageId) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -190,7 +194,7 @@ private fun PageToReview(
             text = pageId.toString(),
             style = MaterialTheme.typography.displayLarge.copy(
                 fontWeight = FontWeight.Black,
-                fontSize = 120.sp
+                fontSize = numberSize
             ),
             color = MaterialTheme.colorScheme.primary
         )

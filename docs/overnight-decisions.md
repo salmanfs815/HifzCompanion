@@ -292,6 +292,7 @@ Requested 2026-12-28: "Sometimes I forget the starting of the page. Maybe holdin
 - **A button above the ratings**, "Hold to peek". The page covers everything above it, so the thumb doesn't cover the text. Letting go hides it at once.
 - **Only in a review session.** The log screen is for pages already recited.
 - **The page fits over the button** when it can be read at that size. It shrinks to no less than 75% of its full size, and then its last lines go behind the finger: peeking is for the start of a page. With the phone sideways it shows beside the button.
+- **On a short screen the page number is smaller** (64 sp instead of 120 sp), to make up for the button. Otherwise Good and Strong would be below the fold on phones up to about 700 dp tall.
 - **A finger that moves keeps the page** and doesn't scroll the screen. If the page changes while the button is held, the next page isn't shown.
 - **TalkBack, Switch Access and keyboards** can't hold, so their tap opens the page and another one hides it. TalkBack gets the words marked as Arabic.
 - **Peeking changes nothing else:** no rating is suggested and nothing is recorded. Suggested ratings were turned down when the screens were planned.

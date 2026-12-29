@@ -151,7 +151,7 @@ class EveryScreenTest {
         app.scrollToAndTap("Start Today's Session")
         extraExplanationShownByItself()
         // Wait for the session first, so the number isn't read off the dashboard on its way out.
-        app.waitFor(By.text("How was your recitation?"), "the review session")
+        app.waitFor(By.text("Skip for now"), "the review session")
         val pageNumber = app.waitFor(By.text(Pattern.compile("\\d{1,3}")), "the page number").text
         app.checkScreen("review-session", By.text("Review Session"), By.text(pageNumber))
         peek()
@@ -179,7 +179,7 @@ class EveryScreenTest {
     /** The first Extra page explains itself in a dialog over the session. */
     private fun extraExplanationShownByItself() {
         val explanation = By.text("Extra pages")
-        app.device.wait(Until.hasObject(By.text(Pattern.compile("How was your recitation\\?|Extra pages"))), App.TIMEOUT)
+        app.device.wait(Until.hasObject(By.text(Pattern.compile("Skip for now|Extra pages"))), App.TIMEOUT)
         if (app.find(explanation) == null) return
         app.note("extra pages explanation, shown by itself")
         app.screenshot("extra-explanation")
