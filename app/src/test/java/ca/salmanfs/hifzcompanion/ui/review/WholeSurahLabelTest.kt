@@ -1,13 +1,15 @@
 package ca.salmanfs.hifzcompanion.ui.review
 
-import com.hifzcompanion.core.domain.quran.QuranMetadata
+import com.hifzcompanion.core.domain.quran.PageLayouts
 import com.hifzcompanion.core.domain.usecase.WholeSurah
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class WholeSurahLabelTest {
+    private val layout = PageLayouts.madinah
+
     private fun label(surah: Int, pages: List<Int>, reviewed: List<Int> = emptyList()) =
-        wholeSurahPagesLabel(WholeSurah(QuranMetadata.surahs[surah - 1], pages, reviewed))
+        wholeSurahPagesLabel(WholeSurah(layout.surahs[surah - 1], pages, reviewed), layout)
 
     @Test
     fun `names the pages the rating is for`() {

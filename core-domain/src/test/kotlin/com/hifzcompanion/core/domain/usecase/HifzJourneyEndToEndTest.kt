@@ -1,5 +1,7 @@
 package com.hifzcompanion.core.domain.usecase
 
+import com.hifzcompanion.core.domain.models.MushafType
+import com.hifzcompanion.core.domain.quran.LayoutChanges
 import com.hifzcompanion.core.domain.repository.TestSwitches
 import com.hifzcompanion.core.domain.models.PageReview
 import com.hifzcompanion.core.domain.models.ReviewRecord
@@ -73,6 +75,8 @@ private class JourneySettingsRepository : UserSettingsRepository {
 }
 
 private class JourneyRepository : HifzRepository {
+    override fun inLayout(layout: MushafType): HifzRepository = this
+    override suspend fun saveLayoutChanges(changes: LayoutChanges) = Unit
     val progress = MutableStateFlow<Map<Int, Progress>>(emptyMap())
     val events = mutableListOf<ReviewRecord>()
 

@@ -6,6 +6,7 @@ import androidx.test.uiautomator.Until
 import ca.salmanfs.hifzcompanion.releasetest.App.Companion.dashboard
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +42,7 @@ class EveryScreenTest {
         dashboardCards()
         queues()
         topBarScreens()
+        otherMushafLayout()
         manualLogKeepsAHalfFilledForm()
         reviewSession()
     }
@@ -120,6 +122,47 @@ class EveryScreenTest {
             }
             app.back(dashboard, "the dashboard")
         }
+    }
+
+    /**
+     * Switches to the 13-line IndoPak layout and back with the upgraded data. The queues must then
+     * list the same pages as before.
+     */
+    private fun otherMushafLayout() {
+        val rows = memorizedRows()
+        switchLayout(to = "IndoPak, 13 lines")
+        val converted = memorizedRows()
+        assertNotEquals("the pages after switching", rows, converted)
+        app.screenshot("indopak-queue")
+        switchLayout(to = "Madinah, 15 lines")
+        assertEquals("the pages after switching back", rows, memorizedRows())
+        app.note("switched the mushaf layout and back")
+    }
+
+    private fun switchLayout(to: String) {
+        app.tap(By.desc("Settings"), "Settings")
+        app.waitFor(By.text("Settings"), "Settings")
+        app.scrollToAndTap("Mushaf layout")
+        app.tap(By.text(to), to)
+        app.waitFor(By.text("Switch to $to?"), "the question before switching")
+        app.screenshot("switch-to-$to")
+        app.tap(By.text("Switch"), "Switch")
+        app.waitGone(By.text("Switch to $to?"), "The question before switching")
+        app.reach(By.text(to), "$to in Settings")
+        app.back(dashboard, "the dashboard")
+    }
+
+    /** The first rows of Overdue, or of Today's Review when nothing is overdue. */
+    private fun memorizedRows(): List<String> {
+        for (card in listOf("Overdue", "Today's Review")) {
+            app.scrollToAndTap(card)
+            app.waitGone(dashboard, "The dashboard, after opening $card,")
+            app.waitFor(By.text(Pattern.compile("Page \\d+ • .+|No pages in this list\\.")), "Pages or an empty list in $card")
+            val rows = app.device.findObjects(pageRow).map { it.text }
+            app.back(dashboard, "the dashboard")
+            if (rows.isNotEmpty()) return rows
+        }
+        return emptyList()
     }
 
     private fun manualLogKeepsAHalfFilledForm() {

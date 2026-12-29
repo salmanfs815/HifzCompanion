@@ -1,6 +1,7 @@
 package com.hifzcompanion.core.domain.scheduling
 
 import com.hifzcompanion.core.domain.models.UserSettings
+import com.hifzcompanion.core.domain.models.pageLayout
 import com.hifzcompanion.core.domain.models.toSchedulerConfig
 import com.hifzcompanion.scheduler.RecommendedSettings
 import com.hifzcompanion.scheduler.SchedulerConfig
@@ -311,13 +312,13 @@ fun UserSettings.effectiveDailyGoal(memorizedPages: Int): Int =
     SchedulerSuggestions.longTermTarget(memorizedPages, toSchedulerConfig())
 
 fun describeReviewPlan(memorizedPages: Int, settings: UserSettings): String =
-    reviewPlanLine(memorizedPages, settings.toSchedulerConfig())
+    reviewPlanLine(memorizedPages, settings.toSchedulerConfig(), settings.pageLayout.pageCount)
 
 /** One line describing the review plan, e.g. "About 41 pages a day, all 30 juz every 15 days". */
-internal fun reviewPlanLine(memorizedPages: Int, config: SchedulerConfig): String {
+internal fun reviewPlanLine(memorizedPages: Int, config: SchedulerConfig, allPages: Int): String {
     if (memorizedPages <= 0) return "Nothing to review yet"
     val goal = SchedulerSizing.longTermTarget(memorizedPages, config)
-    val everything = if (memorizedPages >= 604) "all 30 juz" else "all $memorizedPages pages"
+    val everything = if (memorizedPages >= allPages) "all 30 juz" else "all $memorizedPages pages"
     val perDay = if (goal == 1) "1 page" else "$goal pages"
     val days = if (config.rotationDays == 1) "every day" else "every ${config.rotationDays} days"
     return "About $perDay a day, $everything $days"

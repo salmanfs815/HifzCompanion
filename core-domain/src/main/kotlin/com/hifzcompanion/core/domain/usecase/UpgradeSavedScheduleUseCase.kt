@@ -2,6 +2,7 @@ package com.hifzcompanion.core.domain.usecase
 
 import com.hifzcompanion.core.domain.models.CURRENT_SCHEDULE_VERSION
 import com.hifzcompanion.core.domain.models.needsScheduleUpgrade
+import com.hifzcompanion.core.domain.models.pageLayout
 import com.hifzcompanion.core.domain.models.toSchedulerConfig
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
@@ -39,7 +40,9 @@ class UpgradeSavedScheduleUseCase @Inject constructor(
         val all = repository.getAllProgress().first()
         val moved = scheduler.rebalanceBeyondRotation(all, today, settings.toSchedulerConfig())
         moved.forEach { repository.updateProgress(it) }
-        val plan = NextPageSuggester.infer(all.filter { it.active && it.dateMemorized != null }.map { it.unitId })
+        val plan = NextPageSuggester.infer(
+            all.filter { it.active && it.dateMemorized != null }.map { it.unitId }, settings.pageLayout
+        )
         settingsRepository.updateUserSettings(
             settings.copy(
                 scheduleVersion = CURRENT_SCHEDULE_VERSION,

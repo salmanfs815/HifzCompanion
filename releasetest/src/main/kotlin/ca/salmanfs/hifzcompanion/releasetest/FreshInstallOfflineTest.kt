@@ -41,6 +41,15 @@ class FreshInstallOfflineTest {
         app.waitFor(welcome, "setup")
         app.tap(By.text("Skip for now"), "Skip for now on the Google Drive step")
 
+        val mushaf = By.text("Which mushaf (printed Quran) do you use?")
+        app.waitFor(mushaf, "the mushaf layout step")
+        app.scrollToAndTap("IndoPak, 15 lines")
+        app.reach(By.textEndsWith("juz 30 starts on page 587."), "the IndoPak page numbers")
+        app.checkScreen("setup-mushaf", mushaf, By.textEndsWith("juz 30 starts on page 587."))
+        app.scrollToAndTap("Madinah, 15 lines")
+        app.reach(By.textEndsWith("juz 30 starts on page 582."), "the Madinah page numbers")
+        app.tap(By.text("Next"), "Next")
+
         app.waitFor(By.text("How much have you memorized?"), "the memorized pages step")
         app.tap(By.text("Juz"), "the Juz tab")
         app.scrollToAndTap("Juz 30")

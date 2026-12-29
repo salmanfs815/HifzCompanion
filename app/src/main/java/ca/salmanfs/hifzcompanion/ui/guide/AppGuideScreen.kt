@@ -46,7 +46,7 @@ private val guidePages = listOf(
             "It turns your memorized pages into a manageable daily revision plan, so the right " +
             "pages come up at the right time and none quietly slip away.",
         points = listOf(
-            GuidePoint(Icons.AutoMirrored.Filled.MenuBook, "Bring your own mushaf", "This is a companion app: it plans and tracks your revision, but has no Qur'an text built in. Recite from a printed mushaf or a mushaf app."),
+            GuidePoint(Icons.AutoMirrored.Filled.MenuBook, "Bring your own mushaf", "This is a companion app: it plans and tracks your revision, but has no Qur'an text built in. Recite from your own mushaf (printed Qur'an) or a Qur'an app."),
             GuidePoint(Icons.Default.Lock, "Private and offline", "Everything stays on your device. No account is needed; Google Drive backup is optional."),
             GuidePoint(Icons.Default.Schedule, "Spaced revision", "Pages you know well come up less often, pages you struggle with come up sooner.")
         ),

@@ -1,5 +1,6 @@
 package com.hifzcompanion.core.domain.usecase
 
+import com.hifzcompanion.core.domain.models.pageLayout
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.core.domain.scheduling.NextPageSuggester
@@ -43,6 +44,7 @@ class GetNextPagesUseCase @Inject constructor(
             val remaining = (perDay - memorizedToday).coerceAtLeast(0)
             val suggestions = NextPageSuggester.suggest(
                 memorized.map { it.unitId }, settings.memorizationDirection, settings.memorizeBy,
+                settings.pageLayout,
                 count = remaining.coerceAtLeast(1), recentlyMemorized = recent
             )
             NextPagesToday(

@@ -28,7 +28,8 @@ import ca.salmanfs.hifzcompanion.ui.components.RatingQuestion
 import ca.salmanfs.hifzcompanion.ui.components.RatingsExplanation
 import ca.salmanfs.hifzcompanion.ui.components.SortOrderMenu
 import com.hifzcompanion.scheduler.models.ReviewResult
-import com.hifzcompanion.core.domain.quran.QuranMetadata
+import com.hifzcompanion.core.domain.quran.PageLayout
+import com.hifzcompanion.core.ui.LocalPageLayout
 import com.hifzcompanion.core.domain.usecase.WholeSurah
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -167,7 +168,8 @@ private fun PageToReview(
     onSkip: () -> Unit,
     onExtraLabel: () -> Unit
 ) {
-    val reference = remember(pageId) { QuranMetadata.referenceForPage(pageId) }
+    val layout = LocalPageLayout.current
+    val reference = remember(pageId, layout) { layout.referenceForPage(pageId) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = "Page",
@@ -175,7 +177,7 @@ private fun PageToReview(
             color = MaterialTheme.colorScheme.secondary
         )
         FitText(
-            text = pageId.toString(),
+            text = layout.numberOf(pageId).toString(),
             style = MaterialTheme.typography.displayLarge.copy(
                 fontWeight = FontWeight.Black,
                 fontSize = 120.sp
@@ -244,17 +246,17 @@ private fun WholeSurahChoice(wholeSurah: WholeSurah, chosen: Boolean, onChoose: 
         Checkbox(checked = chosen, onCheckedChange = null, modifier = Modifier.padding(12.dp))
         Column(Modifier.weight(1f, fill = false)) {
             Text("Rate all of ${wholeSurah.surah.name}", style = MaterialTheme.typography.titleSmall)
-            Text(wholeSurahPagesLabel(wholeSurah), style = MaterialTheme.typography.bodySmall)
+            Text(wholeSurahPagesLabel(wholeSurah, LocalPageLayout.current), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
 
 /** "Pages 577–578", and which pages of the surah keep a rating from earlier today. */
-internal fun wholeSurahPagesLabel(wholeSurah: WholeSurah): String {
-    val pages = "Pages ${pageRanges(wholeSurah.pages)}"
+internal fun wholeSurahPagesLabel(wholeSurah: WholeSurah, layout: PageLayout): String {
+    val pages = "Pages ${pageRanges(wholeSurah.pages.map(layout::numberOf))}"
     val reviewed = wholeSurah.reviewedToday
     if (reviewed.isEmpty()) return pages
-    return "$pages. Already rated today: ${pageRanges(reviewed)}"
+    return "$pages. Already rated today: ${pageRanges(reviewed.map(layout::numberOf))}"
 }
 
 /** Sorted page numbers with runs shortened: 577–578, or 507–508, 510. */

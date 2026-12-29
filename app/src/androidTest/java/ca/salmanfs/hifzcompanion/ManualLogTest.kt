@@ -49,8 +49,8 @@ class ManualLogTest {
         val context = composeRule.activity
         settingsFile = File(context.filesDir, "manual-log-test.preferences_pb").also { it.delete() }
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
-        repository = HifzRepositoryImpl(database.hifzDao())
         val settings = UserSettingsRepositoryImpl(PreferenceDataStoreFactory.create(scope = scope) { settingsFile })
+        repository = HifzRepositoryImpl(database.hifzDao(), settings)
         val viewModel = ManualLogViewModel(LogManualReviewUseCase(repository, settings, HifzScheduler()))
         composeRule.setContent { HifzCompanionTheme { ManualLogScreen(viewModel, onBack = {}) } }
     }

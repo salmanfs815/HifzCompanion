@@ -19,7 +19,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.hifzcompanion.core.domain.models.ReviewRecord
-import com.hifzcompanion.core.domain.quran.QuranMetadata
+import com.hifzcompanion.core.ui.LocalPageLayout
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.usecase.EditReviewEventUseCase
 import com.hifzcompanion.scheduler.models.ReviewResult
@@ -77,6 +77,7 @@ class ActivityLogViewModel @Inject constructor(
 @Composable
 fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val layout = LocalPageLayout.current
     var editingId by rememberSaveable { mutableStateOf<Int?>(null) }
     Scaffold(
         topBar = {
@@ -102,7 +103,7 @@ fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
                         )
                     }
                     items(state.events, key = { it.id }) { event ->
-                        val reference = remember(event.pageId) { QuranMetadata.referenceForPage(event.pageId) }
+                        val reference = remember(event.pageId, layout) { layout.referenceForPage(event.pageId) }
                         val time = remember(event.timestamp) {
                             Instant.ofEpochMilli(event.timestamp).atZone(ZoneId.systemDefault())
                                 .format(DateTimeFormatter.ofPattern("h:mm a"))
@@ -117,7 +118,7 @@ fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
                             )
                         ) {
                             ListItem(
-                                headlineContent = { Text("Page ${event.pageId} • ${event.quality.displayName()}") },
+                                headlineContent = { Text("Page ${layout.numberOf(event.pageId)} • ${event.quality.displayName()}") },
                                 supportingContent = {
                                     Text("Juz ${reference.juz} • ${reference.ayahLabel}\n$time • ${event.reviewType.name.lowercase().replaceFirstChar(Char::uppercase)}")
                                 },
@@ -148,7 +149,7 @@ fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
     state.events.find { it.id == editingId }?.let { event ->
         AlertDialog(
             onDismissRequest = { editingId = null },
-            title = { Text("Change page ${event.pageId} strength") },
+            title = { Text("Change page ${layout.numberOf(event.pageId)} strength") },
             text = {
                 Column {
                     ReviewResult.entries.forEach { quality ->

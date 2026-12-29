@@ -3,6 +3,9 @@ package ca.salmanfs.hifzcompanion.ui.review
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hifzcompanion.core.domain.models.SessionSortOrder
+import com.hifzcompanion.core.domain.models.pageLayout
+import com.hifzcompanion.core.domain.quran.PageLayout
+import com.hifzcompanion.core.domain.quran.PageLayouts
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.core.domain.usecase.GetDailyReviewTasksUseCase
@@ -29,6 +32,7 @@ sealed interface ReviewUiState {
         val today: LocalDate = LocalDate.now(),
         /** Every tracked page, including those not on today's list, as of the last review saved. */
         val progressByPage: Map<Int, Progress> = emptyMap(),
+        val layout: PageLayout = PageLayouts.madinah,
         /** Whether the next rating is for [wholeSurah] instead of the current page. Off again on every page. */
         val wholeSurahChosen: Boolean = false,
         val saving: Boolean = false,
@@ -43,7 +47,7 @@ sealed interface ReviewUiState {
 
         /** The short surah the current page is part of, when it can be rated as a whole. */
         val wholeSurah: WholeSurah? = currentPageProgress
-            ?.let { WholeSurah.forPage(it.unitId, progressByPage, today) }
+            ?.let { WholeSurah.forPage(it.unitId, progressByPage, today, layout) }
     }
 }
 
@@ -70,14 +74,16 @@ class ReviewSessionViewModel @Inject constructor(
         viewModelScope.launch {
             getDailyReviewTasksUseCase().collect { tasks ->
                 if (_uiState.value is ReviewUiState.Loading) {
-                    val order = settingsRepository.getUserSettings().first().sessionSortOrder
+                    val settings = settingsRepository.getUserSettings().first()
+                    val order = settings.sessionSortOrder
                     priorityTasks = tasks
                     _uiState.value = ReviewUiState.Session(
                         tasks = tasks.inSessionOrder(order),
                         currentIndex = 0,
                         isFinished = tasks.isEmpty(),
                         sortOrder = order,
-                        progressByPage = allProgress()
+                        progressByPage = allProgress(),
+                        layout = settings.pageLayout
                     )
                     if (tasks.isEmpty()) notificationManager.dismissDailyReminders()
                     explainExtraPagesIfFirstTime()

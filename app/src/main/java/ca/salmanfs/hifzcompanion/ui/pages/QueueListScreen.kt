@@ -18,7 +18,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import ca.salmanfs.hifzcompanion.ui.components.SortOrderMenu
 import com.hifzcompanion.core.domain.models.SessionSortOrder
-import com.hifzcompanion.core.domain.quran.QuranMetadata
+import com.hifzcompanion.core.domain.quran.PageLayout
+import com.hifzcompanion.core.ui.LocalPageLayout
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.core.domain.usecase.GetDailyReviewTasksUseCase
@@ -71,7 +72,8 @@ internal fun List<Progress>.inQueue(filter: String, today: LocalDate): List<Prog
         .sortedBy { it.nextReviewDate }
 
 /** "Page 578 • Al-Qiyamah 20–40", with every surah on the page as in a review session. */
-internal fun queueRowTitle(page: Int) = "Page $page • ${QuranMetadata.ayahLabelForPage(page)}"
+internal fun queueRowTitle(page: Int, layout: PageLayout) =
+    "Page ${layout.numberOf(page)} • ${layout.ayahLabelForPage(page)}"
 
 @Composable
 internal fun QueueRow(page: Progress, onClick: () -> Unit) {
@@ -79,7 +81,7 @@ internal fun QueueRow(page: Progress, onClick: () -> Unit) {
         // One line. Without the usual letter spacing even pages 601 to 604, with three surahs each,
         // need little or no shrinking.
         headlineContent = {
-            FitText(queueRowTitle(page.unitId), style = LocalTextStyle.current.copy(letterSpacing = 0.sp))
+            FitText(queueRowTitle(page.unitId, LocalPageLayout.current), style = LocalTextStyle.current.copy(letterSpacing = 0.sp))
         },
         supportingContent = { Text("${page.stage.name.lowercase()} • due ${page.nextReviewDate}") },
         modifier = Modifier.clickable(onClick = onClick)

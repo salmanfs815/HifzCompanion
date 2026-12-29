@@ -1,10 +1,12 @@
 package com.hifzcompanion.core.domain.usecase
 
+import com.hifzcompanion.core.domain.models.MushafType
+import com.hifzcompanion.core.domain.quran.LayoutChanges
 import com.hifzcompanion.core.domain.models.PageReview
 import com.hifzcompanion.core.domain.models.ReviewRecord
 import com.hifzcompanion.core.domain.models.ReviewType
 import com.hifzcompanion.core.domain.models.UserSettings
-import com.hifzcompanion.core.domain.quran.QuranMetadata
+import com.hifzcompanion.core.domain.quran.PageLayouts
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.scheduler.HifzScheduler
@@ -34,7 +36,7 @@ class WholeSurahTest {
 
     private fun memorized(pages: Iterable<Int>) = pages.associateWith { longTerm(it) }
 
-    private fun offer(page: Int, progress: Map<Int, Progress> = memorized(1..604)) = WholeSurah.forPage(page, progress, today)
+    private fun offer(page: Int, progress: Map<Int, Progress> = memorized(1..604)) = WholeSurah.forPage(page, progress, today, PageLayouts.madinah)
 
     @Test
     fun offersTheRestOfAShortSurahFromAnyOfItsPages() {
@@ -62,7 +64,7 @@ class WholeSurahTest {
         val offered = (1..604).mapNotNull { offer(it) }.distinctBy { it.surah.number }
         assertEquals(32, offered.size)
         for (offer in offered) for (page in offer.pages) {
-            assertEquals(listOf(offer.surah), QuranMetadata.referenceForPage(page).surahs)
+            assertEquals(listOf(offer.surah), PageLayouts.madinah.referenceForPage(page).surahs)
         }
     }
 
@@ -142,6 +144,8 @@ class WholeSurahTest {
 
 /** Keeps each save, and refuses to save pages one at a time. */
 private class SavingRepository(initial: List<Progress>) : HifzRepository {
+    override fun inLayout(layout: MushafType): HifzRepository = this
+    override suspend fun saveLayoutChanges(changes: LayoutChanges) = Unit
     private val progress = MutableStateFlow(initial)
     val saves = mutableListOf<List<PageReview>>()
 

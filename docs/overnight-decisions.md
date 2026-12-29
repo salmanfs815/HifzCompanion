@@ -246,7 +246,7 @@ Requested 2026-12-25: with one page of a short surah up for review, Salman reads
   - Always grouping a short surah's pages into one item on the list: changes what the daily goal and maximum count, and pages at different stages (new, recovery) would have to share one schedule.
   - A setting to always rate whole surahs: one wrong assumption would record pages that weren't recited.
 - **Surahs of 2 to 4 pages** (`WholeSurah.MAX_PAGES`), from "less than 5" in the request: 32 surahs, from Luqman to An-Nazi'at. The next three, at 5 pages, are Al-Hijr, Sad and Al-Ahqaf.
-- **Never a neighbour's ayahs.** The app gives every page of a surah longer than one page to that surah alone (`QuranMetadata.pageFragments`), so no offered page has two surahs. A test checks this for all 32. Pages with several surahs hold only whole ones, already rated together as one page.
+- **Never a neighbour's ayahs.** The app gives every page of a surah longer than one page to that surah alone (`PageContent.fragments`), so no offered page has two surahs. A test checks this for all 32. Pages with several surahs hold only whole ones, already rated together as one page.
 - **Only when the whole surah is memorized.** Otherwise the rating would either skip pages the label claims or start tracking a page that was never marked memorized.
 - **Pages already rated today keep that rating**, and the label says which. A second review on the same day would move new and recovery pages two steps at once, and could replace an honest Weak with a later Strong. With nothing else left to rate, the checkbox isn't shown.
 - **What gets recorded.** Pages on today's list are recorded as if rated one by one. The others are recorded exactly as the extra review screen does: type Manual, next due tomorrow at the earliest, and no later than they were already due. Every page counts in the dashboard's progress and the statistics. The day's list doesn't change apart from the pages rated (see "Today's list stays put").
@@ -297,3 +297,76 @@ Requested 2026-12-28: an info button on the rating screen that reminds what each
 - **One set of words.** The dialog and the app guide use the same text (`RatingInfo.kt`), the user guide's table repeats it, and `RatingInfoTest` checks each claim against the scheduler.
 - **Not added to Today's activity**, where a rating can be corrected. It wasn't asked for, and the page was already rated by then.
 - **Noticed, not changed.** A new page always rated Strong reaches its last step after a 21-day wait, and then joins the long-term cycle, 14 days or less by default. A Good there gives one more wait, of 30 days. So for that one review Strong brings the page back sooner than Good. That is why the text says new pages "settle faster" rather than "wait longer".
+
+# Mushaf layouts (2026-12-28)
+
+Requested 2026-12-28: add the Madinah (15 lines), IndoPak (15 lines) and IndoPak (13 lines) layouts. Madinah users see no change: a test compared every page's label, juz, lines and surahs with the code from before, and all were identical.
+
+## Which prints
+
+- **15 lines: Qudratullah, 610 pages. 13 lines: Taj Company, 847 pages.** "IndoPak" isn't one layout; publishers break pages differently. For 13 lines the Quranic Universal Library (QUL) has both Taj and Qudratullah (849 pages). I took Taj because another project has checked it against a print (below). The two start about 760 of their pages at different words, by up to 2 pages, so a wrong one is noticeable. Changing it later means running `tools/page_layouts.py` with another QUL file.
+- **847 or 848 pages?** Both, for the same print. The title page is page 1 in the printed copy, so Al-Fatihah is on page 2 and the last page is 848. In the same way the 15-line print runs from 2 to 611.
+- **The app shows the printed numbers**, starting at 2 for IndoPak. If someone's copy starts at 1, **Al-Fatihah is on** changes only the numbers shown and typed, never which ayahs are on a page. Setup and Settings also say which page juz 30 starts on, so people can check it's their print.
+
+## Where the page data comes from
+
+QUL needs an account to download, and `qul.tarteel.ai` can't be reached from where this was built, so I read its data in public projects that republish it. Only facts were taken: page starts, word counts and juz starts. No code, fonts or Qur'an text.
+
+| Project | Its licence | What it gave | Traces to |
+|---|---|---|---|
+| [azeemkhannn/quran-no-ads](https://github.com/azeemkhannn/quran-no-ads) | GPL-3.0 for the code; its notice says that doesn't cover the layout data | 13-line pages, words per ayah | QUL, Taj 13-line layout and IndoPak Nastaleeq word by word |
+| [Mohammmed-Waleed/mushaf](https://github.com/Mohammmed-Waleed/mushaf) | none stated | 15-line pages | QUL, Qudratullah 15-line layout |
+| [owaismai/open-13-line-mushaf](https://github.com/owaismai/open-13-line-mushaf) | CC BY 4.0 for its corrections | juz starts | QUL, Taj 13-line layout, corrected against a print |
+| [mrzuser/QuranMushafPacks](https://github.com/mrzuser/QuranMushafPacks) | none stated | second copy to compare, both layouts | QUL |
+| [Sira-Labs/Arda](https://github.com/Sira-Labs/Arda) | Apache-2.0 | second source to compare, 15 lines | DigitalKhatt, not QUL |
+
+**Can it ship?** QUL's pages for both layouts give CC BY 4.0, which allows it with credit and a note of what was changed. Two of the projects state no licence of their own, so the app relies on QUL's, for data that is QUL's. The credit is in **Settings → Mushaf** and [CREDITS.md](CREDITS.md). To be sure nothing was altered on the way, download the three QUL files and run `python3 tools/page_layouts.py WORDS LAYOUT_15 LAYOUT_13 --check`: it says whether they give the same pages.
+
+## What was checked
+
+- **Every ayah once and in order**, in each layout: 114 surahs, 6,236 ayahs, 83,668 words. This is a unit test.
+- **15 lines:** all 610 page starts are the same in both QUL copies and in the DigitalKhatt data. The start pages of surahs 2 to 114 and of all juz match the [page index](https://equranschool.com) of a printed 611-page copy, which numbers them one higher, as expected.
+- **13 lines:** all 847 page starts are the same in both QUL copies. What compares this layout with a print is Open 13-line Mushaf: its author checked it against the publisher's 800 dpi print files and page scans. Its corrected page starts agree with the app's on 817 of 847 pages. The other 30 differ by one or two words, mostly a "wa" or "la" printed at the end of the line before. The app keeps QUL's, since that changes no page by more than two words. On printed pages 820 to 822, in An-Nazi'at, it can put the ayah named first or last one off.
+- **Juz starts** are the first word of a page in both layouts, all 30. Seven of them (4, 7, 11, 14, 20, 21 and 23) are at another ayah than in the Madinah mushaf, so each layout has its own.
+- **Not checked:** I haven't held a copy or looked at page scans myself, and I can't tell whether every Taj or Qudratullah edition has these page breaks and starts at 2. One bookseller lists Taj 13-line copies with 860 pages, which may be extra pages at the ends or another print.
+
+## Pages that split an ayah or a surah
+
+- **13-line pages often start in the middle of an ayah** (692 of 847; none do in the 15-line layouts). The ayah is named on both pages, so "Al-Baqarah 1–7" can be followed by "Al-Baqarah 7–13".
+- **A small part of a surah joins that surah's neighbouring page**, the rule the app already had for Madinah. With 13 lines this can move a page's parts twice, so the rule is repeated until nothing changes, and of two equal parts the first one moves.
+
+## Changing the layout with progress
+
+Page 100 holds different ayahs in each layout, so keeping the numbers would put ratings on ayahs they weren't given for. Alternatives considered:
+
+- **Only offering the choice at setup, or starting over:** safe, but existing users with an IndoPak mushaf would lose everything.
+- **Rewriting the records in place:** pages don't line up, so changing there and back would blur dates and ratings a little each time.
+- **Chosen: each layout keeps its own records, and changing converts them.** The old layout's pages aren't touched. The new ones are added next to them.
+
+How the conversion works (`LayoutConversion`):
+
+- **By words.** Both layouts are compared by which words are on each page, so it's exact also for pages that split an ayah.
+- **A page counts as memorized when at least half its words are.** The question before switching lists the pages that then hold some new ayahs, and those left out.
+- **Schedule:** a page takes over the queue, strength and stage of whichever old page needs the most work, and is due as early as the earliest of them. So a weak page is never hidden behind a strong one, at the cost of some extra reviews.
+- **Past ratings** go to the pages that got most of their ayahs from the page that was rated, and always to at least one.
+- **Changing back** returns the old records as they were, plus what happened in between: new reviews, corrected ratings, and pages added or removed. Changing there and back without reviewing changes nothing (tested).
+- **Changing the layout never deletes anything.** Pages removed in the other layout become inactive and keep their history. Saving Current memorization used to delete the history of such inactive pages too, so it now leaves them alone. Unticking a memorized page there still deletes it and its history, in the layout in use, after asking.
+- **If the app closes partway,** the setting is saved last, so the old layout is still in use and switching again finishes the job.
+- **Settings:** the review cycle stays. A daily goal is scaled to about the same amount of Qur'an. The first page number goes back to the usual one.
+- **Open screens about certain pages close** when the layout changes: a review session, the log, page details and Current memorization.
+
+## Storage and backups
+
+- **No database migration.** Madinah pages keep the ids 1 to 604. IndoPak pages are stored from 10,001 and 20,001, so the records of one layout can't be mistaken for another's.
+- **Backups hold every layout.** One with only Madinah pages stays in the format of 1.3.0. One with IndoPak pages has a new version number, so 1.3.0 and older refuse it instead of showing the pages with the wrong ayahs. Restoring older backups works as before.
+- **The names Urdu and Tajweed** in settings saved by early versions still load. They always had Madinah pages, so they count as Madinah.
+
+## The word "mushaf"
+
+**Answered 2026-12-28: "Mushaf, explained".** Many South Asian Muslims just say "Quran". Setup asks "Which mushaf (printed Quran) do you use?", the introduction explains the word once too, and after that the app says "mushaf". Nothing else was reworded.
+
+## Open questions
+
+- **Is 13-line Taj the right print for your users?** If people report other page numbers, the Qudratullah one could be added or take its place.
+- **Is 2 the right first page number for most copies?** The prints I found evidence for start at 2.
+- **The Play Store text** (`play-store/LISTING.md`) now names the three layouts. It's for the release that has them.
