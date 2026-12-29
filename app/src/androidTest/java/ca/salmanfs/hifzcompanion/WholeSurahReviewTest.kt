@@ -16,6 +16,7 @@ import com.hifzcompanion.core.data.database.AppDatabase
 import com.hifzcompanion.core.data.repository.HifzRepositoryImpl
 import com.hifzcompanion.core.data.repository.TodayPlanRepositoryImpl
 import com.hifzcompanion.core.data.repository.UserSettingsRepositoryImpl
+import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.domain.models.ReviewType
 import com.hifzcompanion.core.domain.models.TodayPlan
 import com.hifzcompanion.core.domain.models.UserSettings
@@ -62,9 +63,9 @@ class WholeSurahReviewTest {
         val context = composeRule.activity
         settingsFile = File(context.filesDir, "whole-surah-test.preferences_pb").also { it.delete() }
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
-        repository = HifzRepositoryImpl(database.hifzDao())
         val store = PreferenceDataStoreFactory.create(scope = scope) { settingsFile }
         settings = UserSettingsRepositoryImpl(store)
+        repository = HifzRepositoryImpl(database.hifzDao(), settings)
         plans = TodayPlanRepositoryImpl(store)
     }
 
@@ -89,7 +90,7 @@ class WholeSurahReviewTest {
                 )
             }
             val config = settings.getUserSettings().first().toSchedulerConfig()
-            plans.save(TodayPlan(today, TodayReview.settingsKey(config), listed))
+            plans.save(TodayPlan(today, TodayReview.settingsKey(config, MushafType.MADINAH), listed))
         }
         val scheduler = HifzScheduler()
         val viewModel = ReviewSessionViewModel(

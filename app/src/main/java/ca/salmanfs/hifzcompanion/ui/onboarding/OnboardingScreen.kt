@@ -21,8 +21,13 @@ import ca.salmanfs.hifzcompanion.ui.guide.AppGuideScreen
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.hifzcompanion.core.domain.models.MemorizationDirection
 import com.hifzcompanion.core.domain.models.MemorizeBy
+import com.hifzcompanion.core.domain.models.MushafType
+import com.hifzcompanion.core.domain.quran.PageLayout
 import com.hifzcompanion.core.ui.ChoiceSetting
+import com.hifzcompanion.core.ui.LocalPageLayout
 import com.hifzcompanion.core.ui.MemorizationSelector
+import com.hifzcompanion.core.ui.PageLayoutPicker
+import com.hifzcompanion.core.ui.PageNumbering
 import android.app.Activity
 import android.app.PendingIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -88,7 +93,7 @@ fun OnboardingScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                StepIndicator(currentStep = uiState.currentStep, totalSteps = 3)
+                StepIndicator(currentStep = uiState.currentStep, totalSteps = OnboardingViewModel.STEPS)
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     when (uiState.currentStep) {
@@ -99,11 +104,19 @@ fun OnboardingScreen(
                             isBusy = uiState.isBusy,
                             message = uiState.message
                         )
-                        2 -> ProgressInputStep(
-                            selectedPages = uiState.memorizedPages,
-                            onSetPages = { viewModel.setMemorizedPages(it) }
+                        2 -> LayoutStep(
+                            selected = uiState.mushafType,
+                            layout = uiState.layout,
+                            onLayout = viewModel::setLayout,
+                            onFirstPageNumber = viewModel::setFirstPageNumber
                         )
-                        3 -> PlanStep(
+                        3 -> CompositionLocalProvider(LocalPageLayout provides uiState.layout) {
+                            ProgressInputStep(
+                                selectedPages = uiState.memorizedPages,
+                                onSetPages = { viewModel.setMemorizedPages(it) }
+                            )
+                        }
+                        4 -> PlanStep(
                             state = uiState,
                             onDirection = viewModel::setDirection,
                             onMemorizeBy = viewModel::setMemorizeBy,
@@ -116,7 +129,7 @@ fun OnboardingScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    if (uiState.currentStep < 3) {
+                    if (uiState.currentStep < OnboardingViewModel.STEPS) {
                         Button(onClick = { viewModel.nextStep() }) {
                             Text("Next")
                             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
@@ -188,19 +201,49 @@ fun GoogleSignInStep(
 
 private const val QURAN_FOR_ANDROID_URL = "https://play.google.com/store/apps/details?id=com.quran.labs.androidquran"
 
-/** The app only shows a page while someone peeks at it, so point people to a mushaf app with the same page layout. */
+/**
+ * Which printed copy the user recites from. This is where setup explains the word "mushaf"; the
+ * rest of the app just uses it.
+ */
 @Composable
-internal fun MushafCompanionNote(modifier: Modifier = Modifier) {
+fun LayoutStep(
+    selected: MushafType,
+    layout: PageLayout,
+    onLayout: (MushafType) -> Unit,
+    onFirstPageNumber: (Int) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Which mushaf (printed Quran) do you use?", style = MaterialTheme.typography.headlineSmall)
+        Text("Pages and page numbers in the app will match it.", style = MaterialTheme.typography.bodyMedium)
+        PageLayoutPicker(selected, onLayout)
+        PageNumbering(selected, layout, onFirstPageNumber)
+        MushafCompanionNote(selected)
+    }
+}
+
+/** The app shows a page only while someone peeks at it, so point people to a mushaf app with the same page layout, where there is one. */
+@Composable
+internal fun MushafCompanionNote(layout: MushafType, modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
+    val hasMatchingApp = layout.supportedType == MushafType.MADINAH
     Column(modifier = modifier) {
         Text(
-            "Pages follow the 15-line Madinah mushaf. You can peek at a page before you recite it, but to read " +
-                "from, use a printed mushaf or Quran for Android, a free app with the same page numbers.",
+            if (hasMatchingApp) {
+                "You can peek at a page before you recite it, but to read from, use a printed mushaf or " +
+                    "Quran for Android, a free app with the same page numbers."
+            } else {
+                "The app doesn't include the text of this mushaf, so recite from your printed copy."
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        TextButton(onClick = { runCatching { uriHandler.openUri(QURAN_FOR_ANDROID_URL) } }) {
-            Text("Get Quran for Android")
+        if (hasMatchingApp) {
+            TextButton(onClick = { runCatching { uriHandler.openUri(QURAN_FOR_ANDROID_URL) } }) {
+                Text("Get Quran for Android")
+            }
         }
     }
 }
@@ -210,8 +253,8 @@ fun ProgressInputStep(
     selectedPages: List<Int>,
     onSetPages: (List<Int>) -> Unit
 ) {
-    // In landscape or with large text there isn't room for the list between the text above and the
-    // note below, so the whole step scrolls and the list keeps a usable height.
+    // In landscape or with large text there isn't room for the list below the text, so the whole
+    // step scrolls and the list keeps a usable height.
     BoxWithConstraints {
         val roomy = maxHeight >= 480.dp
         Column(
@@ -225,7 +268,6 @@ fun ProgressInputStep(
                 onSelectionChange = onSetPages,
                 modifier = Modifier.fillMaxWidth().then(if (roomy) Modifier.weight(1f) else Modifier.height(320.dp))
             )
-            MushafCompanionNote()
         }
     }
 }

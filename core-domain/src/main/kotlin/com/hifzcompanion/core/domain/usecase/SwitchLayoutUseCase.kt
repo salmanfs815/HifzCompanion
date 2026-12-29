@@ -1,0 +1,84 @@
+package com.hifzcompanion.core.domain.usecase
+
+import com.hifzcompanion.core.domain.models.MushafType
+import com.hifzcompanion.core.domain.models.UserSettings
+import com.hifzcompanion.core.domain.models.pageLayout
+import com.hifzcompanion.core.domain.quran.ConvertedPages
+import com.hifzcompanion.core.domain.quran.LayoutConversion
+import com.hifzcompanion.core.domain.quran.LayoutRecords
+import com.hifzcompanion.core.domain.quran.PageLayouts
+import com.hifzcompanion.core.domain.repository.HifzRepository
+import com.hifzcompanion.core.domain.repository.UserSettingsRepository
+import com.hifzcompanion.scheduler.models.Progress
+import kotlinx.coroutines.flow.first
+import javax.inject.Inject
+import kotlin.math.roundToInt
+
+/** What switching to [layout] would do, to confirm it first. */
+data class LayoutSwitchPreview(
+    val layout: MushafType,
+    /** Memorized pages in the layout in use now. */
+    val memorizedPages: Int,
+    val converted: ConvertedPages
+)
+
+/**
+ * Changes the page layout and carries the progress over ([LayoutConversion]). Each layout has its
+ * own records: the ones of the layout switched from stay as they are, ready to be switched back to.
+ */
+class SwitchLayoutUseCase @Inject constructor(
+    private val repository: HifzRepository,
+    private val settingsRepository: UserSettingsRepository
+) {
+    suspend fun preview(layout: MushafType): LayoutSwitchPreview {
+        val settings = settingsRepository.getUserSettings().first()
+        val memorized = memorizedPages(repository.inLayout(settings.mushafType).getAllProgress().first())
+        // The same changes as switching makes, since switching back only adds what happened in between.
+        val changes = changes(settings.mushafType, layout)
+        val kept = memorizedPages(repository.inLayout(layout).getAllProgress().first())
+        val changed = changes.progress.associateBy { it.unitId }
+        val after = (kept.filter { it !in changed } + memorizedPages(changes.progress)).toSortedSet()
+        val direct = LayoutConversion(PageLayouts.of(settings.mushafType), PageLayouts.of(layout)).memorizedPages(memorized)
+        return LayoutSwitchPreview(
+            layout, memorized.size,
+            ConvertedPages(after.toList(), direct.partlyNew.filter { it in after }, direct.leftOut.filter { it !in after })
+        )
+    }
+
+    suspend operator fun invoke(layout: MushafType) {
+        val settings = settingsRepository.getUserSettings().first()
+        if (layout.supportedType == settings.mushafType.supportedType) return
+        val memorizedBefore = repository.inLayout(settings.mushafType).memorizedPageCount().first()
+        // The records first: if the app is closed before the setting is saved, the layout hasn't
+        // changed, and switching again converts what is still missing.
+        val target = repository.inLayout(layout)
+        target.saveLayoutChanges(changes(settings.mushafType, layout))
+        val memorizedAfter = target.memorizedPageCount().first()
+        settingsRepository.updateUserSettings(settings.inLayout(layout, memorizedBefore, memorizedAfter))
+    }
+
+    private suspend fun changes(from: MushafType, to: MushafType) =
+        LayoutConversion(PageLayouts.of(from), PageLayouts.of(to)).convert(records(from), records(to))
+
+    private suspend fun records(layout: MushafType) = repository.inLayout(layout).let {
+        LayoutRecords(it.getAllProgress().first(), it.getAllReviewEvents().first())
+    }
+
+    private fun memorizedPages(progress: List<Progress>) =
+        progress.filter { it.active && it.dateMemorized != null }.map { it.unitId }
+
+    /**
+     * The same amount of the Qur'an a day in the new pages: the review cycle stays, and the daily
+     * goal, if one was chosen, and the page count it was chosen for change with the number of pages.
+     */
+    private fun UserSettings.inLayout(layout: MushafType, before: Int, after: Int): UserSettings {
+        fun scaled(pages: Int) = if (before == 0) pages else (pages * after.toDouble() / before).roundToInt()
+        return copy(
+            mushafType = layout,
+            firstPageNumber = 0,
+            dailyGoal = if (dailyGoal > 0) scaled(dailyGoal).coerceAtLeast(1) else 0,
+            schedulerSettingsBasisPages = if (schedulerSettingsBasisPages >= 0) scaled(schedulerSettingsBasisPages) else -1,
+            dismissedSchedulerSuggestion = ""
+        )
+    }
+}

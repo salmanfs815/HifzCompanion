@@ -47,6 +47,7 @@ import com.hifzcompanion.core.domain.models.UserSettings
 import com.hifzcompanion.core.domain.models.ReviewOrder
 import com.hifzcompanion.core.domain.models.MemorizationDirection
 import com.hifzcompanion.core.domain.models.MemorizeBy
+import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.ui.ChoiceSetting
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.core.domain.repository.HifzRepository
@@ -54,6 +55,8 @@ import com.hifzcompanion.core.domain.scheduling.ReviewHistoryStats
 import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
 import com.hifzcompanion.core.domain.usecase.GetReviewHistoryStatsUseCase
 import com.hifzcompanion.core.domain.usecase.GetSchedulerSuggestionUseCase
+import com.hifzcompanion.core.domain.usecase.LayoutSwitchPreview
+import com.hifzcompanion.core.domain.usecase.SwitchLayoutUseCase
 import com.hifzcompanion.core.domain.usecase.UpdateSchedulerSettingsUseCase
 import com.hifzcompanion.core.domain.usecase.memorizedPageCount
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -86,7 +89,8 @@ class SettingsViewModel @Inject constructor(
     hifzRepository: HifzRepository,
     getSchedulerSuggestion: GetSchedulerSuggestionUseCase,
     getReviewHistoryStats: GetReviewHistoryStatsUseCase,
-    private val schedulerSettings: UpdateSchedulerSettingsUseCase
+    private val schedulerSettings: UpdateSchedulerSettingsUseCase,
+    private val switchLayout: SwitchLayoutUseCase
 ) : ViewModel() {
     private val busy = MutableStateFlow(false)
     private val message = MutableStateFlow<String?>(null)
@@ -107,6 +111,24 @@ class SettingsViewModel @Inject constructor(
     fun dismissSchedulerSuggestion(suggestion: SchedulerSuggestion) = viewModelScope.launch { schedulerSettings.dismiss(suggestion) }
     fun setRotationDays(days: Int) = viewModelScope.launch { schedulerSettings.setRotationDays(days) }
     fun setDailyGoal(pages: Int) = viewModelScope.launch { schedulerSettings.setDailyGoal(pages) }
+
+    private val _layoutSwitch = MutableStateFlow<LayoutSwitchPreview?>(null)
+    /** A layout chosen but not switched to yet, while the user is asked. */
+    val layoutSwitch: StateFlow<LayoutSwitchPreview?> = _layoutSwitch.asStateFlow()
+
+    /** Asks first, unless there is no progress to convert. */
+    fun chooseLayout(layout: MushafType) = viewModelScope.launch {
+        val preview = switchLayout.preview(layout)
+        if (preview.memorizedPages == 0 && preview.converted.pages.isEmpty()) switchLayout(layout) else _layoutSwitch.value = preview
+    }
+
+    fun confirmLayoutSwitch() {
+        val preview = _layoutSwitch.value ?: return
+        _layoutSwitch.value = null
+        viewModelScope.launch { switchLayout(preview.layout) }
+    }
+
+    fun cancelLayoutSwitch() { _layoutSwitch.value = null }
 
     fun update(transform: (UserSettings) -> UserSettings) = viewModelScope.launch {
         repository.updateUserSettings(transform(state.value.settings))
@@ -210,6 +232,22 @@ fun SettingsScreen(
             Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).widthIn(max = 720.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            Text("Mushaf", style = MaterialTheme.typography.titleLarge)
+            MushafLayoutSection(
+                settings = settings,
+                onLayout = { viewModel.chooseLayout(it) },
+                onFirstPageNumber = { number -> viewModel.update { it.copy(firstPageNumber = number) } }
+            )
+            viewModel.layoutSwitch.collectAsStateWithLifecycle().value?.let { preview ->
+                LayoutSwitchDialog(
+                    preview = preview,
+                    from = settings.mushafType,
+                    onConfirm = viewModel::confirmLayoutSwitch,
+                    onDismiss = viewModel::cancelLayoutSwitch
+                )
+            }
+
+            HorizontalDivider()
             Text("Memorization", style = MaterialTheme.typography.titleLarge)
             Text("Add or remove pages you've memorized.", style = MaterialTheme.typography.bodySmall)
             OutlinedButton(onClick = onEditMemorization, modifier = Modifier.fillMaxWidth()) {

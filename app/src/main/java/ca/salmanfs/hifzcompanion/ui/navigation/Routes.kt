@@ -5,6 +5,10 @@ import androidx.navigation3.runtime.NavKey
 
 @Serializable
 sealed interface Route : NavKey {
+    /** Whether the open screen holds page ids of its own, which mean other pages once the layout changes. */
+    val holdsPages: Boolean
+        get() = this is ReviewSession || this is ManualLog || this is MemorizationStatus || this is PageDetail
+
     @Serializable
     data object Onboarding : Route
     @Serializable

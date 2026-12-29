@@ -3,6 +3,9 @@ package ca.salmanfs.hifzcompanion.ui.review
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hifzcompanion.core.domain.models.SessionSortOrder
+import com.hifzcompanion.core.domain.models.pageLayout
+import com.hifzcompanion.core.domain.quran.PageLayout
+import com.hifzcompanion.core.domain.quran.PageLayouts
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.core.domain.usecase.GetDailyReviewTasksUseCase
@@ -29,6 +32,7 @@ sealed interface ReviewUiState {
         val today: LocalDate = LocalDate.now(),
         /** Every tracked page, including those not on today's list, as of the last review saved. */
         val progressByPage: Map<Int, Progress> = emptyMap(),
+        val layout: PageLayout = PageLayouts.madinah,
         /** Whether the next rating is for [wholeSurah] instead of the current page. Off again on every page. */
         val wholeSurahChosen: Boolean = false,
         /** Whether the app has the text of the user's mushaf, to peek at a page before reciting it. */
@@ -45,7 +49,7 @@ sealed interface ReviewUiState {
 
         /** The short surah the current page is part of, when it can be rated as a whole. */
         val wholeSurah: WholeSurah? = currentPageProgress
-            ?.let { WholeSurah.forPage(it.unitId, progressByPage, today) }
+            ?.let { WholeSurah.forPage(it.unitId, progressByPage, today, layout) }
     }
 }
 
@@ -81,6 +85,7 @@ class ReviewSessionViewModel @Inject constructor(
                         isFinished = tasks.isEmpty(),
                         sortOrder = order,
                         progressByPage = allProgress(),
+                        layout = settings.pageLayout,
                         canPeek = settings.mushafType.hasPageText
                     )
                     if (tasks.isEmpty()) notificationManager.dismissDailyReminders()

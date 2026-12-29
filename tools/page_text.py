@@ -12,8 +12,9 @@ Nothing is written unless every ayah has the same letters and marks as Tanzil's,
 has the same text as Quran.com's, tanween shapes included. --check compares with the file in the repository instead of
 writing it.
 
-The file has one row per printed line, in the app's own pages (QuranMetadata), where the smaller part of a surah
-that shares a page joins the surah's neighbouring page. PageTextTest compares them with the app's page map. Rows start with:
+The file has one row per printed line, in the app's own pages (PageLayouts.madinah in core-domain), where the
+smaller part of a surah that shares a page joins the surah's neighbouring page. PageTextTest compares them with the
+app's page map. Rows start with:
 
   =  a page of the app       -  the next printed page, within a page of the app
   ^  a surah's title         ~  a line the print centers: the basmala, pages 1 and 2, some short endings
@@ -165,7 +166,7 @@ def check_lines(pages, words, folder):
 
 
 def app_pages(pages, places):
-    """The rows of each page of the app, as (printed page, row). See QuranMetadata for the rule."""
+    """The rows of each page of the app, as (printed page, row). See PageContent.kt for the rule."""
     rows, heading = [], []  # a surah's title and basmala go with its first line, also when they end a page
     for page, printed in enumerate(pages, 1):
         for row in printed:

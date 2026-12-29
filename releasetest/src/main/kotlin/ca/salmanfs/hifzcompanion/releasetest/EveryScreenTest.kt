@@ -6,6 +6,7 @@ import androidx.test.uiautomator.Until
 import ca.salmanfs.hifzcompanion.releasetest.App.Companion.dashboard
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +42,7 @@ class EveryScreenTest {
         dashboardCards()
         queues()
         topBarScreens()
+        otherMushafLayout()
         manualLogKeepsAHalfFilledForm()
         reviewSession()
     }
@@ -122,6 +124,47 @@ class EveryScreenTest {
         }
     }
 
+    /**
+     * Switches to the 13-line IndoPak layout and back with the upgraded data. The queues must then
+     * list the same pages as before.
+     */
+    private fun otherMushafLayout() {
+        val rows = memorizedRows()
+        switchLayout(to = "IndoPak, 13 lines")
+        val converted = memorizedRows()
+        assertNotEquals("the pages after switching", rows, converted)
+        app.screenshot("indopak-queue")
+        switchLayout(to = "Madinah, 15 lines")
+        assertEquals("the pages after switching back", rows, memorizedRows())
+        app.note("switched the mushaf layout and back")
+    }
+
+    private fun switchLayout(to: String) {
+        app.tap(By.desc("Settings"), "Settings")
+        app.waitFor(By.text("Settings"), "Settings")
+        app.scrollToAndTap("Mushaf layout")
+        app.tap(By.text(to), to)
+        app.waitFor(By.text("Switch to $to?"), "the question before switching")
+        app.screenshot("switch-to-$to")
+        app.tap(By.text("Switch"), "Switch")
+        app.waitGone(By.text("Switch to $to?"), "The question before switching")
+        app.reach(By.text(to), "$to in Settings")
+        app.back(dashboard, "the dashboard")
+    }
+
+    /** The first rows of Overdue, or of Today's Review when nothing is overdue. */
+    private fun memorizedRows(): List<String> {
+        for (card in listOf("Overdue", "Today's Review")) {
+            app.scrollToAndTap(card)
+            app.waitGone(dashboard, "The dashboard, after opening $card,")
+            app.waitFor(By.text(Pattern.compile("Page \\d+ • .+|No pages in this list\\.")), "Pages or an empty list in $card")
+            val rows = app.device.findObjects(pageRow).map { it.text }
+            app.back(dashboard, "the dashboard")
+            if (rows.isNotEmpty()) return rows
+        }
+        return emptyList()
+    }
+
     private fun manualLogKeepsAHalfFilledForm() {
         app.scrollToAndTap("Log memorization or extra review")
         val title = By.text("Log memorization or review")
@@ -155,6 +198,7 @@ class EveryScreenTest {
         val pageNumber = app.waitFor(By.text(Pattern.compile("\\d{1,3}")), "the page number").text
         app.checkScreen("review-session", By.text("Review Session"), By.text(pageNumber))
         peek()
+        ratingsExplanation()
         extraPage()
         app.scrollToAndTap("Strong")
         assertEquals(App.PACKAGE, app.device.currentPackageName)
@@ -174,6 +218,15 @@ class EveryScreenTest {
         app.waitFor(pageText, "the page's text").click()
         app.waitGone(pageText, "The page's text")
         app.note("peek at the page")
+    }
+
+    /** The info button by the rating question. The explanation stays open when the phone is turned. */
+    private fun ratingsExplanation() {
+        val title = By.text("What the ratings mean")
+        app.reach(By.desc("What the ratings mean"), "the ratings' info button").click()
+        app.checkScreen("ratings-explanation", title)
+        app.tap(By.text("Got it"), "Got it")
+        app.waitGone(title, "The explanation of the ratings")
     }
 
     /** The first Extra page explains itself in a dialog over the session. */

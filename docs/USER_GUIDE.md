@@ -6,9 +6,29 @@ Install [Hifz Companion from Google Play](https://play.google.com/store/apps/det
 
 ## Setup
 
-Hifz Companion plans and tracks your revision. You can peek at a page before you recite it, but to read or memorize, use a printed 15-line Madinah mushaf, or a mushaf app with the same page numbers such as [Quran for Android](https://play.google.com/store/apps/details?id=com.quran.labs.androidquran).
+Hifz Companion plans and tracks your revision. With the Madinah layout you can peek at a page before you recite it, but to read or memorize, use your own mushaf (printed Qur'an). For that layout, [Quran for Android](https://play.google.com/store/apps/details?id=com.quran.labs.androidquran) is a mushaf app with the same page numbers.
 
-During setup, choose the pages you have memorized by page range, Surah, or Juz. Connecting Google Drive is optional; everything else works offline. The last step shows the plan the app worked out from your pages: how much to review each day, and the order for new memorization. You can just tap **Finish**, and change any of it later in **Settings**.
+Setup asks which mushaf you use, so that pages and page numbers in the app match it:
+
+| Layout | Print it follows | Pages | Juz 30 starts on |
+|---|---|---|---|
+| Madinah, 15 lines | King Fahd Complex | 604 | page 582 |
+| IndoPak, 15 lines | Qudratullah | 610, numbered 2 to 611 | page 587 |
+| IndoPak, 13 lines | Taj Company | 847, numbered 2 to 848 | page 819 |
+
+Most IndoPak copies count the title page, so Al-Fatihah is on page 2. If yours has it on page 1, change **Al-Fatihah is on**. If juz 30 starts on another page in your copy, it's a different print and the app's pages won't match it.
+
+Next, choose the pages you have memorized by page range, Surah, or Juz. Connecting Google Drive is optional; everything else works offline. The last step shows the plan the app worked out from your pages: how much to review each day, and the order for new memorization. You can just tap **Finish**, and change any of it later in **Settings**.
+
+## Changing the mushaf layout
+
+Open **Settings → Mushaf** and tap **Mushaf layout**. The same page number holds different ayahs in each layout, so the app works out which of the new pages you've memorized from the ayahs on them, and tells you the result before it changes anything:
+
+- A page counts as memorized when you've memorized at least half of it. Pages that then hold some new ayahs, and pages left out, are listed. You can change them in **Current memorization**.
+- Each page gets the schedule and past ratings of the ayahs on it. Where it takes in parts of two pages, it follows the one that needs more work.
+- A daily goal you chose is changed to about the same amount of Qur'an in the new pages.
+
+Your pages in the old layout are kept. If you change back, they return as they were, with the reviews you did in between added.
 
 ## New memorization
 
@@ -22,16 +42,18 @@ Pages are in three groups:
 - **Long-term:** settled pages. Each one is scheduled to come up at least once per review cycle, which the app sets from how much you've memorized (for example about 40 pages a day, all 30 juz every 15 days). You can change the cycle or the daily goal in **Settings**, and the app suggests new values as you memorize more. Settings also shows the recommended values whenever yours differ, with **Use these**. After 4 weeks of reviews, it also suggests changes from how your reviews went: a longer cycle if pages keep coming up late because the daily goal is too much, a shorter one if many come back Weak or Failed, and a higher goal if you regularly review more. Settings shows the last 4 weeks under the review plan.
 - **Recovery:** pages rated Weak or Failed, reviewed at short intervals until they are strong again.
 
-Forgot how a page starts? Hold **Hold to peek**, above the ratings, and the page shows with the lines of the Madinah mushaf. Let go and it's hidden again. With TalkBack or a keyboard, a tap opens the page and another one hides it. Where a surah ends or starts partway down a page, the app keeps that part with the rest of its surah, and a line such as **Page 551** marks where it is in your mushaf. The lines are those of the older Madinah print (1405H); newer prints break most pages a little differently.
+Forgot how a page starts? With the Madinah layout, hold **Hold to peek**, above the ratings, and the page shows with the lines of the Madinah mushaf. Let go and it's hidden again. With TalkBack or a keyboard, a tap opens the page and another one hides it. Where a surah ends or starts partway down a page, the app keeps that part with the rest of its surah, and a line such as **Page 551** marks where it is in your mushaf. The lines are those of the older Madinah print (1405H); newer prints break most pages a little differently.
 
 Rate each recitation honestly:
 
 | Rating | Meaning | Effect |
 |---|---|---|
-| Strong | Fluent and confident | Next review late in the review cycle |
-| Good | Correct with minor hesitation | Next review a little sooner |
-| Weak | Needed prompting or hesitated often | Moves to recovery |
-| Failed | Couldn't complete it reliably | Moves to recovery, with more review steps than Weak |
+| Strong | Fluent and confident | Long-term pages can wait until late in your review cycle. New pages settle faster. Two in a row bring a page out of Recovery |
+| Good | Correct with minor hesitation | Long-term pages usually come back a little sooner than after Strong. New pages settle at the normal pace |
+| Weak | Needed prompting or hesitated repeatedly | Moves to Recovery and comes back tomorrow |
+| Failed | Could not complete it reliably | Moves to Recovery and comes back tomorrow, then more often than after Weak |
+
+The **ⓘ** beside the rating question shows this in the app.
 
 On a page of a surah of 2 to 4 pages, tick **Rate all of** (the surah's name) before rating if you recited the whole surah. Every page of it gets the rating, and those later in the session don't come up again. Pages that weren't on today's list are logged as extra reviews. The checkbox shows once the whole surah is memorized, and pages you already rated today keep their rating.
 

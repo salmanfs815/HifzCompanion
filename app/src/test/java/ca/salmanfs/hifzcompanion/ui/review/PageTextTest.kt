@@ -1,7 +1,7 @@
 package ca.salmanfs.hifzcompanion.ui.review
 
 import com.hifzcompanion.core.domain.models.MushafType
-import com.hifzcompanion.core.domain.quran.QuranMetadata
+import com.hifzcompanion.core.domain.quran.PageLayouts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,7 +29,7 @@ class PageTextTest {
         var surah = 0
         var ayah = 0
         for ((page, rows) in pages) {
-            // The surah, first and last ayah of each part of the page, as QuranMetadata labels them.
+            // The surah, first and last ayah of each part of the page, as the Madinah layout labels them.
             val parts = mutableListOf<Triple<Int, Int, Int>>()
             if (rows.first() !is PageRow.SurahTitle) parts += Triple(surah, ayah + 1, ayah)
             for (row in rows) {
@@ -48,8 +48,8 @@ class PageTextTest {
             val lastLine = rows.last() as PageRow.Line
             assertTrue("page $page ends with an ayah", lastLine.words.last().startsWith('\u06DD'))
             assertEquals(
-                QuranMetadata.ayahLabelForPage(page),
-                parts.joinToString("; ") { (number, first, last) -> "${QuranMetadata.surahs[number - 1].name} $first–$last" }
+                PageLayouts.madinah.ayahLabelForPage(page),
+                parts.joinToString("; ") { (number, first, last) -> "${PageLayouts.madinah.surahs[number - 1].name} $first–$last" }
             )
         }
         assertEquals(114, surah)

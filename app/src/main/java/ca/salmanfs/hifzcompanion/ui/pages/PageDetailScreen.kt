@@ -16,7 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.hifzcompanion.core.domain.models.ReviewRecord
 import com.hifzcompanion.core.domain.repository.HifzRepository
-import com.hifzcompanion.core.domain.quran.QuranMetadata
+import com.hifzcompanion.core.ui.LocalPageLayout
 import com.hifzcompanion.scheduler.models.Progress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
@@ -37,12 +37,13 @@ class PageDetailViewModel @Inject constructor(private val repository: HifzReposi
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PageDetailScreen(viewModel: PageDetailViewModel, pageId: Int, onBack: () -> Unit) {
-    val reference = remember(pageId) { QuranMetadata.referenceForPage(pageId) }
+    val layout = LocalPageLayout.current
+    val reference = remember(pageId, layout) { layout.referenceForPage(pageId) }
     val stateFlow = remember(pageId) { viewModel.state(pageId) }
     val state = stateFlow.collectAsStateWithLifecycle().value
     Scaffold(topBar = {
         TopAppBar(
-            title = { FitText("Page $pageId", maxLines = 2) },
+            title = { FitText("Page ${layout.numberOf(pageId)}", maxLines = 2) },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } }
         )
     }) { padding ->

@@ -1,5 +1,6 @@
 package com.hifzcompanion.core.domain.usecase
 
+import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.domain.models.TodayPlan
 import com.hifzcompanion.scheduler.HifzScheduler
 import com.hifzcompanion.scheduler.SchedulerConfig
@@ -18,14 +19,17 @@ import java.time.LocalDate
  * the end of the list), so logging pages that weren't on the list could take a page off the list and
  * later put it back.
  *
- * The plan is worked out again on a new day, or when the review cycle, daily goal or review order
- * changes. Pages memorized today that come due today are added to it, since they weren't
+ * The plan is worked out again on a new day, or when the review cycle, daily goal, review order or
+ * page layout changes. Pages memorized today that come due today are added to it, since they weren't
  * memorized when it was worked out.
  */
 object TodayReview {
     /** The settings a plan depends on; a plan saved with other settings is worked out again. */
-    fun settingsKey(config: SchedulerConfig): String =
-        "${config.rotationDays}/${config.dailyGoal}/${config.reviewOrder}"
+    fun settingsKey(config: SchedulerConfig, layout: MushafType): String {
+        val scheduler = "${config.rotationDays}/${config.dailyGoal}/${config.reviewOrder}"
+        // Without a name for Madinah, a plan saved before there were other layouts still counts.
+        return if (layout.supportedType == MushafType.MADINAH) scheduler else "$scheduler/${layout.name}"
+    }
 
     /**
      * @property newPlan the plan to save when [tasks] were worked out afresh; null when the saved
@@ -43,9 +47,10 @@ object TodayReview {
         today: LocalDate,
         config: SchedulerConfig,
         reviewedToday: Int,
-        scheduler: HifzScheduler
+        scheduler: HifzScheduler,
+        layout: MushafType
     ): Tasks {
-        val key = settingsKey(config)
+        val key = settingsKey(config, layout)
         if (plan != null && plan.date == today && plan.settingsKey == key) {
             return Tasks(remaining(plan, allProgress, today), newPlan = null)
         }

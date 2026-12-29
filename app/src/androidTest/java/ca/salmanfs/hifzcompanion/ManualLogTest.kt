@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -48,8 +49,8 @@ class ManualLogTest {
         val context = composeRule.activity
         settingsFile = File(context.filesDir, "manual-log-test.preferences_pb").also { it.delete() }
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
-        repository = HifzRepositoryImpl(database.hifzDao())
         val settings = UserSettingsRepositoryImpl(PreferenceDataStoreFactory.create(scope = scope) { settingsFile })
+        repository = HifzRepositoryImpl(database.hifzDao(), settings)
         val viewModel = ManualLogViewModel(LogManualReviewUseCase(repository, settings, HifzScheduler()))
         composeRule.setContent { HifzCompanionTheme { ManualLogScreen(viewModel, onBack = {}) } }
     }
@@ -128,6 +129,21 @@ class ManualLogTest {
         rate("Good")
         waitForText("Select at least one page, Surah, or Juz.")
         assertEquals(emptyList<Int>(), reviews().map { it.first })
+    }
+
+    @Test
+    fun theRatingsAreExplainedWithoutLoggingAnything() {
+        type("First page", "584")
+        Espresso.closeSoftKeyboard()
+        composeRule.onNodeWithContentDescription("What the ratings mean").performScrollTo().performClick()
+        waitForText("Needed prompting or hesitated repeatedly.")
+        composeRule.onNodeWithText("Got it").performClick()
+        // The typed page is still selected, and nothing was logged.
+        waitForText("1 page selected")
+        assertEquals(emptyList<Int>(), reviews().map { it.first })
+        rate("Good")
+        waitForText("Progress updated")
+        assertEquals(listOf(584), reviews().map { it.first })
     }
 
     private companion object {

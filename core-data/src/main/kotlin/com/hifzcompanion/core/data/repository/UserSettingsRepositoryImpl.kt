@@ -26,6 +26,7 @@ class UserSettingsRepositoryImpl @Inject constructor(
     private object Keys {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val MUSHAF_TYPE = stringPreferencesKey("mushaf_type")
+        val FIRST_PAGE_NUMBER = intPreferencesKey("first_page_number")
         /** No longer used; removed from saved settings on the next write. */
         val LEGACY_MEMORIZATION_ORDER = stringPreferencesKey("memorization_order")
         /** Settings the scheduler now derives itself; removed from saved settings on the next write. */
@@ -70,6 +71,7 @@ class UserSettingsRepositoryImpl @Inject constructor(
             UserSettings(
                 onboardingCompleted = preferences[Keys.ONBOARDING_COMPLETED] ?: false,
                 mushafType = MushafType.valueOf(preferences[Keys.MUSHAF_TYPE] ?: MushafType.MADINAH.name),
+                firstPageNumber = preferences[Keys.FIRST_PAGE_NUMBER] ?: 0,
                 reviewOrder = enumValueOrDefault(preferences[Keys.REVIEW_ORDER], ReviewOrder.OLDEST_FIRST),
                 rotationDays = preferences[Keys.ROTATION_DAYS] ?: 14,
                 dailyGoal = preferences[Keys.DAILY_GOAL] ?: 0,
@@ -101,6 +103,7 @@ class UserSettingsRepositoryImpl @Inject constructor(
         dataStore.edit { preferences ->
             preferences[Keys.ONBOARDING_COMPLETED] = settings.onboardingCompleted
             preferences[Keys.MUSHAF_TYPE] = settings.mushafType.name
+            preferences[Keys.FIRST_PAGE_NUMBER] = settings.firstPageNumber
             preferences.remove(Keys.LEGACY_MEMORIZATION_ORDER)
             Keys.LEGACY_KEYS.forEach { preferences.remove(it) }
             preferences[Keys.REVIEW_ORDER] = settings.reviewOrder.name

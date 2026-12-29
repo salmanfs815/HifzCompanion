@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,9 +27,12 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ca.salmanfs.hifzcompanion.ui.components.RatingQuestion
+import ca.salmanfs.hifzcompanion.ui.components.RatingsExplanation
 import ca.salmanfs.hifzcompanion.ui.components.SortOrderMenu
 import com.hifzcompanion.scheduler.models.ReviewResult
-import com.hifzcompanion.core.domain.quran.QuranMetadata
+import com.hifzcompanion.core.domain.quran.PageLayout
+import com.hifzcompanion.core.ui.LocalPageLayout
 import com.hifzcompanion.core.domain.usecase.WholeSurah
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -117,10 +121,14 @@ fun ReviewContent(
     canPeek: Boolean = false
 ) {
     val peek = remember { PeekState() }
+    // Kept here, above the portrait and landscape layouts, so turning the phone doesn't close it.
+    var explainRatings by rememberSaveable { mutableStateOf(false) }
+    if (explainRatings) RatingsExplanation(onDismiss = { explainRatings = false })
+
     val rating: @Composable () -> Unit = {
         if (canPeek) PeekButton(pageId, peek, Modifier.padding(vertical = 12.dp))
         if (wholeSurah != null) WholeSurahChoice(wholeSurah, wholeSurahChosen, onChooseWholeSurah)
-        RatingButtons(onRate, saveFailed)
+        RatingButtons(onRate, onExplainRatings = { explainRatings = true }, saveFailed)
     }
     BoxWithConstraints(
         Modifier.fillMaxSize().onGloballyPositioned { peek.screenTop = it.positionInRoot().y },
@@ -183,7 +191,8 @@ private fun PageToReview(
     onExtraLabel: () -> Unit,
     numberSize: TextUnit = 120.sp
 ) {
-    val reference = remember(pageId) { QuranMetadata.referenceForPage(pageId) }
+    val layout = LocalPageLayout.current
+    val reference = remember(pageId, layout) { layout.referenceForPage(pageId) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = "Page",
@@ -191,7 +200,7 @@ private fun PageToReview(
             color = MaterialTheme.colorScheme.secondary
         )
         FitText(
-            text = pageId.toString(),
+            text = layout.numberOf(pageId).toString(),
             style = MaterialTheme.typography.displayLarge.copy(
                 fontWeight = FontWeight.Black,
                 fontSize = numberSize
@@ -260,17 +269,17 @@ private fun WholeSurahChoice(wholeSurah: WholeSurah, chosen: Boolean, onChoose: 
         Checkbox(checked = chosen, onCheckedChange = null, modifier = Modifier.padding(12.dp))
         Column(Modifier.weight(1f, fill = false)) {
             Text("Rate all of ${wholeSurah.surah.name}", style = MaterialTheme.typography.titleSmall)
-            Text(wholeSurahPagesLabel(wholeSurah), style = MaterialTheme.typography.bodySmall)
+            Text(wholeSurahPagesLabel(wholeSurah, LocalPageLayout.current), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
 
 /** "Pages 577–578", and which pages of the surah keep a rating from earlier today. */
-internal fun wholeSurahPagesLabel(wholeSurah: WholeSurah): String {
-    val pages = "Pages ${pageRanges(wholeSurah.pages)}"
+internal fun wholeSurahPagesLabel(wholeSurah: WholeSurah, layout: PageLayout): String {
+    val pages = "Pages ${pageRanges(wholeSurah.pages.map(layout::numberOf))}"
     val reviewed = wholeSurah.reviewedToday
     if (reviewed.isEmpty()) return pages
-    return "$pages. Already rated today: ${pageRanges(reviewed)}"
+    return "$pages. Already rated today: ${pageRanges(reviewed.map(layout::numberOf))}"
 }
 
 /** Sorted page numbers with runs shortened: 577–578, or 507–508, 510. */
@@ -283,7 +292,7 @@ private fun pageRanges(pages: List<Int>): String {
 }
 
 @Composable
-private fun RatingButtons(onRate: (ReviewResult) -> Unit, saveFailed: Boolean) {
+private fun RatingButtons(onRate: (ReviewResult) -> Unit, onExplainRatings: () -> Unit, saveFailed: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (saveFailed) {
             Text(
@@ -293,13 +302,9 @@ private fun RatingButtons(onRate: (ReviewResult) -> Unit, saveFailed: Boolean) {
                 modifier = Modifier.padding(bottom = 8.dp)
             )
         }
-        Text(
-            text = "How was your recitation?",
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center
-        )
+        RatingQuestion("How was your recitation?", onExplainRatings)
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
