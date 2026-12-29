@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ca.salmanfs.hifzcompanion.ui.activity.color
 import ca.salmanfs.hifzcompanion.ui.activity.contentColor
@@ -50,7 +49,6 @@ internal fun RatingQuestion(text: String, onExplain: () -> Unit, modifier: Modif
         Text(
             text,
             style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f, fill = false)
         )
         IconButton(onClick = onExplain) {
