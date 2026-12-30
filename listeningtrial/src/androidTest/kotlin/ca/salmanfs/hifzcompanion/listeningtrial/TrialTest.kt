@@ -15,11 +15,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -40,11 +42,13 @@ class TrialTest {
     private val trial by lazy { (instrumentation.targetContext.applicationContext as TrialApp).trial }
     private val yaSin = Pages.pageOf(36, 1)!!
 
+    private val clip by lazy { wav("yasin-16k") }
+
     /** 16 kHz mono 16-bit, as the microphone delivers it; the header is 44 bytes. */
-    private val clip: FloatArray by lazy {
-        val bytes = instrumentation.context.assets.open("yasin-16k.wav").use { it.readBytes() }
+    private fun wav(name: String): FloatArray {
+        val bytes = instrumentation.context.assets.open("$name.wav").use { it.readBytes() }
         val pcm = ByteBuffer.wrap(bytes, 44, bytes.size - 44).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
-        FloatArray(pcm.remaining()) { pcm.get(it) / 32768f }
+        return FloatArray(pcm.remaining()) { pcm.get(it) / 32768f }
     }
 
     @Before fun ready() {
@@ -56,8 +60,8 @@ class TrialTest {
 
     private fun report(name: String, extra: String = "") = Log.i("TrialReport", "$name$extra | " + trial.savedResults.substringAfterLast("\n\n").replace("\n", " | "))
 
-    private fun recite(name: String, told: Boolean, samples: FloatArray, realTime: Boolean = false): Take = runBlocking {
-        val session = withContext(Dispatchers.Main) { trial.begin(yaSin, told)!! }
+    private fun recite(name: String, told: Boolean, samples: FloatArray, realTime: Boolean = false, page: Int = yaSin, stay: Boolean = told): Take = runBlocking {
+        val session = withContext(Dispatchers.Main) { trial.begin(page, told, stay)!! }
         val t0 = SystemClock.elapsedRealtime()
         withContext(Dispatchers.Default) {
             for (a in samples.indices step 1600) {
@@ -98,6 +102,50 @@ class TrialTest {
         assertNotNull(trial.words!!.word(mark.place))
         compose.onNodeWithText("My slip").performScrollTo().performClick()
         compose.waitUntil(5_000) { "word ${mark.place.word}, ${Take.kindText(mark.kind)}: my slip" in trial.savedResults }
+    }
+
+    /** Ayahs one after another, as "57:1", with a breath between them. */
+    private fun ayahs(vararg places: String) = places.map { place ->
+        val (surah, ayah) = place.split(":").map(String::toInt)
+        wav("%03d%03d".format(Locale.ROOT, surah, ayah)) + FloatArray(6_400)
+    }.reduce(FloatArray::plus)
+
+    /** Recited to Tilawa as it is, for the report, then to the changed engine, whose take is returned. */
+    private fun onAlHadid(name: String, vararg places: String): Take {
+        val samples = ayahs(*places)
+        recite("Unchanged: $name", told = true, samples, page = alHadid, stay = false)
+        return recite("Stays on the page: $name", told = true, samples, page = alHadid)
+    }
+
+    private val alHadid = Pages.pageOf(57, 1)!!
+
+    private fun Take.leftThePage() = "Page ${Pages.pageOf(59, 1)}:" in trial.savedResults.substringAfterLast("\n\n") ||
+        "Page ${Pages.pageOf(64, 8)}:" in trial.savedResults.substringAfterLast("\n\n") || place?.surah != 57
+
+    @Test fun aPageWithoutSlipsHasNoMarks() {
+        val take = onAlHadid("57:1 to 57:6", "57:1", "57:2", "57:3", "57:4", "57:5", "57:6")
+        assertEquals(6, take.followedOn(alHadid))
+        assertEquals(emptyList<Mark>(), take.marks)
+    }
+
+    @Test fun repeatingFromTheStartStaysOnThePage() {
+        val take = onAlHadid("57:1 to 57:3, then again from 57:1", "57:1", "57:2", "57:3", "57:1", "57:2", "57:3", "57:4")
+        assertFalse(trial.savedResults, take.leftThePage())
+        assertEquals(emptyList<Mark>(), take.marks)
+    }
+
+    /** 59:1 opens and ends like 57:1. */
+    @Test fun aSimilarAyahOnTheRepeatIsMarkedOnThePage() {
+        val take = onAlHadid("back to the start with 59:1 for 57:1", "57:1", "57:2", "57:3", "59:1", "57:2", "57:3", "57:4")
+        assertFalse(trial.savedResults, take.leftThePage())
+        assertTrue(trial.savedResults, take.marks.isNotEmpty())
+    }
+
+    /** 64:8 opens like 57:7 and goes on with other words. */
+    @Test fun aPhraseFromASimilarAyahIsMarkedOnThePage() {
+        val take = onAlHadid("64:8 for 57:7", "57:4", "57:5", "57:6", "64:8", "57:8", "57:9")
+        assertFalse(trial.savedResults, take.leftThePage())
+        assertTrue(trial.savedResults, take.marks.isNotEmpty())
     }
 
     /** About ten minutes of audio in one take: the cost of each second and the memory shouldn't grow with it. */

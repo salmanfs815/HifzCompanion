@@ -29,11 +29,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Tilawa's test clip, at the microphone's rate
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq sox
+          sudo apt-get update -q && sudo apt-get install -yq sox libsox-fmt-mp3
           mkdir -p listeningtrial/src/androidTest/assets
           curl -fsSL -o "$RUNNER_TEMP/clip.wav" https://raw.githubusercontent.com/yazinsai/tilawa/3ee0eced064ec148aa513c1a33d028d29f60838b/web/frontend/e2e/fixtures/multi_036_001_005.wav
           echo "016bf3b4df7fd1d85e1c143e8e36a7368f0204ec2dc0c7a12ab3e57f04070302  $RUNNER_TEMP/clip.wav" | sha256sum -c
           sox "$RUNNER_TEMP/clip.wav" -r 16000 -b 16 -c 1 -e signed-integer listeningtrial/src/androidTest/assets/yasin-16k.wav
+      - name: Ayahs for the similar-ayah tests
+        # One recording per ayah from everyayah.com, where Tilawa's own test sessions come from. Fetched for the run, never committed.
+        run: |
+          for ayah in 057001 057002 057003 057004 057005 057006 057007 057008 057009 059001 064008; do
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/$ayah.mp3" "https://everyayah.com/data/Alafasy_128kbps/$ayah.mp3"
+            sox "$RUNNER_TEMP/$ayah.mp3" -r 16000 -b 16 -c 1 -e signed-integer "listeningtrial/src/androidTest/assets/$ayah.wav"
+          done
       - name: Build
         shell: bash
         run: |

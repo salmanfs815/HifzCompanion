@@ -72,6 +72,20 @@ class TakeTest {
         assertTrue(take.marks.isEmpty())
     }
 
+    @Test fun `other words heard are one mark, unless Tilawa marks the ayah itself`() {
+        take.onMisfit(500) // before any place: nothing to point at
+        assertTrue(take.marks.isEmpty())
+        locked(2_000, 5)
+        take.onMisfit(3_000)
+        take.onMisfit(4_000)
+        assertEquals("heard other words around here", Take.kindText(take.marks.single().kind))
+        take.onChecker("a", "confirmed", false, "wrong_word", Place(78, 5, 2))
+        assertEquals("wrong_word", take.marks.single().kind)
+        locked(6_000, 6)
+        take.onMisfit(7_000)
+        assertEquals(2, take.marks.size)
+    }
+
     @Test fun `reports the delay, the battery and being plugged in`() {
         take.onPosition(500, 0, "acquiring", null)
         locked(1_000, 1, heardMs = 0) // finding the place: not a delay

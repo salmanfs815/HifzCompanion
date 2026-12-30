@@ -88,11 +88,21 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
     /** Tilawa's rule for what to show: confirmed, or still owed after reading on; taken down if it is settled otherwise. */
     fun onChecker(id: String, checkerState: String, due: Boolean, kind: String, at: Place) {
         if (checkerState == "confirmed" || due) {
+            marks = marks.filterNot { it.kind == MISFIT && it.verdict == null && it.place.surah == at.surah && it.place.ayah == at.ayah }
             marks = if (marks.any { it.id == id }) marks.map { if (it.id == id) it.copy(kind = kind, place = at) else it }
             else marks + Mark(id, kind, at)
         } else if (checkerState != "suspected") {
             marks = marks.filter { it.id != id }
         }
+    }
+
+    /**
+     * Tilawa's sign that what it hears has stopped fitting the place it is at, and fits nowhere else it may look. On a
+     * page it was told, that is mostly other words said there. Dropped where Tilawa marks the ayah itself.
+     */
+    fun onMisfit(heardMs: Long) {
+        val at = place ?: return
+        if (toldThePage && marks.none { it.place.surah == at.surah && it.place.ayah == at.ayah }) marks = marks + Mark("misfit-$heardMs", MISFIT, at)
     }
 
     /** Tapping the same answer again takes it back. */
@@ -123,11 +133,14 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
     }.trimEnd()
 
     companion object {
+        const val MISFIT = "misfit"
+
         fun kindText(kind: String) = when (kind) {
             "wrong_word" -> "heard a different word"
             "omitted_word" -> "word not heard"
             "added_word" -> "heard an extra word"
             "skipped_passage" -> "skipped from here"
+            MISFIT -> "heard other words around here"
             else -> kind.replace('_', ' ')
         }
 

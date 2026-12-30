@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.tilawa.Microphone
 import dev.tilawa.Passage
+import dev.tilawa.SessionPolicy
 import dev.tilawa.Tilawa
 import dev.tilawa.TilawaEvent
 import dev.tilawa.TilawaOptions
@@ -112,7 +113,7 @@ class Trial(private val context: Context) {
     }
 
     /** Opens a take without a microphone; the test pushes its own audio into the session this returns. */
-    suspend fun begin(page: Int, tellThePage: Boolean): TilawaSession? {
+    suspend fun begin(page: Int, tellThePage: Boolean, stayOnPage: Boolean = tellThePage): TilawaSession? {
         val engine = tilawa ?: return null
         if (phase != Phase.Ready) return null
         phase = Phase.Listening
@@ -123,7 +124,11 @@ class Trial(private val context: Context) {
         return try {
             val opened = if (tellThePage) {
                 val passage = Pages.passageFrom(page)
-                engine.startMemorization(Passage(passage.surah, passage.first, passage.last))
+                engine.startMemorization(
+                    Passage(passage.surah, passage.first, passage.last),
+                    // The change build.gradle.kts makes to Tilawa's engine.
+                    SessionPolicy(extra = mapOf("refinements" to mapOf("stayInPassage" to stayOnPage))),
+                )
             } else {
                 engine.startFreeRecitation()
             }
@@ -155,6 +160,7 @@ class Trial(private val context: Context) {
                     SystemClock.elapsedRealtime() - startedAt, event.timeMs, event.state,
                     best?.word?.place(), best?.spanStart?.place(),
                 )
+                if (event.hold == "start") current.onMisfit(event.timeMs)
             }
             is TilawaEvent.Checker -> current.onChecker(event.id, event.state, event.due, event.errorClass, event.location.place())
             else -> {}
