@@ -12,5 +12,6 @@ python3 .github/scripts/trial_errors.py --instrument instrument.txt; result=$?
 adb shell am instrument -w -r -e class ca.salmanfs.hifzcompanion.listeningtrial.TrialTest#followsAPageItWasTold "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > again.txt
 python3 .github/scripts/trial_errors.py --instrument again.txt || result=1
 adb logcat -d -s TrialReport:I | grep -o 'TrialReport: .*' | sed 's/^TrialReport: //' | awk '!seen[$0]++' | while IFS= read -r line; do echo "::notice title=Trial::$line"; done
-adb logcat -d -b crash | tail -40
+adb logcat -d -b crash | tee crash.txt | tail -40
+if [ -s crash.txt ]; then echo "::error title=Crash::$(grep -v '^-----' crash.txt | cut -c34- | head -45 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; fi
 exit $result

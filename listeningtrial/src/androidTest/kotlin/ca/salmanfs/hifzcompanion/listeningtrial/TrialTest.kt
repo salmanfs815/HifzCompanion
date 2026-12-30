@@ -144,11 +144,18 @@ class TrialTest {
         assertEquals(emptyList<Mark>(), take.marks)
     }
 
-    /** 59:1 opens and ends like 57:1. */
-    @Test fun aSimilarAyahOnTheRepeatIsMarkedOnThePage() {
+    /** 59:1 opens and ends like 57:1, and has two words more. */
+    @Test fun aSimilarAyahIsMarkedOnThePage() {
+        val take = onAlHadid("59:1 for 57:1", "59:1", "57:2", "57:3", "57:4")
+        assertFalse(trial.savedResults, take.leftThePage())
+        assertTrue(trial.savedResults, take.marks.any { it.place.surah == 57 && it.place.ayah == 1 })
+    }
+
+    /** Tilawa doesn't mark a slip in words it already heard right in the same take, so this only has to stay. */
+    @Test fun aSimilarAyahOnTheRepeatStaysOnThePage() {
         val take = onAlHadid("back to the start with 59:1 for 57:1", "57:1", "57:2", "57:3", "59:1", "57:2", "57:3", "57:4")
         assertFalse(trial.savedResults, take.leftThePage())
-        assertTrue(trial.savedResults, take.marks.isNotEmpty())
+        assertEquals(4, take.followedOn(alHadid))
     }
 
     /** 64:8 opens like 57:7 and goes on with other words. */
