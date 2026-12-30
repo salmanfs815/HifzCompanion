@@ -2,6 +2,7 @@ package ca.salmanfs.hifzcompanion.ui.onboarding
 
 import com.hifzcompanion.core.ui.FitText
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -28,6 +29,7 @@ import com.hifzcompanion.core.ui.LocalPageLayout
 import com.hifzcompanion.core.ui.MemorizationSelector
 import com.hifzcompanion.core.ui.PageLayoutPicker
 import com.hifzcompanion.core.ui.PageNumbering
+import com.hifzcompanion.core.ui.SamplePagesScreen
 import android.app.Activity
 import android.app.PendingIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -58,6 +60,24 @@ fun OnboardingScreen(
     var showGuide by rememberSaveable { mutableStateOf(true) }
     if (showGuide) {
         AppGuideScreen(onFinish = { showGuide = false }, finishLabel = "Set up")
+        return
+    }
+
+    // The layout whose sample page is open, over the mushaf step.
+    var openSample by rememberSaveable { mutableStateOf<MushafType?>(null) }
+    val layoutScroll = rememberScrollState()
+    openSample?.let { first ->
+        SamplePagesScreen(
+            first = first,
+            selected = uiState.mushafType,
+            firstPageNumber = uiState.layout.firstPageNumber,
+            onChoose = { type, firstPageNumber ->
+                viewModel.setLayout(type)
+                viewModel.setFirstPageNumber(firstPageNumber)
+                openSample = null
+            },
+            onClose = { openSample = null }
+        )
         return
     }
 
@@ -108,7 +128,9 @@ fun OnboardingScreen(
                             selected = uiState.mushafType,
                             layout = uiState.layout,
                             onLayout = viewModel::setLayout,
-                            onFirstPageNumber = viewModel::setFirstPageNumber
+                            onFirstPageNumber = viewModel::setFirstPageNumber,
+                            onOpenSample = { openSample = it },
+                            scroll = layoutScroll
                         )
                         3 -> CompositionLocalProvider(LocalPageLayout provides uiState.layout) {
                             ProgressInputStep(
@@ -200,6 +222,7 @@ fun GoogleSignInStep(
 }
 
 private const val QURAN_FOR_ANDROID_URL = "https://play.google.com/store/apps/details?id=com.quran.labs.androidquran"
+private const val QURAN_NASKH_URL = "https://play.google.com/store/apps/details?id=com.quran.labs.androidquran.naskh"
 
 /**
  * Which printed copy the user recites from. This is where setup explains the word "mushaf"; the
@@ -210,39 +233,55 @@ fun LayoutStep(
     selected: MushafType,
     layout: PageLayout,
     onLayout: (MushafType) -> Unit,
-    onFirstPageNumber: (Int) -> Unit
+    onFirstPageNumber: (Int) -> Unit,
+    onOpenSample: (MushafType) -> Unit,
+    scroll: ScrollState = rememberScrollState()
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        modifier = Modifier.fillMaxWidth().verticalScroll(scroll),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Which mushaf (printed Quran) do you use?", style = MaterialTheme.typography.headlineSmall)
-        Text("Pages and page numbers in the app will match it.", style = MaterialTheme.typography.bodyMedium)
-        PageLayoutPicker(selected, onLayout)
+        Text("Pages and page numbers in the app will match it. Tap a sample page to see it large.", style = MaterialTheme.typography.bodyMedium)
+        PageLayoutPicker(selected, onLayout, onOpenSample)
         PageNumbering(selected, layout, onFirstPageNumber)
-        MushafCompanionNote(selected)
+        MushafCompanionNote(selected, layout.firstPageNumber)
     }
 }
 
-/** The app shows a page only while someone peeks at it, so point people to a mushaf app with the same page layout, where there is one. */
+/** The app shows a page only while someone peeks at it, so point people to a mushaf app with the same pages, where there is one. */
 @Composable
-internal fun MushafCompanionNote(layout: MushafType, modifier: Modifier = Modifier) {
+internal fun MushafCompanionNote(type: MushafType, firstPageNumber: Int, modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
-    val hasMatchingApp = layout.supportedType == MushafType.MADINAH
+    val note: String
+    val app: Pair<String, String>?
+    when (type.supportedType) {
+        MushafType.INDOPAK_15 -> {
+            // It numbers its pages from 2, as most copies do.
+            val sameNumbers = firstPageNumber == type.usualFirstPageNumber
+            note = "The app doesn't include the text of this mushaf, so recite from your physical copy or Quran - Naskh, a free app " +
+                if (sameNumbers) "with the same page numbers." else "with the same pages. Its page numbers are one higher than yours."
+            app = "Quran - Naskh" to QURAN_NASKH_URL
+        }
+        MushafType.INDOPAK_13 -> {
+            note = "The app doesn't include the text of this mushaf, so recite from your physical copy."
+            app = null
+        }
+        else -> {
+            note = "You can peek at a page before you recite it, but to read from, use a printed mushaf or " +
+                "Quran for Android, a free app with the same page numbers."
+            app = "Quran for Android" to QURAN_FOR_ANDROID_URL
+        }
+    }
     Column(modifier = modifier) {
         Text(
-            if (hasMatchingApp) {
-                "You can peek at a page before you recite it, but to read from, use a printed mushaf or " +
-                    "Quran for Android, a free app with the same page numbers."
-            } else {
-                "The app doesn't include the text of this mushaf, so recite from your printed copy."
-            },
+            note,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        if (hasMatchingApp) {
-            TextButton(onClick = { runCatching { uriHandler.openUri(QURAN_FOR_ANDROID_URL) } }) {
-                Text("Get Quran for Android")
+        app?.let { (name, url) ->
+            TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
+                Text("Get $name")
             }
         }
     }

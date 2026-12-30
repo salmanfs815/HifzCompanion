@@ -30,7 +30,8 @@ import com.hifzcompanion.core.ui.PageNumbering
 fun MushafLayoutSection(
     settings: UserSettings,
     onLayout: (MushafType) -> Unit,
-    onFirstPageNumber: (Int) -> Unit
+    onFirstPageNumber: (Int) -> Unit,
+    onOpenSamples: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("The mushaf you recite from. Pages and page numbers in the app follow it.", style = MaterialTheme.typography.bodySmall)
@@ -41,6 +42,7 @@ fun MushafLayoutSection(
             optionLabel = { it.label },
             onSelect = { if (it != settings.mushafType.supportedType) onLayout(it) }
         )
+        TextButton(onClick = onOpenSamples) { Text("Compare sample pages") }
         PageNumbering(settings.mushafType, settings.pageLayout, onFirstPageNumber)
         PageDataCredit()
     }
@@ -56,7 +58,7 @@ private fun PageDataCredit() {
             withLink(LinkAnnotation.Url("https://qul.tarteel.ai", style)) { append("Quranic Universal Library (QUL)") }
             append(" by Tarteel, and their juz from ")
             withLink(LinkAnnotation.Url("https://github.com/owaismai/open-13-line-mushaf", style)) { append("Open 13-line Mushaf") }
-            append(" by Mikroserv. Both are licensed under ")
+            append(" by Mikroserv, which also has the lines of the 13-line sample page. Both are licensed under ")
             withLink(LinkAnnotation.Url("https://creativecommons.org/licenses/by/4.0/", style)) { append("CC BY 4.0") }
             append(".")
         },
@@ -82,7 +84,7 @@ fun LayoutSwitchDialog(preview: LayoutSwitchPreview, from: MushafType, onConfirm
 }
 
 private fun switchNotes(preview: LayoutSwitchPreview, from: MushafType): List<String> {
-    val layout = PageLayouts.of(preview.layout)
+    val layout = PageLayouts.of(preview.layout, preview.firstPageNumber.takeIf { it > 0 } ?: preview.layout.usualFirstPageNumber)
     val converted = preview.converted
     fun count(pages: Int) = if (pages == 1) "1 page" else "$pages pages"
     fun named(pages: List<Int>): String {

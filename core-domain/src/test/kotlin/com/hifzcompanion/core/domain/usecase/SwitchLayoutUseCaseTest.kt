@@ -133,6 +133,21 @@ class SwitchLayoutUseCaseTest {
         assertEquals(reviews, store.reviews.getValue(MushafType.INDOPAK_15).value)
     }
 
+    /** A copy numbered from 1, as answered on its sample page. */
+    @Test
+    fun switchingSetsHowTheCopyIsNumbered() = runTest {
+        for (id in 582..604) repository.updateProgress(page(id))
+        val preview = switchLayout.preview(MushafType.INDOPAK_15, firstPageNumber = 1)
+        assertEquals(1, preview.firstPageNumber)
+        switchLayout(preview.layout, preview.firstPageNumber)
+        val layout = settings.value.value.pageLayout
+        assertEquals(586, layout.numberOf(memorized().first()))
+
+        // Without an answer, the usual numbers.
+        switchLayout(MushafType.INDOPAK_13)
+        assertEquals(819, settings.value.value.pageLayout.numberOf(memorized().first()))
+    }
+
     @Test
     fun switchingWithNothingMemorizedJustChangesTheLayout() = runTest {
         assertEquals(0, switchLayout.preview(MushafType.INDOPAK_15).converted.pages.size)

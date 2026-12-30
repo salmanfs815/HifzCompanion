@@ -19,7 +19,9 @@ data class LayoutSwitchPreview(
     val layout: MushafType,
     /** Memorized pages in the layout in use now. */
     val memorizedPages: Int,
-    val converted: ConvertedPages
+    val converted: ConvertedPages,
+    /** The number on Al-Fatihah's page in the user's copy; 0 for the layout's usual one. */
+    val firstPageNumber: Int = 0
 )
 
 /**
@@ -30,7 +32,7 @@ class SwitchLayoutUseCase @Inject constructor(
     private val repository: HifzRepository,
     private val settingsRepository: UserSettingsRepository
 ) {
-    suspend fun preview(layout: MushafType): LayoutSwitchPreview {
+    suspend fun preview(layout: MushafType, firstPageNumber: Int = 0): LayoutSwitchPreview {
         val settings = settingsRepository.getUserSettings().first()
         val memorized = memorizedPages(repository.inLayout(settings.mushafType).getAllProgress().first())
         // The same changes as switching makes, since switching back only adds what happened in between.
@@ -41,11 +43,12 @@ class SwitchLayoutUseCase @Inject constructor(
         val direct = LayoutConversion(PageLayouts.of(settings.mushafType), PageLayouts.of(layout)).memorizedPages(memorized)
         return LayoutSwitchPreview(
             layout, memorized.size,
-            ConvertedPages(after.toList(), direct.partlyNew.filter { it in after }, direct.leftOut.filter { it !in after })
+            ConvertedPages(after.toList(), direct.partlyNew.filter { it in after }, direct.leftOut.filter { it !in after }),
+            firstPageNumber
         )
     }
 
-    suspend operator fun invoke(layout: MushafType) {
+    suspend operator fun invoke(layout: MushafType, firstPageNumber: Int = 0) {
         val settings = settingsRepository.getUserSettings().first()
         if (layout.supportedType == settings.mushafType.supportedType) return
         val memorizedBefore = repository.inLayout(settings.mushafType).memorizedPageCount().first()
@@ -54,7 +57,7 @@ class SwitchLayoutUseCase @Inject constructor(
         val target = repository.inLayout(layout)
         target.saveLayoutChanges(changes(settings.mushafType, layout))
         val memorizedAfter = target.memorizedPageCount().first()
-        settingsRepository.updateUserSettings(settings.inLayout(layout, memorizedBefore, memorizedAfter))
+        settingsRepository.updateUserSettings(settings.inLayout(layout, memorizedBefore, memorizedAfter).copy(firstPageNumber = firstPageNumber))
     }
 
     private suspend fun changes(from: MushafType, to: MushafType) =
@@ -75,7 +78,6 @@ class SwitchLayoutUseCase @Inject constructor(
         fun scaled(pages: Int) = if (before == 0) pages else (pages * after.toDouble() / before).roundToInt()
         return copy(
             mushafType = layout,
-            firstPageNumber = 0,
             dailyGoal = if (dailyGoal > 0) scaled(dailyGoal).coerceAtLeast(1) else 0,
             schedulerSettingsBasisPages = if (schedulerSettingsBasisPages >= 0) scaled(schedulerSettingsBasisPages) else -1,
             dismissedSchedulerSuggestion = ""

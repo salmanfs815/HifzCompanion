@@ -16,9 +16,19 @@
 
 The app shows this credit at the end of **Settings**, and carries both licences in its files.
 
+## Sample pages
+
+The mushaf picker shows the page where juz 30 starts in each layout. The three pictures were typeset by [`tools/mushaf_samples.py`](../tools/mushaf_samples.py), not scanned, and hold no publisher's artwork.
+
+| Used for | Source | Licence |
+|---|---|---|
+| The Qur'an text in both scripts, and the lines of the Madinah and 15-line IndoPak pages | [digitalkhatt-js](https://github.com/DigitalKhatt/digitalkhatt-js) by DigitalKhatt | [MIT](../app/src/main/assets/licenses/digitalkhatt-js-MIT.txt) |
+| The fonts, DigitalKhatt Old Madina and DigitalKhatt IndoPak. The IndoPak font itself isn't in the app | [digitalkhatt-js](https://github.com/DigitalKhatt/digitalkhatt-js) by DigitalKhatt | SIL OFL 1.1 |
+| The lines of the 13-line page | [Open 13-line Mushaf](https://github.com/owaismai/open-13-line-mushaf) by Mikroserv, on QUL's Taj layout below | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
 ## Page layouts
 
-For the IndoPak layouts the app holds no Qur'an text, only which words start each page, how many words each ayah has, and where each juz starts. They come from the sources below.
+Apart from the two sample pages above, the app holds no Qur'an text for the IndoPak layouts, only which words start each page, how many words each ayah has, and where each juz starts. They come from the sources below.
 
 | Used for | Source | Licence |
 |---|---|---|
@@ -29,7 +39,7 @@ For the IndoPak layouts the app holds no Qur'an text, only which words start eac
 
 **Changes:** the line-by-line layouts were reduced to the first word of each page, and a surah's start or end that shares a page with other surahs is shown with its own surah's next or previous page. The generated files are `IndoPakPages.kt` and `AyahWords.kt` in `core-domain`, made by [`tools/page_layouts.py`](../tools/page_layouts.py).
 
-The app shows this credit in **Settings → Mushaf**.
+The app shows this credit in **Settings → Mushaf (Quran print layout)**.
 
 QUL's downloads need an account, so the data was read from public projects that republish them. [overnight-decisions.md](overnight-decisions.md#where-the-page-data-comes-from) lists those projects and how the data was checked.
 
