@@ -1,6 +1,9 @@
 package com.hifzcompanion.core.domain.scheduling
 
+import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.domain.models.UserSettings
+import com.hifzcompanion.core.domain.quran.LayoutConversion
+import com.hifzcompanion.core.domain.quran.PageLayouts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -11,17 +14,17 @@ import java.time.LocalDate
 
 class SchedulerSuggestionsTest {
     private val today = LocalDate.of(2026, 12, 11)
-    private fun setUp(pages: Int) = UserSettings(onboardingCompleted = true)
+    private fun setUp(pages: Int, layout: MushafType = MushafType.MADINAH) = UserSettings(onboardingCompleted = true, mushafType = layout)
         .withRecommendedScheduler(pages)
         .copy(schedulerSettingsBasisPages = pages, schedulerSettingsCheckedOn = today.toString())
 
     @Test
     fun significantChangeIsAJuzOrTenPercentWhicheverIsLarger() {
-        assertFalse(SchedulerSuggestions.isSignificantChange(100, 119))
-        assertTrue(SchedulerSuggestions.isSignificantChange(100, 120))
-        assertFalse(SchedulerSuggestions.isSignificantChange(400, 439))
-        assertTrue(SchedulerSuggestions.isSignificantChange(400, 440))
-        assertTrue(SchedulerSuggestions.isSignificantChange(400, 360))
+        assertFalse(SchedulerSuggestions.isSignificantChange(100, 119, juzPages = 20))
+        assertTrue(SchedulerSuggestions.isSignificantChange(100, 120, juzPages = 20))
+        assertFalse(SchedulerSuggestions.isSignificantChange(400, 439, juzPages = 20))
+        assertTrue(SchedulerSuggestions.isSignificantChange(400, 440, juzPages = 20))
+        assertTrue(SchedulerSuggestions.isSignificantChange(400, 360, juzPages = 20))
     }
 
     @Test
@@ -131,5 +134,75 @@ class SchedulerSuggestionsTest {
             describeReviewPlan(604, UserSettings().withRecommendedScheduler(604))
         )
         assertEquals("About 1 page a day, all 5 pages every 5 days", describeReviewPlan(5, UserSettings().withRecommendedScheduler(5)))
+    }
+
+    /** As setup does when the mushaf is changed there: the same ayahs in the new pages, and a new plan. */
+    private fun plan(layout: MushafType, juz: IntRange): String {
+        val madinah = juz.flatMap { PageLayouts.madinah.pagesForJuz(it) }
+        val pages = LayoutConversion(PageLayouts.madinah, PageLayouts.of(layout)).memorizedPages(madinah).pages.size
+        return describeReviewPlan(pages, UserSettings(mushafType = layout).withRecommendedScheduler(pages))
+    }
+
+    @Test
+    fun theSameJuzGetTheSameCycleInEveryMushaf() {
+        val plans = listOf(2..2, 1..5, 1..30).map { juz -> MushafType.supported.map { plan(it, juz) } }
+        assertEquals(
+            listOf(
+                listOf(
+                    "About 4 pages a day, all 20 pages every 5 days",
+                    "About 4 pages a day, all 20 pages every 5 days",
+                    "About 6 pages a day, all 28 pages every 5 days"
+                ),
+                listOf(
+                    "About 10 pages a day, all 101 pages every 11 days",
+                    "About 10 pages a day, all 101 pages every 11 days",
+                    "About 13 pages a day, all 139 pages every 11 days"
+                ),
+                listOf(
+                    "About 41 pages a day, all 30 juz every 15 days",
+                    "About 41 pages a day, all 30 juz every 15 days",
+                    "About 57 pages a day, all 30 juz every 15 days"
+                )
+            ),
+            plans
+        )
+    }
+
+    /** Juz aren't all the same size and a page is memorized or not, so some amounts come out a day apart. */
+    @Test
+    fun anyRunOfJuzGetsTheSameCycleWithinADay() {
+        for (layout in MushafType.supported) {
+            val conversion = LayoutConversion(PageLayouts.madinah, PageLayouts.of(layout))
+            for (first in 1..30) for (last in first..30) {
+                val pages = (first..last).flatMap { PageLayouts.madinah.pagesForJuz(it) }
+                val converted = conversion.memorizedPages(pages).pages.size
+                val expected = UserSettings().withRecommendedScheduler(pages.size).rotationDays
+                val cycle = UserSettings(mushafType = layout).withRecommendedScheduler(converted).rotationDays
+                assertTrue("$layout, juz $first to $last: $cycle, not $expected", cycle in expected - 1..expected + 1)
+            }
+        }
+    }
+
+    @Test
+    fun aJuzIsTwentyEightPagesWithThirteenLines() {
+        val settings = setUp(280, MushafType.INDOPAK_13)
+        assertNull(SchedulerSuggestions.suggestion(settings, 280 + 27, today.plusDays(2)))
+        assertFalse(SchedulerSuggestions.isCheckDue(settings, 280 + 27, today.plusDays(2)))
+        assertTrue(SchedulerSuggestions.isCheckDue(settings, 280 + 28, today.plusDays(2)))
+        val whole = SchedulerSuggestions.suggestion(setUp(756, MushafType.INDOPAK_13), 840, today.plusDays(2))!!
+        assertEquals("You've memorized 3 more juz since these were set.", whole.reason)
+        assertEquals("Review cycle: 14 → 15 days. Daily goal: 60 → 56 pages a day.", whole.changes)
+    }
+
+    /** Before the plan went by amount, 13 lines gave a 21-day cycle. It stays until the user takes the new one. */
+    @Test
+    fun anEarlierThirteenLinePlanIsKeptAndTheNewOneOffered() {
+        val earlier = setUp(847, MushafType.INDOPAK_13).copy(rotationDays = 21)
+        assertEquals("About 41 pages a day, all 30 juz every 21 days", describeReviewPlan(847, earlier))
+        assertNull(SchedulerSuggestions.suggestion(earlier, 847, today.plusDays(1)))
+        val offered = SchedulerSuggestions.recommendation(earlier, 847)!!
+        assertEquals("Review cycle: 21 → 15 days. Daily goal: 41 → 57 pages a day.", offered.changes)
+        assertEquals(offered.key, SchedulerSuggestions.suggestion(earlier, 847, today.plusDays(30))!!.key)
+        assertNull(SchedulerSuggestions.recommendation(SchedulerSuggestions.accept(earlier, offered, today), 847))
     }
 }

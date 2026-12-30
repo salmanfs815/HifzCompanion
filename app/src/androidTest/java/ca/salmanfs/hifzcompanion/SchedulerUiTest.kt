@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import ca.salmanfs.hifzcompanion.ui.dashboard.SchedulerSuggestionCard
 import ca.salmanfs.hifzcompanion.ui.review.ReviewContent
 import ca.salmanfs.hifzcompanion.ui.theme.HifzCompanionTheme
+import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.domain.models.UserSettings
 import com.hifzcompanion.core.domain.scheduling.ReviewHistoryStats
 import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
@@ -72,6 +75,23 @@ class SchedulerUiTest {
         composeRule.onNodeWithText("Use these").performScrollTo().performClick()
         assertEquals(15, accepted?.rotationDays)
         assertEquals(41, accepted?.dailyGoal)
+    }
+
+    @Test fun theThirteenLinePlanIsInItsOwnPages() {
+        composeRule.setContent {
+            HifzCompanionTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) { SchedulerSettingsSection(
+                    settings = UserSettings(onboardingCompleted = true, mushafType = MushafType.INDOPAK_13, rotationDays = 15),
+                    memorizedPages = 847, suggestion = null,
+                    onAcceptSuggestion = {}, onDismissSuggestion = {},
+                    onRotationDays = {}, onDailyGoal = {}
+                ) }
+            }
+        }
+        composeRule.onNodeWithText("About 57 pages a day, all 30 juz every 15 days.").assertIsDisplayed()
+        // The slider goes up to 3 juz a day, as it does for Madinah.
+        composeRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(57f, 1f..84f))).assertExists()
+        composeRule.onNodeWithText("Recommended for", substring = true).assertDoesNotExist()
     }
 
     @Test fun theLastFourWeeksAreShownOnceThereAreEnoughReviews() {

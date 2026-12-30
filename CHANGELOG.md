@@ -11,6 +11,7 @@ All notable user-facing changes are documented here.
 - Two more mushaf layouts besides the Madinah one: **IndoPak, 15 lines** (610 pages, as printed by Qudratullah) and **IndoPak, 13 lines** (847 pages, as printed by Taj Company). Pages, page numbers, surahs and juz everywhere in the app follow the layout you choose.
 - Setup asks which mushaf (printed Quran) you use. You can change it later in **Settings → Mushaf**.
 - Changing the layout carries your memorized pages, their schedule and their past ratings over to the new pages. Your pages in the old layout are kept, and come back if you change back.
+- The recommended review cycle, daily goal and daily limits go by how much of the Qur'an you've memorized, not by the number of pages. All 30 juz is a 15-day cycle in every layout: about 41 pages a day, or 57 of the smaller 13-line ones.
 
 ### Changed
 

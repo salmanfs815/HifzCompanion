@@ -36,6 +36,12 @@ class PageLayout internal constructor(private val content: PageContent, val firs
     val pages: IntRange = 1..content.pageCount
     val pageCount: Int get() = content.pageCount
 
+    /**
+     * Pages in a typical juz: 20, or 28 of the smaller 13-line pages. The review plan is sized by it, so
+     * the same amount of the Qur'an gets the same review cycle in every layout.
+     */
+    val juzPages: Int get() = pageCount / 30
+
     val surahs: List<SurahInfo> get() = content.surahs
 
     /** The number printed on [page]. */

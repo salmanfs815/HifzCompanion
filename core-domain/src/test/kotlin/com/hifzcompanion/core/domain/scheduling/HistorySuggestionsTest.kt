@@ -1,5 +1,6 @@
 package com.hifzcompanion.core.domain.scheduling
 
+import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.domain.models.UserSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -239,8 +240,20 @@ class HistorySuggestionsTest {
 
     @Test
     fun aShorterAdjustedCycleNeverNeedsMoreThanFortyOnePagesADay() {
-        assertEquals(15, SchedulerSuggestions.recommendedFor(604, 0.5).rotationDays)
-        assertEquals(8, SchedulerSuggestions.recommendedFor(300, 0.5).rotationDays)
-        assertEquals(60, SchedulerSuggestions.recommendedFor(604, 10.0).rotationDays)
+        assertEquals(15, SchedulerSuggestions.recommendedFor(604, 0.5, juzPages = 20).rotationDays)
+        assertEquals(8, SchedulerSuggestions.recommendedFor(300, 0.5, juzPages = 20).rotationDays)
+        assertEquals(60, SchedulerSuggestions.recommendedFor(604, 10.0, juzPages = 20).rotationDays)
+    }
+
+    /** 22 juz on a shorter cycle need 40 Madinah pages a day or 56 with 13 lines: within the most a day in both. */
+    @Test
+    fun theMostPagesADayFollowsThePageSize() {
+        val madinah = SchedulerSuggestions.fromHistory(setUp(440), 440, history(32, 14, weakPercent = 20)).suggestion!!
+        val settings = UserSettings(onboardingCompleted = true, mushafType = MushafType.INDOPAK_13).withRecommendedScheduler(616)
+        val thirteenLines = SchedulerSuggestions.fromHistory(settings, 616, history(44, 14, weakPercent = 20)).suggestion!!
+        assertEquals("11/40", madinah.key)
+        assertEquals("11/56", thirteenLines.key)
+        assertEquals(madinah.rotationAdjustment!!, thirteenLines.rotationAdjustment!!, 1e-9)
+        assertEquals(15, SchedulerSuggestions.recommendedFor(847, 0.5, juzPages = 28).rotationDays)
     }
 }

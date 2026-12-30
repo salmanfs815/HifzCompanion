@@ -18,11 +18,14 @@ data class SchedulerConfig(
     val reviewOrder: SchedulerReviewOrder = SchedulerReviewOrder.OLDEST_FIRST,
     val newSchedule: List<Int> = Intervals.NEW_MEMORIZATION,
     val weakSchedule: List<Int> = Intervals.RECOVERY_WEAK,
-    val failedSchedule: List<Int> = Intervals.RECOVERY_FAILED
+    val failedSchedule: List<Int> = Intervals.RECOVERY_FAILED,
+    /** Pages in a juz of the user's mushaf, so that sizes go by amount of Quran ([SchedulerSizing]). */
+    val juzPages: Int = SchedulerSizing.STANDARD_JUZ_PAGES
 ) {
     init {
         require(rotationDays > 0)
         require(dailyGoal >= 0)
+        require(juzPages > 0)
         require(newSchedule.isNotEmpty() && weakSchedule.isNotEmpty() && failedSchedule.isNotEmpty())
         require(recoveryStrongReviewsRequired > 0)
     }

@@ -79,9 +79,9 @@ object SchedulerSuggestions {
     /** "Most days": share of days with reviews (rules 1 and 3). */
     const val MOST_DAYS = 0.60
 
-    /** A juz (20 pages) or 10% of the memorized total, whichever is larger. */
-    fun isSignificantChange(basisPages: Int, memorizedPages: Int): Boolean =
-        abs(memorizedPages - basisPages) >= max(20, ceil(basisPages * 0.10).toInt())
+    /** A juz ([juzPages]) or 10% of the memorized total, whichever is larger. */
+    fun isSignificantChange(basisPages: Int, memorizedPages: Int, juzPages: Int): Boolean =
+        abs(memorizedPages - basisPages) >= max(juzPages, ceil(basisPages * 0.10).toInt())
 
     /** Long-term pages a day the scheduler actually offers with these settings. */
     internal fun longTermTarget(memorizedPages: Int, config: SchedulerConfig): Int =
@@ -93,7 +93,7 @@ object SchedulerSuggestions {
      */
     fun recommendation(settings: UserSettings, memorizedPages: Int): SchedulerSuggestion? {
         if (!settings.onboardingCompleted || memorizedPages <= 0) return null
-        val recommended = recommendedFor(memorizedPages, settings.rotationAdjustment)
+        val recommended = recommendedFor(memorizedPages, settings.rotationAdjustment, settings.pageLayout.juzPages)
         val config = settings.toSchedulerConfig()
         val currentGoal = longTermTarget(memorizedPages, config)
         if (recommended.rotationDays == config.rotationDays && recommended.dailyGoal == currentGoal) return null
@@ -115,7 +115,8 @@ object SchedulerSuggestions {
     fun higherGoalSetByHand(settings: UserSettings): Boolean {
         val basis = settings.schedulerSettingsBasisPages
         if (basis <= 0) return false
-        return longTermTarget(basis, settings.toSchedulerConfig()) > recommendedFor(basis, settings.rotationAdjustment).dailyGoal
+        return longTermTarget(basis, settings.toSchedulerConfig()) >
+            recommendedFor(basis, settings.rotationAdjustment, settings.pageLayout.juzPages).dailyGoal
     }
 
     /**
@@ -123,10 +124,10 @@ object SchedulerSuggestions {
      * review-history adjustment. A shorter cycle never needs more than the usual most long-term
      * pages a day, and a longer one stops at [MAX_ROTATION_DAYS].
      */
-    fun recommendedFor(memorizedPages: Int, adjustment: Double): RecommendedSettings {
-        val base = SchedulerSizing.recommended(memorizedPages)
+    fun recommendedFor(memorizedPages: Int, adjustment: Double, juzPages: Int): RecommendedSettings {
+        val base = SchedulerSizing.recommended(memorizedPages, juzPages)
         if (adjustment == 1.0 || !(adjustment > 0.0) || adjustment.isInfinite()) return base
-        val shortest = max(1, ceilDiv(memorizedPages.coerceAtLeast(0), SchedulerSizing.MAX_LONG_TERM_PER_DAY))
+        val shortest = max(1, ceilDiv(memorizedPages.coerceAtLeast(0), SchedulerSizing.maxLongTermPerDay(juzPages)))
         val rotation = (base.rotationDays * adjustment).roundToInt()
             .coerceAtMost(max(MAX_ROTATION_DAYS, base.rotationDays))
             .coerceAtLeast(shortest)
@@ -141,6 +142,7 @@ object SchedulerSuggestions {
         if (history == null || !history.isEnough || memorizedPages <= 0) return HistoryCheck.NONE
         val config = settings.toSchedulerConfig()
         val currentGoal = longTermTarget(memorizedPages, config)
+        val recommendedRotation = SchedulerSizing.recommendedRotationDays(memorizedPages, config.juzPages)
         fun change(rotation: Int, goal: Int, reason: String) =
             if (rotation == config.rotationDays && goal == currentGoal) null
             else SchedulerSuggestion(
@@ -150,7 +152,7 @@ object SchedulerSuggestions {
                 currentDailyGoal = currentGoal,
                 memorizedPages = memorizedPages,
                 reason = reason,
-                rotationAdjustment = rotation.toDouble() / SchedulerSizing.recommendedRotationDays(memorizedPages)
+                rotationAdjustment = rotation.toDouble() / recommendedRotation
             )
 
         val slipping = history.lateShare >= LATE_SHARE
@@ -174,12 +176,12 @@ object SchedulerSuggestions {
             // next month would only bring rule 1 back, and the settings would swing every month.
             if (settings.rotationAdjustment > 1.0) return HistoryCheck(HistoryRule.STRUGGLING, null)
             // Never below half the recommended cycle, however many months the ratings stay low.
-            val shortest = (SchedulerSizing.recommendedRotationDays(memorizedPages) + 1) / 2
+            val shortest = (recommendedRotation + 1) / 2
             val rotation = min(config.rotationDays - 1, (config.rotationDays * STRUGGLING_CYCLE_FACTOR).roundToInt())
                 .coerceAtLeast(shortest)
             val need = SchedulerSizing.minimumLongTermPerDay(memorizedPages, rotation)
             val oneIn = (1 / history.weakOrFailedShare).roundToInt().coerceAtLeast(2)
-            val suggestion = if (rotation < config.rotationDays && need <= SchedulerSizing.MAX_LONG_TERM_PER_DAY) {
+            val suggestion = if (rotation < config.rotationDays && need <= SchedulerSizing.maxLongTermPerDay(config.juzPages)) {
                 change(
                     rotation, max(need, currentGoal),
                     "About 1 in $oneIn long-term reviews came back Weak or Failed, so reviewing pages more often should help."
@@ -211,11 +213,12 @@ object SchedulerSuggestions {
     ): SchedulerSuggestion? {
         if (!settings.onboardingCompleted || memorizedPages <= 0) return null
         val basis = settings.schedulerSettingsBasisPages
-        val significant = basis < 0 || isSignificantChange(basis, memorizedPages)
+        val juzPages = settings.pageLayout.juzPages
+        val significant = basis < 0 || isSignificantChange(basis, memorizedPages, juzPages)
         if (!significant && !isMonthlyCheckDue(settings, today)) return null
 
         val fromHistory = fromHistory(settings, memorizedPages, history)
-        val amountReason = amountReason(basis, memorizedPages)
+        val amountReason = amountReason(basis, memorizedPages, juzPages)
         val chosen = when {
             fromHistory.suggestion != null -> fromHistory.suggestion.copy(
                 reason = if (significant && basis >= 0) "$amountReason ${fromHistory.suggestion.reason}" else fromHistory.suggestion.reason
@@ -238,7 +241,8 @@ object SchedulerSuggestions {
     fun isCheckDue(settings: UserSettings, memorizedPages: Int, today: LocalDate): Boolean {
         if (!settings.onboardingCompleted || memorizedPages <= 0) return false
         val basis = settings.schedulerSettingsBasisPages
-        return basis < 0 || isSignificantChange(basis, memorizedPages) || isMonthlyCheckDue(settings, today)
+        return basis < 0 || isSignificantChange(basis, memorizedPages, settings.pageLayout.juzPages) ||
+            isMonthlyCheckDue(settings, today)
     }
 
     private fun fromAmount(settings: UserSettings, memorizedPages: Int): SchedulerSuggestion? {
@@ -249,11 +253,11 @@ object SchedulerSuggestions {
         return recommended
     }
 
-    private fun amountReason(basis: Int, memorizedPages: Int): String {
+    private fun amountReason(basis: Int, memorizedPages: Int, juzPages: Int): String {
         val change = memorizedPages - basis
         return when {
             basis < 0 -> "Based on the ${pages(memorizedPages)} you've memorized."
-            change >= 20 && change % 20 == 0 -> "You've memorized ${change / 20} more juz since these were set."
+            change >= juzPages && change % juzPages == 0 -> "You've memorized ${change / juzPages} more juz since these were set."
             change > 0 -> "You've memorized ${pages(change)} more since these were set."
             change < 0 -> "You have ${pages(-change)} fewer memorized than when these were set."
             else -> "Based on the ${pages(memorizedPages)} you've memorized."
@@ -305,7 +309,10 @@ object SchedulerSuggestions {
 
 /** Settings for a new install with [memorizedPages] selected at onboarding. */
 fun UserSettings.withRecommendedScheduler(memorizedPages: Int): UserSettings =
-    copy(rotationDays = SchedulerSuggestions.recommendedFor(memorizedPages, rotationAdjustment).rotationDays, dailyGoal = 0)
+    copy(
+        rotationDays = SchedulerSuggestions.recommendedFor(memorizedPages, rotationAdjustment, pageLayout.juzPages).rotationDays,
+        dailyGoal = 0
+    )
 
 /** Long-term pages a day these settings give for [memorizedPages]. */
 fun UserSettings.effectiveDailyGoal(memorizedPages: Int): Int =
