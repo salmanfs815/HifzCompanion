@@ -15,27 +15,41 @@ data class RecommendedSettings(val rotationDays: Int, val dailyGoal: Int)
  * pages; a middle one every 14 days; the whole Quran every 15 days at about 40 long-term pages a
  * day with a daily maximum of about 60. Long-term load tops out at about 40 pages a day: above that
  * the rotation gets longer instead.
+ *
+ * The fixed numbers here are amounts of Quran, in pages of which 20 make a juz. A mushaf with smaller
+ * pages has more of them for the same amount, so `juzPages` ([SchedulerConfig.juzPages]) converts
+ * between the two. Every page count passed in or returned is in the user's own pages.
  */
 object SchedulerSizing {
-    /** Most long-term pages a day before the rotation is lengthened instead ("about 40"). */
+    /** Pages in a juz for the fixed numbers here. */
+    const val STANDARD_JUZ_PAGES = 20
+
+    /** Most long-term standard pages a day before the rotation is lengthened instead ("about 40"). */
     const val MAX_LONG_TERM_PER_DAY = 41
 
-    /** (memorized pages, rotation days) points; linear in between, flat after the last one. */
+    /** (memorized standard pages, rotation days) points; linear in between, flat after the last one. */
     private val rotationCurve = listOf(0 to 5, 20 to 5, 40 to 7, 80 to 10, 140 to 14)
 
-    fun recommendedRotationDays(memorizedPages: Int): Int {
+    /** The user's own pages, [juzPages] to a juz, that hold as much as [standardPages]. */
+    private fun ownPages(standardPages: Int, juzPages: Int): Int = standardPages * juzPages / STANDARD_JUZ_PAGES
+
+    /** [MAX_LONG_TERM_PER_DAY] in the user's own pages. */
+    fun maxLongTermPerDay(juzPages: Int): Int = ownPages(MAX_LONG_TERM_PER_DAY, juzPages)
+
+    fun recommendedRotationDays(memorizedPages: Int, juzPages: Int = STANDARD_JUZ_PAGES): Int {
         val pages = memorizedPages.coerceAtLeast(0)
-        val base = rotationCurve.zipWithNext().firstOrNull { (_, upper) -> pages <= upper.first }
+        val standardPages = pages * STANDARD_JUZ_PAGES.toDouble() / juzPages
+        val base = rotationCurve.zipWithNext().firstOrNull { (_, upper) -> standardPages <= upper.first }
             ?.let { (lower, upper) ->
-                val fraction = (pages - lower.first).toDouble() / (upper.first - lower.first)
+                val fraction = (standardPages - lower.first) / (upper.first - lower.first)
                 (lower.second + fraction * (upper.second - lower.second)).roundToInt()
             }
             ?: rotationCurve.last().second
-        return max(base, ceilDiv(pages, MAX_LONG_TERM_PER_DAY))
+        return max(base, ceilDiv(pages, maxLongTermPerDay(juzPages)))
     }
 
-    fun recommended(memorizedPages: Int): RecommendedSettings {
-        val rotation = recommendedRotationDays(memorizedPages)
+    fun recommended(memorizedPages: Int, juzPages: Int = STANDARD_JUZ_PAGES): RecommendedSettings {
+        val rotation = recommendedRotationDays(memorizedPages, juzPages)
         return RecommendedSettings(rotation, minimumLongTermPerDay(memorizedPages, rotation))
     }
 
@@ -53,11 +67,12 @@ object SchedulerSizing {
 
     /**
      * On days with fewer pages than this, long-term pages are pulled forward ("Extra"). About half
-     * the daily long-term target: 3 for a small hifz, 20 for the whole Quran.
+     * the daily long-term target: 3 standard pages for a small hifz, 20 for the whole Quran.
      */
     fun minimumPages(memorizedPages: Int, config: SchedulerConfig): Int {
         val target = longTermTarget(memorizedPages, config)
-        return min(max(1, memorizedPages), ((target + 1) / 2).coerceIn(3, 20))
+        val halfTarget = ((target + 1) / 2).coerceIn(ownPages(3, config.juzPages), ownPages(20, config.juzPages))
+        return min(max(1, memorizedPages), halfTarget)
     }
 
     /**
@@ -66,7 +81,7 @@ object SchedulerSizing {
      */
     fun dailyMaximum(memorizedPages: Int, config: SchedulerConfig): Int {
         val target = longTermTarget(memorizedPages, config)
-        return target + max(10, (target + 1) / 2)
+        return target + max(ownPages(10, config.juzPages), (target + 1) / 2)
     }
 
     private fun ceilDiv(a: Int, b: Int) = (a + b - 1) / b

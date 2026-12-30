@@ -12,5 +12,6 @@ import com.hifzcompanion.scheduler.SchedulerReviewOrder
 fun UserSettings.toSchedulerConfig() = SchedulerConfig(
     rotationDays = rotationDays.coerceAtLeast(1),
     dailyGoal = dailyGoal.coerceAtLeast(0),
-    reviewOrder = SchedulerReviewOrder.valueOf(reviewOrder.name)
+    reviewOrder = SchedulerReviewOrder.valueOf(reviewOrder.name),
+    juzPages = pageLayout.juzPages
 )

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.hifzcompanion.core.domain.models.UserSettings
+import com.hifzcompanion.core.domain.models.pageLayout
 import com.hifzcompanion.core.domain.scheduling.ReviewHistoryStats
 import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestion
 import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestions
@@ -65,7 +66,8 @@ fun SchedulerSettingsSection(
             description = "Long-term pages to review each day. The review cycle sets the least this can be: " +
                 "${pages(SchedulerSuggestions.dailyGoalFor(memorizedPages, settings.rotationDays))} a day for ${days(settings.rotationDays)}.",
             value = effectiveGoal,
-            range = 1..maxOf(60, effectiveGoal),
+            // Up to 3 juz a day: 60 pages, or 84 of the smaller 13-line pages.
+            range = 1..maxOf(3 * settings.pageLayout.juzPages, effectiveGoal),
             onCommit = onDailyGoal
         )
         LinkedSettingHint(settings, memorizedPages, effectiveGoal, onRotationDays)

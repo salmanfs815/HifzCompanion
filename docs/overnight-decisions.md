@@ -398,6 +398,29 @@ How the conversion works (`LayoutConversion`):
 - **Settings:** the review cycle stays. A daily goal is scaled to about the same amount of Qur'an. The first page number goes back to the usual one.
 - **Open screens about certain pages close** when the layout changes: a review session, the log, page details and Current memorization.
 
+## The review plan goes by amount of Qur'an (2026-12-29)
+
+Requested 2026-12-29. The scheduler's sizes were made for Madinah pages, 20 to a juz. A 13-line juz has 28 smaller pages, so the whole Qur'an counted as 40% more than it is and got a 21-day cycle at 41 pages a day, where Madinah gets 15 days. Now it's 15 days in every layout, at 57 of the smaller pages a day.
+
+**Where 21 days came from.** Changing the layout in Settings always kept the 15 days. What changed was the *recommended* plan, in three places: setup, when the layout is changed there; the **Recommended for** line in Settings; and the monthly suggestion card, which offered "15 → 21 days, 57 → 41 pages a day".
+
+**How it's sized.** `PageLayout.juzPages` is the pages in a typical juz (20, 20 and 28), and the scheduler converts its fixed numbers with it. I first used the exact ratio of page counts (610 to 604 for the 15-line IndoPak layout). That moved a few 15-line cycles by a day, such as 3 juz from 9 to 8 days, for no real difference in page size. With whole pages to a juz, every Madinah and 15-line number is exactly what it was.
+
+| Fixed number | What it means | 13 lines |
+|---|---|---|
+| Review cycle points: 20, 40, 80 and 140 pages | amount: 1, 2, 4 and 7 juz | 28, 56, 112, 196 |
+| Most long-term pages a day: 41 | amount, about 2 juz | 57 |
+| Fewest pages on a light day: 3 to 20 | amount, about half a normal day | 4 to 28 |
+| Room above the goal for new and recovery pages: at least 10 | amount: it caps the work in a day | 14 |
+| A big change in what's memorized: 20 pages | amount: a juz, also in "1 more juz" | 28 |
+| Highest daily goal on the slider: 60 | amount: 3 juz | 84 |
+| 100 long-term reviews before history counts | number of ratings, so the shares mean something | 100 |
+| New pages a day: 1 to 5 | the user's own choice of pages | 1 to 5 |
+
+- **Up to a day apart.** A page is either memorized or not, and juz aren't all the same size, so the same ayahs can come to slightly more or less in another layout. Of all runs of whole juz, none is more than a day from the Madinah cycle (tested).
+- **Nobody's saved plan changes.** Someone who took the 21 days in a development build keeps them, and Settings offers 15.
+- **Alternative: count words instead of pages.** Exact, but every place that counts memorized pages would need the pages themselves, to correct a difference of a day at most.
+
 ## Storage and backups
 
 - **No database migration.** Madinah pages keep the ids 1 to 604. IndoPak pages are stored from 10,001 and 20,001, so the records of one layout can't be mistaken for another's.

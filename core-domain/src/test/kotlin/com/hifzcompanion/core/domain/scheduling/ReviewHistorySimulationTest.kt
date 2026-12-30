@@ -44,7 +44,7 @@ class ReviewHistorySimulationTest {
             val check = SchedulerSuggestions.fromHistory(settings, memorized, stats)
             checks += check
             // Adding pages also brings suggestions from the memorized amount, as on the card.
-            val changed = SchedulerSuggestions.isSignificantChange(settings.schedulerSettingsBasisPages, memorized)
+            val changed = SchedulerSuggestions.isSignificantChange(settings.schedulerSettingsBasisPages, memorized, config.juzPages)
             val suggestion = (if (changed) SchedulerSuggestions.suggestion(settings, memorized, today, stats) else check.suggestion)
                 ?: return null
             settings = SchedulerSuggestions.accept(settings, suggestion, today)

@@ -11,6 +11,9 @@ import com.hifzcompanion.core.domain.quran.PageLayouts
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.repository.TestSwitches
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
+import com.hifzcompanion.core.domain.scheduling.SchedulerSuggestions
+import com.hifzcompanion.core.domain.scheduling.describeReviewPlan
+import com.hifzcompanion.core.domain.scheduling.withRecommendedScheduler
 import com.hifzcompanion.scheduler.HifzScheduler
 import com.hifzcompanion.scheduler.models.Progress
 import com.hifzcompanion.scheduler.models.QueueType
@@ -90,6 +93,28 @@ class SwitchLayoutUseCaseTest {
         switchLayout(MushafType.MADINAH)
         assertEquals(30, settings.value.value.dailyGoal)
         assertEquals(300, settings.value.value.schedulerSettingsBasisPages)
+    }
+
+    /**
+     * The recommended plan stays the recommended one, there and back. Before, the 13-line layout kept
+     * the 41 pages a day of the Madinah one, so 15 days became 21, in Settings and on the monthly card.
+     */
+    @Test
+    fun switchingKeepsTheRecommendedPlan() = runTest {
+        for (id in 1..604) repository.updateProgress(page(id))
+        settings.value.value = UserSettings(
+            onboardingCompleted = true, schedulerSettingsBasisPages = 604, schedulerSettingsCheckedOn = today.toString()
+        ).withRecommendedScheduler(604)
+
+        for ((layout, goal) in listOf(MushafType.INDOPAK_13 to 57, MushafType.INDOPAK_15 to 41, MushafType.MADINAH to 41)) {
+            switchLayout(layout)
+            val now = settings.value.value
+            val pages = memorized().size
+            assertEquals("About $goal pages a day, all 30 juz every 15 days", describeReviewPlan(pages, now))
+            assertNull("$layout", SchedulerSuggestions.recommendation(now, pages))
+            assertNull("$layout", SchedulerSuggestions.suggestion(now, pages, today))
+            assertNull("$layout", SchedulerSuggestions.suggestion(now, pages, today.plusDays(40)))
+        }
     }
 
     /** As when the app was closed between saving the pages and the setting. */

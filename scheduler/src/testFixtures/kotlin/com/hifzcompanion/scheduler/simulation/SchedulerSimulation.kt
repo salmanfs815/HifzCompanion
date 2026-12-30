@@ -67,10 +67,12 @@ data class Scenario(
     val days: Int = 180,
     /** Null uses the settings onboarding would set for [memorizedPages]. */
     val explicitConfig: SchedulerConfig? = null,
+    /** Pages in a juz of the mushaf [memorizedPages] are counted in. */
+    val juzPages: Int = SchedulerSizing.STANDARD_JUZ_PAGES,
     val seed: Long = 42
 ) {
-    val config: SchedulerConfig get() = explicitConfig ?: SchedulerSizing.recommended(memorizedPages)
-        .let { SchedulerConfig(rotationDays = it.rotationDays, dailyGoal = it.dailyGoal) }
+    val config: SchedulerConfig get() = explicitConfig ?: SchedulerSizing.recommended(memorizedPages, juzPages)
+        .let { SchedulerConfig(rotationDays = it.rotationDays, dailyGoal = it.dailyGoal, juzPages = juzPages) }
 }
 
 data class DayStats(
@@ -272,6 +274,10 @@ val defaultScenarios = listOf(
     Scenario("1juz-strong", 20, RatingMix.MOSTLY_STRONG),
     Scenario("5juz-mixed", 100, RatingMix.MIXED),
     Scenario("15juz-strong-learning", 300, RatingMix.MOSTLY_STRONG, newPagesPerDay = 1),
+    // The same amounts as 2juz and 30juz above, in the smaller pages of a 13-line mushaf.
+    Scenario("2juz-strong-13lines", 56, RatingMix.MOSTLY_STRONG, juzPages = 28),
+    Scenario("30juz-strong-13lines", 847, RatingMix.MOSTLY_STRONG, juzPages = 28),
+    Scenario("30juz-mixed-13lines", 847, RatingMix.MIXED, juzPages = 28),
     // The old fixed default rotation, for comparison with the size-based one.
     Scenario("2juz-strong-14day", 40, RatingMix.MOSTLY_STRONG, explicitConfig = SchedulerConfig(rotationDays = 14)),
     Scenario("30juz-mixed-14day", 604, RatingMix.MIXED, explicitConfig = SchedulerConfig(rotationDays = 14))

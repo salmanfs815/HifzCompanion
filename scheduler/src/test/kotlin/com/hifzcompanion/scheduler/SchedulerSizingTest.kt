@@ -53,4 +53,33 @@ class SchedulerSizingTest {
         assertEquals(31, SchedulerSizing.rotationForDailyGoal(604, 20))
         assertEquals(41, SchedulerSizing.minimumLongTermPerDay(604, 15))
     }
+
+    /** 28 pages to a juz, as in a 13-line mushaf: the same rotation, at the same share of a juz a day. */
+    @Test
+    fun `the same amount in smaller pages gets the same plan`() {
+        for (juz in 1..30) {
+            val standard = SchedulerSizing.recommended(juz * 20)
+            val smaller = SchedulerSizing.recommended(juz * 28, juzPages = 28)
+            assertEquals("$juz juz", standard.rotationDays, smaller.rotationDays)
+            val config = SchedulerConfig(standard.rotationDays, standard.dailyGoal)
+            val smallerConfig = SchedulerConfig(smaller.rotationDays, smaller.dailyGoal, juzPages = 28)
+            // Each is rounded to whole pages on the way, so they can be a few pages apart.
+            fun assertSameAmount(pages: Int, smallerPages: Int) = assertEquals("$juz juz", pages * 1.4, smallerPages.toDouble(), 3.0)
+            assertSameAmount(standard.dailyGoal, smaller.dailyGoal)
+            assertSameAmount(SchedulerSizing.minimumPages(juz * 20, config), SchedulerSizing.minimumPages(juz * 28, smallerConfig))
+            assertSameAmount(SchedulerSizing.dailyMaximum(juz * 20, config), SchedulerSizing.dailyMaximum(juz * 28, smallerConfig))
+        }
+    }
+
+    @Test
+    fun `whole Quran in 847 smaller pages is 57 a day over 15 days`() {
+        val whole = SchedulerSizing.recommended(847, juzPages = 28)
+        assertEquals(RecommendedSettings(rotationDays = 15, dailyGoal = 57), whole)
+        val config = SchedulerConfig(whole.rotationDays, whole.dailyGoal, juzPages = 28)
+        assertEquals(28, SchedulerSizing.minimumPages(847, config))
+        assertEquals(86, SchedulerSizing.dailyMaximum(847, config))
+        for (pages in 0..847) {
+            assertTrue(pages.toString(), SchedulerSizing.recommended(pages, juzPages = 28).dailyGoal <= SchedulerSizing.maxLongTermPerDay(28))
+        }
+    }
 }
