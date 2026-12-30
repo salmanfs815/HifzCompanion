@@ -6,7 +6,7 @@ All notable user-facing changes are documented here.
 
 ### Added
 
-- **Hold to peek** in a review session, for when you forget how a page starts. Hold it to see the page with the lines of the Madinah mushaf (1405H print), and let go to hide it. It works offline, with the Madinah layout only.
+- **Hold to peek** in a review session, for when you forget how a page starts. Hold it to see the page with the lines of your mushaf, and let go to hide it. It works offline and with every layout: Madinah (1405H print), IndoPak 15 lines and IndoPak 13 lines.
 - An info button beside the rating question, in a review session and on **Log memorization or review**, reminds you what Strong, Good, Weak and Failed mean and what each does to the page's next review.
 - Two more mushaf layouts besides the Madinah one: **IndoPak, 15 lines** (610 pages, as printed by Qudratullah) and **IndoPak, 13 lines** (847 pages, as printed by Taj Company). Pages, page numbers, surahs and juz everywhere in the app follow the layout you choose.
 - Setup asks which mushaf (printed Quran) you use, with a sample page of each to compare with your own. Tap one to see it large. IndoPak copies number their pages in two ways, so it asks which number is on that page in yours. You can change the mushaf later in **Settings → Mushaf (Quran print layout)**, which has the same sample pages.

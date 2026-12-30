@@ -95,7 +95,7 @@ fun ReviewSessionScreen(
                                 wholeSurahChosen = state.wholeSurahChosen,
                                 onChooseWholeSurah = viewModel::chooseWholeSurah,
                                 saveFailed = state.saveFailed,
-                                canPeek = state.canPeek
+                                pageText = state.pageText
                             )
                         }
                     }
@@ -118,7 +118,7 @@ fun ReviewContent(
     wholeSurahChosen: Boolean = false,
     onChooseWholeSurah: (Boolean) -> Unit = {},
     saveFailed: Boolean = false,
-    canPeek: Boolean = false
+    pageText: PageText? = null
 ) {
     val peek = remember { PeekState() }
     // Kept here, above the portrait and landscape layouts, so turning the phone doesn't close it.
@@ -126,7 +126,7 @@ fun ReviewContent(
     if (explainRatings) RatingsExplanation(onDismiss = { explainRatings = false })
 
     val rating: @Composable () -> Unit = {
-        if (canPeek) PeekButton(pageId, peek, Modifier.padding(vertical = 12.dp))
+        if (pageText != null) PeekButton(pageId, peek, Modifier.padding(vertical = 12.dp))
         if (wholeSurah != null) WholeSurahChoice(wholeSurah, wholeSurahChosen, onChooseWholeSurah)
         RatingButtons(onRate, onExplainRatings = { explainRatings = true }, saveFailed)
     }
@@ -162,17 +162,18 @@ fun ReviewContent(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // On a short screen, a smaller number makes up for the peek button, so the ratings stay in view.
-                val small = canPeek && this@BoxWithConstraints.maxHeight < 616.dp
+                val small = pageText != null && this@BoxWithConstraints.maxHeight < 616.dp
                 PageToReview(pageId, current, total, daysAhead, onSkip, onExtraLabel, if (small) 64.sp else 120.sp)
                 Spacer(modifier = Modifier.weight(1f))
                 rating()
                 Spacer(modifier = Modifier.height(32.dp))
             }
         }
-        if (canPeek) {
+        if (pageText != null) {
             // Over everything above the button, or beside it when the phone is held sideways.
             PeekedPage(
                 page = pageId,
+                source = pageText,
                 peek = peek,
                 roomAbove = if (sideways) maxHeight else peek.roomAbove,
                 modifier = if (sideways) Modifier.align(Alignment.TopStart).fillMaxWidth(0.5f) else Modifier.widthIn(max = 720.dp)

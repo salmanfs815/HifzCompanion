@@ -42,13 +42,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import ca.salmanfs.hifzcompanion.R
+import com.hifzcompanion.core.ui.LocalPageLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -114,20 +112,25 @@ internal fun PeekButton(page: Int, peek: PeekState, modifier: Modifier = Modifie
 }
 
 /**
- * The text of [page] while [peek] shows it, with the lines of the Madinah mushaf. It takes [roomAbove] the button
+ * The text of [page] while [peek] shows it, with the lines of the mushaf [source] is of. It takes [roomAbove] the button
  * if it can be read at that size, and otherwise more ([PageLines.scaleFor]).
  */
 @Composable
-internal fun PeekedPage(page: Int, peek: PeekState, roomAbove: Dp, modifier: Modifier = Modifier) {
+internal fun PeekedPage(page: Int, source: PageText, peek: PeekState, roomAbove: Dp, modifier: Modifier = Modifier) {
     val context = LocalContext.current.applicationContext
     // Loaded with the page and not when the button is pressed, so there is nothing to wait for.
-    var rows by remember(page) { mutableStateOf(emptyList<PageRow>()) }
-    LaunchedEffect(page) { rows = withContext(Dispatchers.IO) { PageText.load(context, page) } }
+    var loaded by remember(page, source) { mutableStateOf(emptyList<PageRow>()) }
+    LaunchedEffect(page, source) { loaded = withContext(Dispatchers.IO) { source.load(context, page) } }
+    // Pages are named by the numbers in the user's copy.
+    val layout = LocalPageLayout.current
+    val rows = remember(loaded, layout) {
+        loaded.map { if (it is PageRow.PrintedPage) PageRow.PrintedPage(layout.numberOf(it.number)) else it }
+    }
     if (!peek.shows(page) || rows.isEmpty()) return
     MushafPage(
         rows,
         roomAbove,
-        FontFamily(Font(R.font.digitalkhatt_old_madina)),
+        source,
         modifier
             .semantics {
                 text = AnnotatedString(PageText.spoken(rows), SpanStyle(localeList = LocaleList("ar")))
@@ -139,10 +142,10 @@ internal fun PeekedPage(page: Int, peek: PeekState, roomAbove: Dp, modifier: Mod
 }
 
 @Composable
-internal fun MushafPage(rows: List<PageRow>, roomAbove: Dp, font: FontFamily, modifier: Modifier = Modifier) {
+internal fun MushafPage(rows: List<PageRow>, roomAbove: Dp, source: PageText, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer(cacheSize = 0)
-    val lines = remember(rows, density) { PageLines(rows, measurer, density, font) }
+    val lines = remember(rows, density, source) { PageLines(rows, measurer, density, source) }
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,

@@ -1,9 +1,13 @@
 package ca.salmanfs.hifzcompanion
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import ca.salmanfs.hifzcompanion.ui.review.ReviewSessionScreen
@@ -38,10 +42,7 @@ import org.junit.Test
 import java.io.File
 import java.time.LocalDate
 
-/**
- * The app has the text of the Madinah pages only. Page 20 holds other ayahs in the IndoPak layouts, so
- * a review session must not offer to show it there.
- */
+/** Page 20 holds other ayahs in each layout, and a review session must show those of the user's mushaf. */
 class PeekLayoutTest {
     @get:Rule val composeRule = createAndroidComposeRule<ComposeTestActivity>()
 
@@ -97,29 +98,33 @@ class PeekLayoutTest {
         composeRule.onNodeWithText("Good").assertExists()
     }
 
-    @Test
-    fun isOfferedWithTheMadinahLayout() {
-        openSession(MushafType.MADINAH)
-        composeRule.onNodeWithText("20").assertExists()
-        composeRule.onNodeWithText(PEEK).assertExists()
+    /** [words] are the start of the page's first line. */
+    private fun peekShows(words: String) {
+        composeRule.onNodeWithText("Hold to peek").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        val page = hasText(words, substring = true)
+        composeRule.waitUntil(10_000) { composeRule.onAllNodes(page).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
-    fun isNotOfferedWithTheIndoPak15LineLayout() {
+    fun showsTheMadinahPage() {
+        openSession(MushafType.MADINAH)
+        composeRule.onNodeWithText("20").assertExists()
+        // The start of its first line, in each mushaf's own spelling.
+        peekShows("وَإِذْ يَرْفَعُ إِبْرَٰهِـۧمُ")
+    }
+
+    @Test
+    fun showsTheIndoPak15LinePage() {
         openSession(MushafType.INDOPAK_15)
         // The number printed on the page, so the session is in this layout.
         composeRule.onNodeWithText("21").assertExists()
-        composeRule.onNodeWithText(PEEK).assertDoesNotExist()
+        peekShows("وَاِذْ يَرْفَعُ اِبْرٰهٖمُ")
     }
 
     @Test
-    fun isNotOfferedWithTheIndoPak13LineLayout() {
+    fun showsTheIndoPak13LinePage() {
         openSession(MushafType.INDOPAK_13)
         composeRule.onNodeWithText("21").assertExists()
-        composeRule.onNodeWithText(PEEK).assertDoesNotExist()
-    }
-
-    private companion object {
-        const val PEEK = "Hold to peek"
+        peekShows("اُنْزِلَ عَلَي الْمَلَكَيْنِ")
     }
 }

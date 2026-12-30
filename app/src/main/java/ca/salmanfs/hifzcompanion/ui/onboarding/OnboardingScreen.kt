@@ -259,12 +259,12 @@ internal fun MushafCompanionNote(type: MushafType, firstPageNumber: Int, modifie
         MushafType.INDOPAK_15 -> {
             // It numbers its pages from 2, as most copies do.
             val sameNumbers = firstPageNumber == type.usualFirstPageNumber
-            note = "The app doesn't include the text of this mushaf, so recite from your physical copy or Quran - Naskh, a free app " +
+            note = "You can peek at a page before you recite it, but to read from, use a printed mushaf or Quran - Naskh, a free app " +
                 if (sameNumbers) "with the same page numbers." else "with the same pages. Its page numbers are one higher than yours."
             app = "Quran - Naskh" to QURAN_NASKH_URL
         }
         MushafType.INDOPAK_13 -> {
-            note = "The app doesn't include the text of this mushaf, so recite from your physical copy."
+            note = "You can peek at a page before you recite it, but to read from, use a printed mushaf."
             app = null
         }
         else -> {
