@@ -77,6 +77,7 @@ private class JourneySettingsRepository : UserSettingsRepository {
 private class JourneyRepository : HifzRepository {
     override fun inLayout(layout: MushafType): HifzRepository = this
     override suspend fun saveLayoutChanges(changes: LayoutChanges) = Unit
+    override suspend fun saveFirstProgress(progress: List<Progress>) { this.progress.value = progress.associateBy { it.unitId } }
     val progress = MutableStateFlow<Map<Int, Progress>>(emptyMap())
     val events = mutableListOf<ReviewRecord>()
 

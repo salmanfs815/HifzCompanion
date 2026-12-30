@@ -124,6 +124,13 @@ interface HifzDao {
         insertWeeklySummaries(summaries)
     }
 
+    /** The pages chosen at setup as the only ones, all or none. */
+    @androidx.room.Transaction
+    suspend fun replaceUserPages(pages: List<UserPageEntity>) {
+        deleteAllUserPages()
+        insertUserPages(pages)
+    }
+
     /** Reviews with the schedules they lead to, all or none. */
     @androidx.room.Transaction
     suspend fun insertReviews(pages: List<UserPageEntity>, events: List<ReviewEventEntity>) {

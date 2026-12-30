@@ -72,6 +72,11 @@ class HifzRepositoryImpl private constructor(
         hifzDao.insertUserPage(progress.toEntity(storedPages.first()))
     }
 
+    override suspend fun saveFirstProgress(progress: List<Progress>) {
+        val stored = storedPages.first()
+        hifzDao.replaceUserPages(progress.map { it.toEntity(stored) })
+    }
+
     override suspend fun recordReview(
         unitId: Int,
         result: ReviewResult,

@@ -193,6 +193,7 @@ private class TodaySettings(initial: UserSettings) : UserSettingsRepository {
 private class TodayRepository(initial: List<Progress>) : HifzRepository {
     override fun inLayout(layout: MushafType): HifzRepository = this
     override suspend fun saveLayoutChanges(changes: LayoutChanges) = Unit
+    override suspend fun saveFirstProgress(progress: List<Progress>) { this.progress.value = progress.associateBy { it.unitId } }
     val progress = MutableStateFlow(initial.associateBy { it.unitId })
     private val events = MutableStateFlow<List<Pair<Int, LocalDate>>>(emptyList())
 

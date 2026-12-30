@@ -154,6 +154,29 @@ class SchedulerUpgradeAndSpreadTest {
         assertEquals(604, settings.value.value.schedulerSettingsBasisPages)
         assertEquals(CURRENT_SCHEDULE_VERSION, settings.value.value.scheduleVersion)
     }
+
+    /** Before, setup counted as finished first, so closing the app while it saved lost the rest of the pages. */
+    @Test
+    fun setupIsOnlyFinishedOnceEveryPageIsSaved() = runTest {
+        val repository = MemoryRepository(emptyList())
+        val settings = MemorySettings(UserSettings())
+        val savedWhenFinished = mutableListOf<Int>()
+        val closing = object : UserSettingsRepository by settings {
+            override suspend fun updateUserSettings(settings: UserSettings) {
+                savedWhenFinished += repository.progress.value.size
+                throw InterruptedException("closed")
+            }
+        }
+        val pages = (1..604).toList()
+        runCatching { InitializeUserProgressUseCase(repository, closing, HifzScheduler())(UserSettings(), pages) }
+        assertEquals(listOf(604), savedWhenFinished)
+        assertEquals(false, settings.value.value.onboardingCompleted)
+
+        // Asked again, other answers replace the pages saved the first time.
+        InitializeUserProgressUseCase(repository, settings, HifzScheduler())(UserSettings(), listOf(1, 2))
+        assertEquals(setOf(1, 2), repository.progress.value.keys)
+        assertTrue(settings.value.value.onboardingCompleted)
+    }
 }
 
 private class MemorySettings(initial: UserSettings) : UserSettingsRepository {
@@ -165,6 +188,7 @@ private class MemorySettings(initial: UserSettings) : UserSettingsRepository {
 private class MemoryRepository(initial: List<Progress>) : HifzRepository {
     override fun inLayout(layout: MushafType): HifzRepository = this
     override suspend fun saveLayoutChanges(changes: LayoutChanges) = Unit
+    override suspend fun saveFirstProgress(progress: List<Progress>) { this.progress.value = progress.associateBy { it.unitId } }
     val progress = MutableStateFlow(initial.associateBy { it.unitId })
     override fun getAllProgress(): Flow<List<Progress>> = progress.map { it.values.toList() }
     override fun getProgress(unitId: Int): Flow<Progress?> = progress.map { it[unitId] }

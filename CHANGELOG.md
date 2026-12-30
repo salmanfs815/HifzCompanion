@@ -21,6 +21,7 @@ All notable user-facing changes are documented here.
 ### Fixed
 
 - On **Log memorization or review**, the page numbers you type are selected as you type them. Before, they were ignored until you tapped **Use page range**, so tapping a rating said no page was selected. For a single page, one number is enough.
+- Finishing setup saves all your memorized pages at once. Before, it could take several seconds with many pages, and closing the app in that time lost the pages not saved yet.
 
 ## [1.3.0] - 2026-12-25
 

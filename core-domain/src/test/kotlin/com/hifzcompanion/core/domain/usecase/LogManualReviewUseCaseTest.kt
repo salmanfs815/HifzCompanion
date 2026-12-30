@@ -100,6 +100,7 @@ private class FakeSettingsRepository(private val settings: UserSettings = UserSe
 private class FakeHifzRepository(vararg initial: Progress) : HifzRepository {
     override fun inLayout(layout: MushafType): HifzRepository = this
     override suspend fun saveLayoutChanges(changes: LayoutChanges) = Unit
+    override suspend fun saveFirstProgress(progress: List<Progress>) { this.progress.value = progress.associateBy { it.unitId } }
     val progress = MutableStateFlow(initial.associateBy { it.unitId })
     val events = mutableListOf<ReviewRecord>()
 

@@ -148,6 +148,35 @@ class SwitchLayoutUseCaseTest {
         assertEquals(819, settings.value.value.pageLayout.numberOf(memorized().first()))
     }
 
+    /** Before, switching back set the usual numbers, one off in a copy numbered from 1. */
+    @Test
+    fun switchingBackKeepsHowEachCopyIsNumbered() = runTest {
+        for (id in 582..604) repository.updateProgress(page(id))
+        switchLayout(MushafType.INDOPAK_15)
+        assertEquals(2, settings.value.value.pageLayout.firstPageNumber)
+        // Changed in Settings, not while switching.
+        settings.value.value = settings.value.value.copy(firstPageNumber = 1)
+
+        switchLayout(MushafType.MADINAH)
+        assertEquals(1, settings.value.value.pageLayout.firstPageNumber)
+        assertEquals(582, settings.value.value.pageLayout.numberOf(memorized().first()))
+        switchLayout(MushafType.INDOPAK_13)
+        assertEquals(2, settings.value.value.pageLayout.firstPageNumber)
+
+        // The dialog names pages by the numbers they will have.
+        assertEquals(1, switchLayout.preview(MushafType.INDOPAK_15).firstPageNumber)
+        switchLayout(MushafType.INDOPAK_15)
+        assertEquals(1, settings.value.value.pageLayout.firstPageNumber)
+        assertEquals(586, settings.value.value.pageLayout.numberOf(memorized().first()))
+
+        // An answer on the sample page replaces it, the usual number included.
+        switchLayout(MushafType.MADINAH)
+        switchLayout(MushafType.INDOPAK_15, firstPageNumber = 2)
+        switchLayout(MushafType.MADINAH)
+        switchLayout(MushafType.INDOPAK_15)
+        assertEquals(2, settings.value.value.pageLayout.firstPageNumber)
+    }
+
     @Test
     fun switchingWithNothingMemorizedJustChangesTheLayout() = runTest {
         assertEquals(0, switchLayout.preview(MushafType.INDOPAK_15).converted.pages.size)
@@ -214,6 +243,10 @@ private class LayeredStore(settings: UserSettingsRepository) {
                 all.map { r -> changes.correctedRatings[r.id]?.let { r.copy(quality = it) } ?: r } +
                     changes.newReviews.map { it.copy(id = nextId++) }
             }
+        }
+        override suspend fun saveFirstProgress(progress: List<Progress>) {
+            rows.values.forEach { it.value = emptyMap() }
+            rows().value = progress.associateBy(Progress::unitId)
         }
         override fun getAllProgress(): Flow<List<Progress>> =
             layout.flatMapLatest { rows.getValue(it) }.map { it.values.sortedBy(Progress::unitId) }

@@ -11,7 +11,9 @@ import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.domain.models.ReviewType
 import com.hifzcompanion.core.domain.models.UserSettings
 import com.hifzcompanion.core.domain.models.pageLayout
+import com.hifzcompanion.core.domain.usecase.InitializeUserProgressUseCase
 import com.hifzcompanion.core.domain.usecase.SwitchLayoutUseCase
+import com.hifzcompanion.scheduler.HifzScheduler
 import com.hifzcompanion.scheduler.models.Progress
 import com.hifzcompanion.scheduler.models.QueueType
 import com.hifzcompanion.scheduler.models.ReviewResult
@@ -129,5 +131,32 @@ class LayoutSwitchTest {
         other.switchLayout(MushafType.MADINAH)
         assertEquals(3, other.backups.createSnapshot().version)
         assertEquals((582..604).toList(), other.memorized())
+
+        // The numbering of the copy comes back too, here and from a backup made meanwhile.
+        val third = Phone("third")
+        third.backups.restoreSnapshot(other.backups.createSnapshot())
+        for (restored in listOf(other, third)) {
+            assertEquals(MushafType.MADINAH, restored.settings.getUserSettings().first().mushafType)
+            restored.switchLayout(MushafType.INDOPAK_15)
+            assertEquals(1, restored.settings.getUserSettings().first().pageLayout.firstPageNumber)
+        }
+        // Restoring a backup without it forgets it.
+        third.settings.updateUserSettings(UserSettings(onboardingCompleted = true))
+        assertEquals(emptyMap<MushafType, Int>(), third.settings.getUserSettings().first().otherFirstPageNumbers)
+    }
+
+    @Test
+    fun setupReplacesPagesLeftFromOneThatWasInterrupted() = runBlocking {
+        val phone = Phone("setup")
+        val initialize = InitializeUserProgressUseCase(phone.repository, phone.settings, HifzScheduler())
+        initialize(UserSettings(mushafType = MushafType.INDOPAK_13), (1..847).toList())
+        assertEquals((1..847).toList(), phone.memorized())
+
+        // As when the app was closed just before setup counted as finished, then other answers.
+        phone.settings.updateUserSettings(UserSettings())
+        initialize(UserSettings(), listOf(603, 604))
+        assertEquals(listOf(603, 604), phone.memorized())
+        assertEquals(listOf(603, 604), phone.dao.getAllUserPagesSnapshot().map { it.pageId })
+        assertTrue(phone.settings.getUserSettings().first().onboardingCompleted)
     }
 }
