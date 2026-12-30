@@ -127,7 +127,7 @@ private fun TrialScreen(trial: Trial, copy: (String) -> Unit) {
         }
 
         val take = trial.take
-        if (take != null) TakeView(trial, take, trial.changes)
+        if (take != null) TakeView(trial, take)
 
         if (trial.savedResults.isNotEmpty() && trial.phase == Phase.Ready) {
             OutlinedButton(onClick = { copy(trial.savedResults) }, modifier = Modifier.fillMaxWidth()) { Text("Copy all results") }
@@ -142,7 +142,7 @@ private fun TrialScreen(trial: Trial, copy: (String) -> Unit) {
 }
 
 @Composable
-private fun TakeView(trial: Trial, take: Take, @Suppress("UNUSED_PARAMETER") changes: Int) {
+private fun TakeView(trial: Trial, take: Take) {
     val listening = trial.phase == Phase.Listening
     if (listening || trial.phase == Phase.Finishing) {
         val place = take.place
@@ -153,7 +153,7 @@ private fun TakeView(trial: Trial, take: Take, @Suppress("UNUSED_PARAMETER") cha
                 take.state == "locked" -> "Following you"
                 take.state == "ambiguous" -> "Not sure where you are"
                 take.state == "lost" -> "Lost your place"
-                else -> "Listening for your place…"
+                else -> "Recite a few words so it can find your place…"
             },
             style = MaterialTheme.typography.titleLarge,
         )

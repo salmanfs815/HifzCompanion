@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -64,6 +65,12 @@ class TrialTest {
                 if (realTime) delay((t0 + a / 16 + 100 - SystemClock.elapsedRealtime()).coerceAtLeast(0))
             }
         }
+        if (realTime) {
+            // On the screen itself, while the take is still open.
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Following you").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Page $yaSin, Ya-Sin ayah 5, word ", substring = true).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Followed 5 of 12 ayahs on this page").assertIsDisplayed()
+        }
         val cost = (SystemClock.elapsedRealtime() - t0) * 16_000 / samples.size
         withContext(Dispatchers.Main) { trial.finish() }
         report(name, if (realTime) "" else " ($cost ms per second of audio)")
@@ -104,7 +111,13 @@ class TrialTest {
         compose.onNodeWithText("Start reciting").performScrollTo().assertIsEnabled().performClick()
         compose.waitUntil(20_000) { trial.phase == Phase.Listening || trial.status.startsWith("Couldn't") }
         assertEquals(trial.status, Phase.Listening, trial.phase)
-        Thread.sleep(5_000)
+        compose.onNodeWithText("Slips it missed: 0").assertIsDisplayed()
+        compose.onNodeWithText("+").performClick()
+        compose.onNodeWithText("+").performClick()
+        compose.onNodeWithText("Slips it missed: 2").assertIsDisplayed()
+        compose.onNodeWithText("−").performClick()
+        compose.onNodeWithText("Slips it missed: 1").assertIsDisplayed()
+        Thread.sleep(3_000)
         compose.onNodeWithText("Stop").performScrollTo().performClick()
         compose.waitUntil(60_000) { trial.phase == Phase.Ready }
         report("Microphone")

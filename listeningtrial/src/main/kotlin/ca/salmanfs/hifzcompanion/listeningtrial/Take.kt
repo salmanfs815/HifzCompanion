@@ -1,5 +1,9 @@
 package ca.salmanfs.hifzcompanion.listeningtrial
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import java.util.Locale
 
 enum class Verdict(val text: String) { MySlip("my slip"), SaidRight("I said it right") }
@@ -14,17 +18,17 @@ data class Mark(val id: String, val kind: String, val place: Place, val verdict:
 data class Battery(val percent: Int, val microampHours: Long?, val celsius: Double, val pluggedIn: Boolean)
 
 /**
- * What one take showed, kept as numbers and places: no audio and no Quran text. Plain Kotlin, so it is tested without a
- * phone. Times called wall are milliseconds since the microphone opened; heard is the same moment on Tilawa's clock,
+ * What one take showed, kept as numbers and places: no audio and no Quran text. Tested without a phone. What the screen
+ * shows is Compose state, so the screen follows every change by itself. Times called wall are milliseconds since the microphone opened; heard is the same moment on Tilawa's clock,
  * which counts the audio it was given, so the difference is how far behind the reciter it is.
  */
 class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefore: Battery?) {
-    var state = "acquiring"
+    var state by mutableStateOf("acquiring")
         private set
-    var place: Place? = null
+    var place by mutableStateOf<Place?>(null)
         private set
-    var missedSlips = 0
-    var marks = listOf<Mark>()
+    var missedSlips by mutableIntStateOf(0)
+    var marks by mutableStateOf(listOf<Mark>())
         private set
 
     private var firstFoundMs: Long? = null
@@ -34,7 +38,7 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
     private var awayMs = 0L
     private val jumps = mutableListOf<Pair<Place, Place>>()
     private val behind = mutableListOf<Long>()
-    private val followed = sortedMapOf<Int, MutableSet<Pair<Int, Int>>>()
+    private var followed by mutableStateOf(mapOf<Int, Set<Pair<Int, Int>>>())
 
     /** Ayahs it was on, without those it marked as skipped from their first word: it can touch one on its way past. */
     fun followedOn(page: Int): Int {
@@ -75,7 +79,10 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
     private fun follow(from: Place, to: Place) {
         val ayahs = if (from.surah == to.surah) (from.ayah..to.ayah).map { from.surah to it }
         else listOf(from.surah to from.ayah, to.surah to to.ayah)
-        for (ayah in ayahs) Pages.pageOf(ayah.first, ayah.second)?.let { followed.getOrPut(it) { mutableSetOf() } += ayah }
+        for (ayah in ayahs) Pages.pageOf(ayah.first, ayah.second)?.let { page ->
+            val known = followed[page].orEmpty()
+            if (ayah !in known) followed = followed + (page to known + ayah)
+        }
     }
 
     /** Tilawa's rule for what to show: confirmed, or still owed after reading on; taken down if it is settled otherwise. */
@@ -97,7 +104,7 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
         appendLine("Started at page $startPage (${Pages.label(startPage)}), " + if (toldThePage) "told the page" else "not told the page")
         appendLine("Recited for ${duration(recitedMs)}")
         if (followed.isEmpty()) appendLine("Never found the place")
-        for (page in followed.keys) appendLine("  Page $page: followed ${followedOn(page)} of ${Pages.ayahsOn(page)} ayahs")
+        for (page in followed.keys.sorted()) appendLine("  Page $page: followed ${followedOn(page)} of ${Pages.ayahsOn(page)} ayahs")
         firstFoundMs?.let { appendLine("Found the place after ${seconds(it)}") }
         val away = awayMs + (awaySince?.let { (recitedMs - it).coerceAtLeast(0) } ?: 0)
         appendLine("Lost the place: ${lostAt.size}" + lostAt.joinToString(prefix = " (", postfix = ")").takeIf { lostAt.isNotEmpty() }.orEmpty() +

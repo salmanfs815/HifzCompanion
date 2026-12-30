@@ -9,7 +9,6 @@ import android.os.Build
 import android.os.Debug
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.tilawa.Microphone
@@ -48,9 +47,6 @@ class Trial(private val context: Context) {
     var status by mutableStateOf("")
         private set
     var take by mutableStateOf<Take?>(null)
-        private set
-    /** [Take] isn't Compose state: the screen reads this to notice that it changed. */
-    var changes by mutableIntStateOf(0)
         private set
     var savedResults by mutableStateOf(runCatching { results.readText() }.getOrDefault(""))
         private set
@@ -161,9 +157,8 @@ class Trial(private val context: Context) {
                 )
             }
             is TilawaEvent.Checker -> current.onChecker(event.id, event.state, event.due, event.errorClass, event.location.place())
-            else -> return
+            else -> {}
         }
-        changes++
     }
 
     fun stop() {
@@ -217,13 +212,11 @@ class Trial(private val context: Context) {
 
     fun judge(mark: Mark, verdict: Verdict) {
         take?.judge(mark.id, verdict)
-        changes++
         saveTake()
     }
 
     fun missedSlip(change: Int) {
         take?.let { it.missedSlips = (it.missedSlips + change).coerceAtLeast(0) }
-        changes++
         saveTake()
     }
 
