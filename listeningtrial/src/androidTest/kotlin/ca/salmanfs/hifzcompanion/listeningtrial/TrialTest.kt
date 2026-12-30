@@ -134,6 +134,16 @@ class TrialTest {
         assertEquals(emptyList<Mark>(), take.marks)
     }
 
+    /** From further on, which Tilawa as it is can judge against the ayahs after the place it was left at. */
+    @Test fun repeatingFromFurtherOnStaysOnThePage() {
+        val take = onAlHadid(
+            "57:1 to 57:6, then again from 57:1",
+            "57:1", "57:2", "57:3", "57:4", "57:5", "57:6", "57:1", "57:2", "57:3", "57:4", "57:5", "57:6", "57:7",
+        )
+        assertFalse(trial.savedResults, take.leftThePage())
+        assertEquals(emptyList<Mark>(), take.marks)
+    }
+
     /** 59:1 opens and ends like 57:1. */
     @Test fun aSimilarAyahOnTheRepeatIsMarkedOnThePage() {
         val take = onAlHadid("back to the start with 59:1 for 57:1", "57:1", "57:2", "57:3", "59:1", "57:2", "57:3", "57:4")

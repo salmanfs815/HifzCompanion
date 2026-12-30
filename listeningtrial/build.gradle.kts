@@ -111,6 +111,15 @@ abstract class StayOnPageEngine : DefaultTask() {
         return null;
       }
       if (fails || rival >= 0) {""".drop(1),
+            // Going back to an earlier ayah starts the check over there, rather than judging it against the later one.
+            "        if (declared) {\n          if (end - start + 1 < JUMP_WORDS" to """
+        if (declared && refine.stayInPassage === true && anchor !== null && words[end].start < lo) {
+          dropAnchor(out);
+          next = start;
+          continue;
+        }
+        if (declared) {
+          if (end - start + 1 < JUMP_WORDS""".drop(1),
         )
     }
 }

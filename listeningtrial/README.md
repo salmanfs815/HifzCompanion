@@ -27,7 +27,7 @@ Close the app from the recent apps list and open it again two or three times, so
 
 ## Staying on your page
 
-Tilawa as it ships looks through the whole Quran when your words stop fitting. Say a phrase from a similar ayah and it moves to that surah, stops checking your page and marks nothing. When **Tell Tilawa the page** is on, the trial keeps it on your surah from that page on, and once you read into the next surah, on that one. The change is made to Tilawa's engine while the trial is built (`StayOnPageEngine` in `build.gradle.kts`), and the build fails if a new Tilawa version no longer fits it.
+Tilawa as it ships looks through the whole Quran when your words stop fitting. Say a phrase from a similar ayah and it moves to that surah, stops checking your page and marks nothing. When **Tell Tilawa the page** is on, the trial keeps it on your surah from that page on, and once you read into the next surah, on that one. Going back to repeat starts the check over from there, where Tilawa would sometimes mark ayahs you hadn't reached. The change is made to Tilawa's engine while the trial is built (`StayOnPageEngine` in `build.gradle.kts`), and the build fails if a new Tilawa version no longer fits it.
 
 **Heard other words around here** is the trial's own mark for a place where Tilawa says the words stopped fitting but names no word.
 
