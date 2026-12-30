@@ -42,10 +42,12 @@ class FreshInstallOfflineTest {
         app.tap(By.text("Skip for now"), "Skip for now on the Google Drive step")
 
         val mushaf = By.text("Which mushaf (printed Quran) do you use?")
-        app.waitFor(mushaf, "the mushaf layout step")
+        app.checkScreen("setup-mushaf", mushaf)
         app.scrollToAndTap("IndoPak, 15 lines")
-        app.reach(By.textEndsWith("juz 30 starts on page 587."), "the IndoPak page numbers")
-        app.checkScreen("setup-mushaf", mushaf, By.textEndsWith("juz 30 starts on page 587."))
+        // On a small screen this is a scroll away from the step's title.
+        val indoPakNumbers = By.textEndsWith("juz 30 starts on page 587.")
+        app.reach(indoPakNumbers, "the IndoPak page numbers")
+        app.checkScreen("setup-mushaf-indopak", indoPakNumbers)
         // The sample page asks which number is on it. This copy is numbered from 1.
         app.reach(By.desc("Sample page, IndoPak, 15 lines"), "the IndoPak sample page").click()
         app.checkScreen("setup-mushaf-sample", By.text("Does your page look like this?"))
