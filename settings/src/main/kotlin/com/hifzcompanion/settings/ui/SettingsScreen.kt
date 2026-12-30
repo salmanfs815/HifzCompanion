@@ -49,6 +49,8 @@ import com.hifzcompanion.core.domain.models.MemorizationDirection
 import com.hifzcompanion.core.domain.models.MemorizeBy
 import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.ui.ChoiceSetting
+import com.hifzcompanion.core.ui.SamplePagesScreen
+import com.hifzcompanion.core.domain.models.pageLayout
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.scheduling.ReviewHistoryStats
@@ -117,15 +119,15 @@ class SettingsViewModel @Inject constructor(
     val layoutSwitch: StateFlow<LayoutSwitchPreview?> = _layoutSwitch.asStateFlow()
 
     /** Asks first, unless there is no progress to convert. */
-    fun chooseLayout(layout: MushafType) = viewModelScope.launch {
-        val preview = switchLayout.preview(layout)
-        if (preview.memorizedPages == 0 && preview.converted.pages.isEmpty()) switchLayout(layout) else _layoutSwitch.value = preview
+    fun chooseLayout(layout: MushafType, firstPageNumber: Int = 0) = viewModelScope.launch {
+        val preview = switchLayout.preview(layout, firstPageNumber)
+        if (preview.memorizedPages == 0 && preview.converted.pages.isEmpty()) switchLayout(layout, firstPageNumber) else _layoutSwitch.value = preview
     }
 
     fun confirmLayoutSwitch() {
         val preview = _layoutSwitch.value ?: return
         _layoutSwitch.value = null
-        viewModelScope.launch { switchLayout(preview.layout) }
+        viewModelScope.launch { switchLayout(preview.layout, preview.firstPageNumber) }
     }
 
     fun cancelLayoutSwitch() { _layoutSwitch.value = null }
@@ -222,6 +224,24 @@ fun SettingsScreen(
     val state = viewModel.state.collectAsStateWithLifecycle().value
     val settings = state.settings
     val context = LocalContext.current
+    val scroll = rememberScrollState()
+    var samplesOpen by rememberSaveable { mutableStateOf(false) }
+    var shownBackup by rememberSaveable { mutableStateOf(false) }
+    if (samplesOpen) {
+        SamplePagesScreen(
+            first = settings.mushafType,
+            selected = settings.mushafType,
+            firstPageNumber = settings.pageLayout.firstPageNumber,
+            onChoose = { layout, firstPageNumber ->
+                samplesOpen = false
+                // Another number on the same pages changes nothing else, so there's nothing to ask.
+                if (layout == settings.mushafType.supportedType) viewModel.update { it.copy(firstPageNumber = firstPageNumber) }
+                else viewModel.chooseLayout(layout, firstPageNumber)
+            },
+            onClose = { samplesOpen = false }
+        )
+        return
+    }
     Scaffold(topBar = {
         TopAppBar(
             title = { FitText("Settings", maxLines = 2) },
@@ -229,14 +249,15 @@ fun SettingsScreen(
         )
     }) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).widthIn(max = 720.dp).padding(16.dp),
+            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(scroll).widthIn(max = 720.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Mushaf", style = MaterialTheme.typography.titleLarge)
+            Text("Mushaf (Quran print layout)", style = MaterialTheme.typography.titleLarge)
             MushafLayoutSection(
                 settings = settings,
                 onLayout = { viewModel.chooseLayout(it) },
-                onFirstPageNumber = { number -> viewModel.update { it.copy(firstPageNumber = number) } }
+                onFirstPageNumber = { number -> viewModel.update { it.copy(firstPageNumber = number) } },
+                onOpenSamples = { samplesOpen = true }
             )
             viewModel.layoutSwitch.collectAsStateWithLifecycle().value?.let { preview ->
                 LayoutSwitchDialog(
@@ -324,10 +345,12 @@ fun SettingsScreen(
 
             HorizontalDivider()
             val backupSection = remember { BringIntoViewRequester() }
-            if (scrollToBackup) {
+            // Once, and not again when the sample pages close.
+            if (scrollToBackup && !shownBackup) {
                 LaunchedEffect(Unit) {
                     withFrameNanos { }
                     backupSection.bringIntoView()
+                    shownBackup = true
                 }
             }
             Text("Backup & restore", style = MaterialTheme.typography.titleLarge, modifier = Modifier.bringIntoViewRequester(backupSection))

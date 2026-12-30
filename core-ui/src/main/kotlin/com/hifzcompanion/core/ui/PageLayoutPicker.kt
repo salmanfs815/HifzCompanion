@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.domain.quran.PageLayout
@@ -30,32 +35,60 @@ private val MushafType.description: String
         }
     }
 
-/** The layouts as a list to choose from, at setup. */
+/**
+ * The layouts side by side, each with a sample page, to choose from at setup. Tapping a page opens it large
+ * ([onOpenSample], see [SamplePagesScreen]); tapping the name under it chooses it.
+ */
 @Composable
-fun PageLayoutPicker(selected: MushafType, onSelect: (MushafType) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        MushafType.supported.forEach { layout ->
-            val isSelected = layout == selected.supportedType
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(layout) }
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // The row handles taps and accessibility, so the button itself is display-only.
-                RadioButton(selected = isSelected, onClick = null, modifier = Modifier.padding(horizontal = 12.dp))
+fun PageLayoutPicker(
+    selected: MushafType,
+    onSelect: (MushafType) -> Unit,
+    onOpenSample: (MushafType) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            // On a tablet the pages don't grow with the screen.
+            Modifier.widthIn(max = 520.dp).fillMaxWidth().selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            MushafType.supported.forEach { layout ->
+                val isSelected = layout == selected.supportedType
                 Column(Modifier.weight(1f)) {
-                    Text(layout.label, style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        layout.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    SampleThumbnail(layout, isSelected, onClick = { onOpenSample(layout) })
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(layout) }
+                            .padding(vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        // The column handles taps and accessibility, so the button itself is display-only.
+                        RadioButton(selected = isSelected, onClick = null)
+                        LayoutName(layout)
+                    }
                 }
             }
         }
+        Text(
+            selected.description,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
+}
+
+/** "IndoPak" over "15 lines", for narrow places. Read out as the one label it is. */
+@Composable
+internal fun LayoutName(layout: MushafType, modifier: Modifier = Modifier) {
+    FitText(
+        layout.label.replace(", ", "\n"),
+        modifier.clearAndSetSemantics { text = AnnotatedString(layout.label) },
+        style = MaterialTheme.typography.labelLarge,
+        textAlign = TextAlign.Center,
+        maxLines = 2
+    )
 }
 
 /**
@@ -75,9 +108,12 @@ fun PageNumbering(type: MushafType, layout: PageLayout, onFirstPageNumber: (Int)
             )
         }
         Text(
-            "To check it's your print: juz 30 starts on page ${layout.numberOf(layout.pagesForJuz(30).first())}.",
+            "To check it's your print: juz 30 starts on page ${layout.juz30Number}.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
+
+/** The number printed on the page where juz 30 starts, which is also the page the samples show. */
+internal val PageLayout.juz30Number: Int get() = numberOf(pagesForJuz(30).first())

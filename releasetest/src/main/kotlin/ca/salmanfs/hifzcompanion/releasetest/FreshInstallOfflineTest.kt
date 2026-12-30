@@ -46,6 +46,11 @@ class FreshInstallOfflineTest {
         app.scrollToAndTap("IndoPak, 15 lines")
         app.reach(By.textEndsWith("juz 30 starts on page 587."), "the IndoPak page numbers")
         app.checkScreen("setup-mushaf", mushaf, By.textEndsWith("juz 30 starts on page 587."))
+        // The sample page asks which number is on it. This copy is numbered from 1.
+        app.reach(By.desc("Sample page, IndoPak, 15 lines"), "the IndoPak sample page").click()
+        app.checkScreen("setup-mushaf-sample", By.text("Does your page look like this?"))
+        app.scrollToAndTap("Page 586")
+        app.reach(By.textEndsWith("juz 30 starts on page 586."), "the numbers of a copy numbered from 1")
         app.scrollToAndTap("Madinah, 15 lines")
         app.reach(By.textEndsWith("juz 30 starts on page 582."), "the Madinah page numbers")
         app.tap(By.text("Next"), "Next")

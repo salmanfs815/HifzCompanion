@@ -326,6 +326,18 @@ Not checked: every page by eye, and the look on a real phone.
 
 Peek has Madinah's text only, so a session with an IndoPak layout has no button (`PeekLayoutTest`). `MushafType.hasPageText` names the types it is for, so a type added later has none either until it gets a text of its own. The guide, setup and the store text say that peeking needs the Madinah layout. When both were merged (2026-12-29), nothing changed in how either works.
 
+# Sample pages in the mushaf picker (2026-12-29)
+
+Requested 2026-12-29: a sample page for each mushaf, small at first and large with a tap, "so user can clearly distinguish which mushaf layout they use", and Quran - Naskh as the app to read from for 15-line IndoPak. A mockup came first; **side by side** was chosen over a list with small pages.
+
+- **The page where juz 30 starts**, in all three: An-Naba begins at the top of a page in each, so the passage is the same and only the script and the lines differ. It's also the page the app already names for checking a print.
+- **Typeset, not scanned.** A scan is the publisher's artwork. The text, fonts and line breaks used are openly licensed ([CREDITS.md](CREDITS.md)). The lines, the rules between IndoPak lines and juz 30's first line in white on black follow the prints. Borders and the surah's heading are plain, and margin marks are left out.
+- **What was checked.** 15 lines: compared by eye with a scan of the Qudratullah print, and every line starts and ends at the same word. Madinah: the same, with a page of that mushaf. **13 lines: not compared with a print.** Its lines come from Open 13-line Mushaf, which read them from one.
+- **The large page asks "What number is on it?"** IndoPak copies of the same print have Al-Fatihah on page 1 or on page 2. Naming one number, as the mockup first did, made a matching copy look wrong. The answer chooses the mushaf and sets **Al-Fatihah is on**. If it's neither number, it says the copy is a different print.
+- **In Settings** the same pages open from **Compare sample pages**. Another mushaf still asks before switching, and the question names pages with the numbers of the copy. Another number on the same mushaf changes only the numbers, so nothing is asked.
+- **Quran - Naskh has the same pages.** Its page list, last public in 2018 in [quran_android](https://github.com/quran/quran_android)'s history, has 610 pages numbered 2 to 611. Every surah and juz starts on the same page as here, and 607 pages start with the same ayah; the other three differ by one. A copy numbered from 1 is told that its numbers are one higher. There is no suggestion for 13 lines, because I found no app with those pages.
+- **Size:** the three pictures add about 0.3 MB.
+
 # What the ratings mean, on the rating screens (2026-12-28)
 
 Requested 2026-12-28: an info button on the rating screen that reminds what each rating means, "because i've found that i forget that over time".
@@ -363,7 +375,7 @@ QUL needs an account to download, and `qul.tarteel.ai` can't be reached from whe
 | [mrzuser/QuranMushafPacks](https://github.com/mrzuser/QuranMushafPacks) | none stated | second copy to compare, both layouts | QUL |
 | [Sira-Labs/Arda](https://github.com/Sira-Labs/Arda) | Apache-2.0 | second source to compare, 15 lines | DigitalKhatt, not QUL |
 
-**Can it ship?** QUL's pages for both layouts give CC BY 4.0, which allows it with credit and a note of what was changed. Two of the projects state no licence of their own, so the app relies on QUL's, for data that is QUL's. The credit is in **Settings → Mushaf** and [CREDITS.md](CREDITS.md). To be sure nothing was altered on the way, download the three QUL files and run `python3 tools/page_layouts.py WORDS LAYOUT_15 LAYOUT_13 --check`: it says whether they give the same pages.
+**Can it ship?** QUL's pages for both layouts give CC BY 4.0, which allows it with credit and a note of what was changed. Two of the projects state no licence of their own, so the app relies on QUL's, for data that is QUL's. The credit is in **Settings → Mushaf (Quran print layout)** and [CREDITS.md](CREDITS.md). To be sure nothing was altered on the way, download the three QUL files and run `python3 tools/page_layouts.py WORDS LAYOUT_15 LAYOUT_13 --check`: it says whether they give the same pages.
 
 ## What was checked
 

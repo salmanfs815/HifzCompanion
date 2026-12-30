@@ -16,11 +16,11 @@ internal fun PageTextCredit() {
     val style = TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline))
     Text(
         buildAnnotatedString {
-            append("The Qur'an text and font shown by Hold to peek are by ")
+            append("The Qur'an text and fonts of the sample pages and of Hold to peek are by ")
             withLink(LinkAnnotation.Url("https://github.com/DigitalKhatt", style)) { append("DigitalKhatt") }
-            append(", with the line breaks of the 1405H Madinah print from the ")
+            append(". The Madinah pages have the line breaks of the 1405H print, from the ")
             withLink(LinkAnnotation.Url("https://qul.tarteel.ai", style)) { append("Quranic Universal Library (QUL)") }
-            append(" by Tarteel. The text was checked against ")
+            append(" by Tarteel, and their text was checked against ")
             withLink(LinkAnnotation.Url("https://tanzil.net", style)) { append("Tanzil") }
             append(".")
         },

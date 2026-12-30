@@ -6,9 +6,9 @@ Install [Hifz Companion from Google Play](https://play.google.com/store/apps/det
 
 ## Setup
 
-Hifz Companion plans and tracks your revision. With the Madinah layout you can peek at a page before you recite it, but to read or memorize, use your own mushaf (printed Qur'an). For that layout, [Quran for Android](https://play.google.com/store/apps/details?id=com.quran.labs.androidquran) is a mushaf app with the same page numbers.
+Hifz Companion plans and tracks your revision. With the Madinah layout you can peek at a page before you recite it, but to read or memorize, use your own mushaf (printed Qur'an). For that layout, [Quran for Android](https://play.google.com/store/apps/details?id=com.quran.labs.androidquran) is a mushaf app with the same page numbers. For IndoPak with 15 lines, [Quran - Naskh](https://play.google.com/store/apps/details?id=com.quran.labs.androidquran.naskh) has the same pages, numbered from 2.
 
-Setup asks which mushaf you use, so that pages and page numbers in the app match it:
+Setup asks which mushaf you use, so that pages and page numbers in the app match it. It shows a sample page of each, the one where juz 30 starts. Tap a page to see it large, and swipe or use the tabs to compare:
 
 | Layout | Print it follows | Pages | Juz 30 starts on |
 |---|---|---|---|
@@ -16,13 +16,13 @@ Setup asks which mushaf you use, so that pages and page numbers in the app match
 | IndoPak, 15 lines | Qudratullah | 610, numbered 2 to 611 | page 587 |
 | IndoPak, 13 lines | Taj Company | 847, numbered 2 to 848 | page 819 |
 
-Most IndoPak copies count the title page, so Al-Fatihah is on page 2. If yours has it on page 1, change **Al-Fatihah is on**. If juz 30 starts on another page in your copy, it's a different print and the app's pages won't match it.
+Most IndoPak copies count the title page, so Al-Fatihah is on page 2. If yours has it on page 1, change **Al-Fatihah is on**, or answer which number is on the sample page in your copy, which sets it too. If juz 30 starts on another page in your copy, it's a different print and the app's pages won't match it.
 
 Next, choose the pages you have memorized by page range, Surah, or Juz. Connecting Google Drive is optional; everything else works offline. The last step shows the plan the app worked out from your pages: how much to review each day, and the order for new memorization. You can just tap **Finish**, and change any of it later in **Settings**.
 
 ## Changing the mushaf layout
 
-Open **Settings → Mushaf** and tap **Mushaf layout**. The same page number holds different ayahs in each layout, so the app works out which of the new pages you've memorized from the ayahs on them, and tells you the result before it changes anything:
+Open **Settings → Mushaf (Quran print layout)** and tap **Mushaf layout**, or **Compare sample pages** to choose by how a page looks. The same page number holds different ayahs in each layout, so the app works out which of the new pages you've memorized from the ayahs on them, and tells you the result before it changes anything:
 
 - A page counts as memorized when you've memorized at least half of it. Pages that then hold some new ayahs, and pages left out, are listed. You can change them in **Current memorization**.
 - Each page gets the schedule and past ratings of the ayahs on it. Where it takes in parts of two pages, it follows the one that needs more work.

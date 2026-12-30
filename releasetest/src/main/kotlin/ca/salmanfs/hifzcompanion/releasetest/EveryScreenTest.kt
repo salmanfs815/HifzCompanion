@@ -114,6 +114,7 @@ class EveryScreenTest {
             app.tap(By.desc(button), button)
             app.checkScreen(button, By.text(title))
             if (button == "Settings") {
+                samplePages()
                 app.scrollTo("Backup & restore") ?: app.waitFor(By.text("Backup & restore"), "the end of Settings")
                 app.screenshot("settings-end")
                 app.scrollToAndTap("Update current memorization")
@@ -122,6 +123,18 @@ class EveryScreenTest {
             }
             app.back(dashboard, "the dashboard")
         }
+    }
+
+    /** The sample pages of the mushaf layouts, from Settings. */
+    private fun samplePages() {
+        app.scrollToAndTap("Compare sample pages")
+        val title = By.text("Does your page look like this?")
+        app.checkScreen("mushaf-samples", title, By.desc("The first page of juz 30, Madinah, 15 lines"))
+        app.tap(By.text("IndoPak, 13 lines"), "the 13-line tab")
+        app.waitFor(By.desc("The first page of juz 30, IndoPak, 13 lines"), "the 13-line sample page")
+        app.screenshot("mushaf-sample-indopak-13")
+        app.reach(By.text("Page 818"), "the question under the sample page")
+        app.back(By.text("Settings"), "Settings")
     }
 
     /**
