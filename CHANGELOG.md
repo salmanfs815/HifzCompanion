@@ -2,7 +2,7 @@
 
 All notable user-facing changes are documented here.
 
-## [Unreleased]
+## [1.4.0] - 2026-12-30
 
 ### Added
 

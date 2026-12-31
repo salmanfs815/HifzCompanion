@@ -28,6 +28,7 @@ DAILY REVISION, PLANNED FOR YOU
 • Every memorized page comes round within your review cycle, spread evenly across the days
 • Recovery work is prioritized, and a daily limit keeps the workload realistic
 • Sort today's review by priority or by page number
+• Forgot how a page starts? Hold to peek at it, with the lines of your own mushaf
 • Log extra reviews or newly memorized pages by page, surah or juz, with optional notes
 • Correct a mistaken rating from Today's activity; the schedule is recalculated automatically
 
@@ -61,6 +62,18 @@ Hifz Companion is for anyone keeping up their memorization: huffaz maintaining t
 ```
 
 Release notes from 1.3.0 on are wrapped in `<en-CA>…</en-CA>`. Earlier ones below used `<en-US>`.
+
+## Release notes for 1.4.0 (500 max)
+
+```
+<en-CA>
+• New: Hold to peek. Forgot how a page starts? Hold to see it, let go to hide it. Works offline
+• New: IndoPak mushaf layouts, 15 lines (Qudratullah) and 13 lines (Taj Company). Compare sample pages to find yours; change it any time in Settings
+• New: an info button explains what each rating does
+• Fixed: typed page numbers are now selected as you type in the log
+• Fixed: closing the app right after setup no longer loses pages
+</en-CA>
+```
 
 ## Release notes for 1.3.0 (500 max)
 
@@ -163,6 +176,6 @@ Welcome to Hifz Companion on Google Play!
 |---|---|---|
 | App icon | `icon-512.png` | 512×512 PNG, from `hifz_logo.png` |
 | Feature graphic | `feature-graphic.png` | 1024×500 PNG |
-| Phone screenshots | `screenshots/01-…08-*.png` | 1080×1920 PNG (9:16), upload in numbered order; remove the old seven first |
+| Phone screenshots | `screenshots/01-…08-*.png` | 1080×1920 PNG (9:16), upload in numbered order; remove the old ones first |
 
-The screenshots are from the v1.2.0 release build on an emulator (Android 16, 1080×2160 at 420 dpi, light theme), set up with Juz 26–30 and 40 days of sample history, with Juz 25 being memorized. `02-review.png` was retaken for v1.3.0, on Android 17 with the same data, to show the whole-surah checkbox. The raw captures are in `screenshots/raw/`; `python play-store/frame_screenshots.py` puts each on the green background under its headline (the headlines are in the script). The website uses the raw captures at half size (`docs/assets/screens/`). Retake them when the UI changes noticeably.
+The screenshots are from the v1.4.0 release build on an emulator (Android 17, 1080×2160 at 420 dpi, light theme), set up with the Madinah mushaf, Juz 26–30 and 40 days of sample history, with Juz 25 being memorized. The raw captures are in `screenshots/raw/`; `python play-store/frame_screenshots.py` puts each on the green background under its headline (the headlines are in the script). Play takes 8 at most, so the 1.4.0 set shows peeking and the mushaf layouts instead of Today's activity and Settings. The website uses raw captures at half size (`docs/assets/screens/`). Retake them when the UI changes noticeably.

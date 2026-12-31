@@ -16,11 +16,11 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 HEADLINES = {
     "01-dashboard": ("Your daily revision,", "planned for you"),
     "02-review": ("Rate each page", "in seconds"),
-    "03-weekly-summary": ("Your week", "at a glance"),
-    "04-statistics": ("See how strong", "your hifz is"),
-    "05-activity": ("Every review logged,", "and easy to correct"),
-    "06-setup-plan": ("A plan sized", "to your hifz"),
-    "07-settings": ("Tune the schedule", "to your routine"),
+    "03-peek": ("Forgot how it starts?", "Hold to peek"),
+    "04-mushaf": ("Follows the mushaf", "you use"),
+    "05-weekly-summary": ("Your week", "at a glance"),
+    "06-statistics": ("See how strong", "your hifz is"),
+    "07-setup-plan": ("A plan sized", "to your hifz"),
     "08-intro": ("Private and offline.", "No account needed."),
 }
 
