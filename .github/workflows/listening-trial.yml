@@ -67,8 +67,8 @@ jobs:
         include:
           - api-level: 34
             target: google_apis
-          # Android with 16 KB memory pages, as on newer phones.
-          - api-level: 35
+          # Android with 16 KB memory pages, as on newer phones. The API 35 image crashes in Android's own runtime.
+          - api-level: 36
             target: google_apis_ps16k
     steps:
       - uses: actions/checkout@v5

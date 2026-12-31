@@ -10,6 +10,9 @@ enum class Verdict(val text: String) { MySlip("my slip"), SaidRight("I said it r
 
 data class Place(val surah: Int, val ayah: Int, val word: Int) {
     override fun toString() = "$surah:$ayah word $word"
+
+    /** In the same ayah. */
+    fun isIn(other: Place) = surah == other.surah && ayah == other.ayah
 }
 
 /** Something Tilawa marked as a possible mistake. */
@@ -28,8 +31,12 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
     var place by mutableStateOf<Place?>(null)
         private set
     var missedSlips by mutableIntStateOf(0)
-    var marks by mutableStateOf(listOf<Mark>())
-        private set
+    private var allMarks by mutableStateOf(listOf<Mark>())
+
+    /** Where the page was left is shown only while Tilawa has no mark of its own in that ayah. It can still take its own down. */
+    val marks: List<Mark> get() = allMarks.filter { mark ->
+        mark.kind != MISFIT || mark.verdict != null || allMarks.none { it.kind != MISFIT && it.place.isIn(mark.place) }
+    }
 
     private var firstFoundMs: Long? = null
     private val lostAt = mutableListOf<Place>()
@@ -89,29 +96,28 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
     /** Tilawa's rule for what to show: confirmed, or still owed after reading on; taken down if it is settled otherwise. */
     fun onChecker(id: String, checkerState: String, due: Boolean, kind: String, at: Place) {
         if (checkerState == "confirmed" || due) {
-            marks = marks.filterNot { it.kind == MISFIT && it.verdict == null && it.place.surah == at.surah && it.place.ayah == at.ayah }
-            marks = if (marks.any { it.id == id }) marks.map { if (it.id == id) it.copy(kind = kind, place = at) else it }
-            else marks + Mark(id, kind, at)
+            allMarks = if (allMarks.any { it.id == id }) allMarks.map { if (it.id == id) it.copy(kind = kind, place = at) else it }
+            else allMarks + Mark(id, kind, at)
         } else if (checkerState != "suspected") {
-            marks = marks.filter { it.id != id }
+            allMarks = allMarks.filter { it.id != id }
         }
     }
 
     /** Tilawa went to [heardAs], off the page, over words said at [slip], and the take starts over. */
     fun onAway(slip: Place?, heardAs: Place, heardMs: Long) {
         startedOver += slip to heardAs
-        if (slip != null && marks.none { it.place.surah == slip.surah && it.place.ayah == slip.ayah }) marks = marks + Mark("away-$heardMs", MISFIT, slip)
+        if (slip != null && allMarks.none { it.kind == MISFIT && it.place.isIn(slip) }) allMarks = allMarks + Mark("away-$heardMs", MISFIT, slip)
     }
 
     /** The last time it went off the page was the reciter reading on into the next surah. */
     fun wasReadingOn() {
         val (slip, _) = startedOver.removeLastOrNull() ?: return
-        marks = marks.filterNot { it.kind == MISFIT && it.verdict == null && it.place == slip }
+        allMarks = allMarks.filterNot { it.kind == MISFIT && it.verdict == null && it.place == slip }
     }
 
     /** Tapping the same answer again takes it back. */
     fun judge(id: String, verdict: Verdict) {
-        marks = marks.map { if (it.id == id) it.copy(verdict = if (it.verdict == verdict) null else verdict) else it }
+        allMarks = allMarks.map { if (it.id == id) it.copy(verdict = if (it.verdict == verdict) null else verdict) else it }
     }
 
     fun report(recitedMs: Long, finishMs: Long, batteryAfter: Battery?, memoryMb: Int?): String = buildString {

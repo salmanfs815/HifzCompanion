@@ -11,7 +11,7 @@ adb install -t "$1/debug/listeningtrial-debug.apk" || exit 1
 adb install -t "$1/androidTest/debug/listeningtrial-debug-androidTest.apk" || exit 1
 for attempt in 1 2 3; do
   adb shell am instrument -w -r "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > instrument.txt
-  # The Android 15 image at times falls over inside Android's own runtime. Only then, and only if no test failed, again.
+  # The Android images with 16 KB pages at times fall over inside Android's own runtime. Only then, and only if no test failed, again.
   grep -q "Process crashed" instrument.txt && ! grep -q "STATUS_CODE: -[12]" instrument.txt || break
   sleep 5; adb logcat -d -b crash > runtime.txt
   tail -n +"$((${seen:-0} + 1))" runtime.txt | grep -A60 "Cmdline: $PKG" | grep "name: Profile Saver\|#00 .*/libart.so" > /dev/null || break
