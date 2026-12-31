@@ -139,6 +139,26 @@ class SchedulerUpgradeAndSpreadTest {
         assertEquals(today.plusDays(5), repository.progress.value.getValue(5).nextReviewDate)
     }
 
+    /** Before, each page was saved on its own, so closing the app while it saved lost the rest of the changes. */
+    @Test
+    fun currentMemorizationIsSavedAtOnce() = runTest {
+        val legacySuggestion = Progress(50, QueueType.NEW, 0, today, null, null)
+        val memory = MemoryRepository((1..20).map { longTerm(it, today.plusDays(1), today.minusDays(1)) } + legacySuggestion)
+        val saves = mutableListOf<Pair<List<Int>, List<Int>>>()
+        val repository = object : HifzRepository by memory {
+            override suspend fun saveMemorization(changed: List<Progress>, removed: List<Int>) {
+                saves += changed.map { it.unitId } to removed
+            }
+            override suspend fun updateProgress(progress: Progress) = error("saved on its own")
+            override suspend fun deleteProgressAndHistory(unitId: Int) = error("deleted on its own")
+        }
+        UpdateMemorizationStatusUseCase(repository, MemorySettings(UserSettings(onboardingCompleted = true)), HifzScheduler())((11..30).toList())
+
+        val (changed, removed) = saves.single()
+        assertEquals((21..30).toList() + 50, changed.sorted())
+        assertEquals((1..10).toList(), removed.sorted())
+    }
+
     @Test
     fun onboardingAWholeQuranSpreadsAboutFortyPagesADay() = runTest {
         val repository = MemoryRepository(emptyList())
@@ -203,6 +223,10 @@ private class MemoryRepository(initial: List<Progress>) : HifzRepository {
         recordReview(it.next.unitId, it.result, it.date, it.type, it.durationSeconds, it.notes)
     }
     override fun getReviewCountForDate(date: LocalDate): Flow<Int> = flowOf(0)
+    override suspend fun saveMemorization(changed: List<Progress>, removed: List<Int>) {
+        changed.forEach { updateProgress(it) }
+        removed.forEach { deleteProgressAndHistory(it) }
+    }
     override suspend fun deleteProgressAndHistory(unitId: Int) { progress.update { it - unitId } }
 }
 

@@ -13,6 +13,7 @@ import com.hifzcompanion.core.domain.models.UserSettings
 import com.hifzcompanion.core.domain.models.pageLayout
 import com.hifzcompanion.core.domain.usecase.InitializeUserProgressUseCase
 import com.hifzcompanion.core.domain.usecase.SwitchLayoutUseCase
+import com.hifzcompanion.core.domain.usecase.UpdateMemorizationStatusUseCase
 import com.hifzcompanion.scheduler.HifzScheduler
 import com.hifzcompanion.scheduler.models.Progress
 import com.hifzcompanion.scheduler.models.QueueType
@@ -48,6 +49,11 @@ class LayoutSwitchTest {
         val backups = BackupRepositoryImpl(dao, settings)
 
         init { phones += this }
+
+        fun failDeletingPage(page: Int) = database.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER fail_delete BEFORE DELETE ON user_pages WHEN OLD.pageId = $page BEGIN SELECT RAISE(ABORT, 'closed'); END"
+        )
+        fun allowDeletingPages() = database.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_delete")
 
         suspend fun memorized() = repository.getAllProgress().first().filter { it.active }.map { it.unitId }.sorted()
 
@@ -158,5 +164,25 @@ class LayoutSwitchTest {
         assertEquals(listOf(603, 604), phone.memorized())
         assertEquals(listOf(603, 604), phone.dao.getAllUserPagesSnapshot().map { it.pageId })
         assertTrue(phone.settings.getUserSettings().first().onboardingCompleted)
+    }
+
+    @Test
+    fun currentMemorizationIsSavedWholeOrNotAtAll() = runBlocking {
+        val phone = Phone("memorization")
+        phone.memorizeJuzAmma()
+        val pages = phone.dao.getAllUserPagesSnapshot()
+        val reviews = phone.dao.getAllReviewEventsSnapshot()
+        val update = UpdateMemorizationStatusUseCase(phone.repository, phone.settings, HifzScheduler())
+
+        // Saving fails at the last page it deletes, as if the app were closed there: nothing has changed.
+        phone.failDeletingPage(604)
+        assertTrue(runCatching { update((1..581).toList()) }.isFailure)
+        assertEquals(pages, phone.dao.getAllUserPagesSnapshot())
+        assertEquals(reviews, phone.dao.getAllReviewEventsSnapshot())
+
+        phone.allowDeletingPages()
+        update((1..581).toList())
+        assertEquals((1..581).toList(), phone.memorized())
+        assertTrue(phone.dao.getAllReviewEventsSnapshot().isEmpty())
     }
 }

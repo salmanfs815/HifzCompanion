@@ -265,6 +265,10 @@ private class LayeredStore(settings: UserSettingsRepository) {
             recordReview(it.next.unitId, it.result, it.date, it.type, it.durationSeconds, it.notes)
         }
         override fun getReviewCountForDate(date: LocalDate): Flow<Int> = flowOf(0)
+        override suspend fun saveMemorization(changed: List<Progress>, removed: List<Int>) {
+            changed.forEach { updateProgress(it) }
+            removed.forEach { deleteProgressAndHistory(it) }
+        }
         override suspend fun deleteProgressAndHistory(unitId: Int) {
             rows().update { it - unitId }
             reviews().update { all -> all.filter { it.pageId != unitId } }

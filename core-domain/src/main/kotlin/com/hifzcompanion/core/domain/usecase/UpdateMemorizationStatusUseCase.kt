@@ -33,31 +33,28 @@ class UpdateMemorizationStatusUseCase @Inject constructor(
         val config = settings.toSchedulerConfig()
         val firstReviews = scheduler.spreadFirstReviews(newlyMemorized, remaining, today, config)
 
-        existing.values.forEach { progress ->
+        val changed = existing.values.mapNotNull { progress ->
             when {
-                progress.unitId in newlyMemorized ->
-                    repository.updateProgress(progress.asMemorized(today, firstReviews[progress.unitId] ?: today))
-                progress.unitId !in selected && progress.active && progress.dateMemorized != null ->
-                    repository.deleteProgressAndHistory(progress.unitId)
-                progress.unitId !in selected && progress.active ->
-                    repository.updateProgress(progress.copy(active = false))
+                progress.unitId in newlyMemorized -> progress.asMemorized(today, firstReviews[progress.unitId] ?: today)
+                progress.unitId !in selected && progress.active && progress.dateMemorized == null -> progress.copy(active = false)
+                else -> null
             }
         }
-
-        (selected - existing.keys).forEach { page ->
-            repository.updateProgress(
-                Progress(
-                    unitId = page,
-                    queueType = QueueType.LONG_TERM,
-                    currentStep = 0,
-                    nextReviewDate = firstReviews[page] ?: today,
-                    lastReviewDate = null,
-                    lastResult = null,
-                    stage = SchedulerStage.ROTATING,
-                    dateMemorized = today
-                )
+        val removed = existing.values.filter { it.unitId !in selected && it.active && it.dateMemorized != null }.map { it.unitId }
+        val added = (selected - existing.keys).map { page ->
+            Progress(
+                unitId = page,
+                queueType = QueueType.LONG_TERM,
+                currentStep = 0,
+                nextReviewDate = firstReviews[page] ?: today,
+                lastReviewDate = null,
+                lastResult = null,
+                stage = SchedulerStage.ROTATING,
+                dateMemorized = today
             )
         }
+        // All at once: closing the app while it saves must not leave only some of the changes.
+        repository.saveMemorization(changed + added, removed)
     }
 
     private fun Progress.asMemorized(today: LocalDate, firstReview: LocalDate) = copy(

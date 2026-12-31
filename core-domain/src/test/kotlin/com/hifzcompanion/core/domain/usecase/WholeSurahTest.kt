@@ -162,5 +162,6 @@ private class SavingRepository(initial: List<Progress>) : HifzRepository {
     ) = error("saved outside recordReviews")
     override suspend fun recordReviews(reviews: List<PageReview>) { saves += reviews }
     override fun getReviewCountForDate(date: LocalDate): Flow<Int> = flowOf(0)
+    override suspend fun saveMemorization(changed: List<Progress>, removed: List<Int>) = error("saved outside recordReviews")
     override suspend fun deleteProgressAndHistory(unitId: Int) = Unit
 }

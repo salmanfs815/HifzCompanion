@@ -27,6 +27,9 @@ interface HifzRepository {
      * layout: all of them, or none if saving fails.
      */
     suspend fun saveFirstProgress(progress: List<Progress>)
+
+    /** Saves [changed] and deletes the pages in [removed] with their reviews: all of it, or nothing if saving fails. */
+    suspend fun saveMemorization(changed: List<Progress>, removed: List<Int>)
     suspend fun recordReview(
         unitId: Int,
         result: ReviewResult,
