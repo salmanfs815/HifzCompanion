@@ -139,6 +139,26 @@ class SchedulerUpgradeAndSpreadTest {
         assertEquals(today.plusDays(5), repository.progress.value.getValue(5).nextReviewDate)
     }
 
+    /** Before, each page was saved on its own, so closing the app while it saved lost the rest of the changes. */
+    @Test
+    fun currentMemorizationIsSavedAtOnce() = runTest {
+        val legacySuggestion = Progress(50, QueueType.NEW, 0, today, null, null)
+        val memory = MemoryRepository((1..20).map { longTerm(it, today.plusDays(1), today.minusDays(1)) } + legacySuggestion)
+        val saves = mutableListOf<Pair<List<Int>, List<Int>>>()
+        val repository = object : HifzRepository by memory {
+            override suspend fun saveMemorization(changed: List<Progress>, removed: List<Int>) {
+                saves += changed.map { it.unitId } to removed
+            }
+            override suspend fun updateProgress(progress: Progress) = error("saved on its own")
+            override suspend fun deleteProgressAndHistory(unitId: Int) = error("deleted on its own")
+        }
+        UpdateMemorizationStatusUseCase(repository, MemorySettings(UserSettings(onboardingCompleted = true)), HifzScheduler())((11..30).toList())
+
+        val (changed, removed) = saves.single()
+        assertEquals((21..30).toList() + 50, changed.sorted())
+        assertEquals((1..10).toList(), removed.sorted())
+    }
+
     @Test
     fun onboardingAWholeQuranSpreadsAboutFortyPagesADay() = runTest {
         val repository = MemoryRepository(emptyList())
@@ -154,6 +174,29 @@ class SchedulerUpgradeAndSpreadTest {
         assertEquals(604, settings.value.value.schedulerSettingsBasisPages)
         assertEquals(CURRENT_SCHEDULE_VERSION, settings.value.value.scheduleVersion)
     }
+
+    /** Before, setup counted as finished first, so closing the app while it saved lost the rest of the pages. */
+    @Test
+    fun setupIsOnlyFinishedOnceEveryPageIsSaved() = runTest {
+        val repository = MemoryRepository(emptyList())
+        val settings = MemorySettings(UserSettings())
+        val savedWhenFinished = mutableListOf<Int>()
+        val closing = object : UserSettingsRepository by settings {
+            override suspend fun updateUserSettings(settings: UserSettings) {
+                savedWhenFinished += repository.progress.value.size
+                throw InterruptedException("closed")
+            }
+        }
+        val pages = (1..604).toList()
+        runCatching { InitializeUserProgressUseCase(repository, closing, HifzScheduler())(UserSettings(), pages) }
+        assertEquals(listOf(604), savedWhenFinished)
+        assertEquals(false, settings.value.value.onboardingCompleted)
+
+        // Asked again, other answers replace the pages saved the first time.
+        InitializeUserProgressUseCase(repository, settings, HifzScheduler())(UserSettings(), listOf(1, 2))
+        assertEquals(setOf(1, 2), repository.progress.value.keys)
+        assertTrue(settings.value.value.onboardingCompleted)
+    }
 }
 
 private class MemorySettings(initial: UserSettings) : UserSettingsRepository {
@@ -165,6 +208,7 @@ private class MemorySettings(initial: UserSettings) : UserSettingsRepository {
 private class MemoryRepository(initial: List<Progress>) : HifzRepository {
     override fun inLayout(layout: MushafType): HifzRepository = this
     override suspend fun saveLayoutChanges(changes: LayoutChanges) = Unit
+    override suspend fun saveFirstProgress(progress: List<Progress>) { this.progress.value = progress.associateBy { it.unitId } }
     val progress = MutableStateFlow(initial.associateBy { it.unitId })
     override fun getAllProgress(): Flow<List<Progress>> = progress.map { it.values.toList() }
     override fun getProgress(unitId: Int): Flow<Progress?> = progress.map { it[unitId] }
@@ -179,6 +223,10 @@ private class MemoryRepository(initial: List<Progress>) : HifzRepository {
         recordReview(it.next.unitId, it.result, it.date, it.type, it.durationSeconds, it.notes)
     }
     override fun getReviewCountForDate(date: LocalDate): Flow<Int> = flowOf(0)
+    override suspend fun saveMemorization(changed: List<Progress>, removed: List<Int>) {
+        changed.forEach { updateProgress(it) }
+        removed.forEach { deleteProgressAndHistory(it) }
+    }
     override suspend fun deleteProgressAndHistory(unitId: Int) { progress.update { it - unitId } }
 }
 

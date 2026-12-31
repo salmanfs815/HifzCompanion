@@ -157,8 +157,8 @@ fun OnboardingScreen(
                             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
                         }
                     } else {
-                        Button(onClick = { viewModel.completeOnboarding() }) {
-                            Text("Finish")
+                        Button(onClick = { viewModel.completeOnboarding() }, enabled = !uiState.isBusy) {
+                            Text(if (uiState.isBusy) "Saving…" else "Finish")
                         }
                     }
                 }

@@ -11,7 +11,10 @@ import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.domain.models.ReviewType
 import com.hifzcompanion.core.domain.models.UserSettings
 import com.hifzcompanion.core.domain.models.pageLayout
+import com.hifzcompanion.core.domain.usecase.InitializeUserProgressUseCase
 import com.hifzcompanion.core.domain.usecase.SwitchLayoutUseCase
+import com.hifzcompanion.core.domain.usecase.UpdateMemorizationStatusUseCase
+import com.hifzcompanion.scheduler.HifzScheduler
 import com.hifzcompanion.scheduler.models.Progress
 import com.hifzcompanion.scheduler.models.QueueType
 import com.hifzcompanion.scheduler.models.ReviewResult
@@ -46,6 +49,11 @@ class LayoutSwitchTest {
         val backups = BackupRepositoryImpl(dao, settings)
 
         init { phones += this }
+
+        fun failDeletingPage(page: Int) = database.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER fail_delete BEFORE DELETE ON user_pages WHEN OLD.pageId = $page BEGIN SELECT RAISE(ABORT, 'closed'); END"
+        )
+        fun allowDeletingPages() = database.openHelper.writableDatabase.execSQL("DROP TRIGGER fail_delete")
 
         suspend fun memorized() = repository.getAllProgress().first().filter { it.active }.map { it.unitId }.sorted()
 
@@ -129,5 +137,52 @@ class LayoutSwitchTest {
         other.switchLayout(MushafType.MADINAH)
         assertEquals(3, other.backups.createSnapshot().version)
         assertEquals((582..604).toList(), other.memorized())
+
+        // The numbering of the copy comes back too, here and from a backup made meanwhile.
+        val third = Phone("third")
+        third.backups.restoreSnapshot(other.backups.createSnapshot())
+        for (restored in listOf(other, third)) {
+            assertEquals(MushafType.MADINAH, restored.settings.getUserSettings().first().mushafType)
+            restored.switchLayout(MushafType.INDOPAK_15)
+            assertEquals(1, restored.settings.getUserSettings().first().pageLayout.firstPageNumber)
+        }
+        // Restoring a backup without it forgets it.
+        third.settings.updateUserSettings(UserSettings(onboardingCompleted = true))
+        assertEquals(emptyMap<MushafType, Int>(), third.settings.getUserSettings().first().otherFirstPageNumbers)
+    }
+
+    @Test
+    fun setupReplacesPagesLeftFromOneThatWasInterrupted() = runBlocking {
+        val phone = Phone("setup")
+        val initialize = InitializeUserProgressUseCase(phone.repository, phone.settings, HifzScheduler())
+        initialize(UserSettings(mushafType = MushafType.INDOPAK_13), (1..847).toList())
+        assertEquals((1..847).toList(), phone.memorized())
+
+        // As when the app was closed just before setup counted as finished, then other answers.
+        phone.settings.updateUserSettings(UserSettings())
+        initialize(UserSettings(), listOf(603, 604))
+        assertEquals(listOf(603, 604), phone.memorized())
+        assertEquals(listOf(603, 604), phone.dao.getAllUserPagesSnapshot().map { it.pageId })
+        assertTrue(phone.settings.getUserSettings().first().onboardingCompleted)
+    }
+
+    @Test
+    fun currentMemorizationIsSavedWholeOrNotAtAll() = runBlocking {
+        val phone = Phone("memorization")
+        phone.memorizeJuzAmma()
+        val pages = phone.dao.getAllUserPagesSnapshot()
+        val reviews = phone.dao.getAllReviewEventsSnapshot()
+        val update = UpdateMemorizationStatusUseCase(phone.repository, phone.settings, HifzScheduler())
+
+        // Saving fails at the last page it deletes, as if the app were closed there: nothing has changed.
+        phone.failDeletingPage(604)
+        assertTrue(runCatching { update((1..581).toList()) }.isFailure)
+        assertEquals(pages, phone.dao.getAllUserPagesSnapshot())
+        assertEquals(reviews, phone.dao.getAllReviewEventsSnapshot())
+
+        phone.allowDeletingPages()
+        update((1..581).toList())
+        assertEquals((1..581).toList(), phone.memorized())
+        assertTrue(phone.dao.getAllReviewEventsSnapshot().isEmpty())
     }
 }

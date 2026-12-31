@@ -193,6 +193,7 @@ private class TodaySettings(initial: UserSettings) : UserSettingsRepository {
 private class TodayRepository(initial: List<Progress>) : HifzRepository {
     override fun inLayout(layout: MushafType): HifzRepository = this
     override suspend fun saveLayoutChanges(changes: LayoutChanges) = Unit
+    override suspend fun saveFirstProgress(progress: List<Progress>) { this.progress.value = progress.associateBy { it.unitId } }
     val progress = MutableStateFlow(initial.associateBy { it.unitId })
     private val events = MutableStateFlow<List<Pair<Int, LocalDate>>>(emptyList())
 
@@ -223,6 +224,10 @@ private class TodayRepository(initial: List<Progress>) : HifzRepository {
     override fun getReviewCountForDate(date: LocalDate): Flow<Int> =
         events.map { list -> list.filter { it.second == date }.map { it.first }.distinct().size }
 
+    override suspend fun saveMemorization(changed: List<Progress>, removed: List<Int>) {
+        changed.forEach { updateProgress(it) }
+        removed.forEach { deleteProgressAndHistory(it) }
+    }
     override suspend fun deleteProgressAndHistory(unitId: Int) { progress.update { it - unitId } }
 
 }

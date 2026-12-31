@@ -27,6 +27,8 @@ class UserSettingsRepositoryImpl @Inject constructor(
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val MUSHAF_TYPE = stringPreferencesKey("mushaf_type")
         val FIRST_PAGE_NUMBER = intPreferencesKey("first_page_number")
+        /** Al-Fatihah's page number in the layouts used before; absent for the usual one. */
+        val OTHER_FIRST_PAGE_NUMBERS = MushafType.supported.associateWith { intPreferencesKey("first_page_number_${it.name}") }
         /** No longer used; removed from saved settings on the next write. */
         val LEGACY_MEMORIZATION_ORDER = stringPreferencesKey("memorization_order")
         /** Settings the scheduler now derives itself; removed from saved settings on the next write. */
@@ -72,6 +74,7 @@ class UserSettingsRepositoryImpl @Inject constructor(
                 onboardingCompleted = preferences[Keys.ONBOARDING_COMPLETED] ?: false,
                 mushafType = MushafType.valueOf(preferences[Keys.MUSHAF_TYPE] ?: MushafType.MADINAH.name),
                 firstPageNumber = preferences[Keys.FIRST_PAGE_NUMBER] ?: 0,
+                otherFirstPageNumbers = Keys.OTHER_FIRST_PAGE_NUMBERS.mapNotNull { (type, key) -> preferences[key]?.let { type to it } }.toMap(),
                 reviewOrder = enumValueOrDefault(preferences[Keys.REVIEW_ORDER], ReviewOrder.OLDEST_FIRST),
                 rotationDays = preferences[Keys.ROTATION_DAYS] ?: 14,
                 dailyGoal = preferences[Keys.DAILY_GOAL] ?: 0,
@@ -104,6 +107,9 @@ class UserSettingsRepositoryImpl @Inject constructor(
             preferences[Keys.ONBOARDING_COMPLETED] = settings.onboardingCompleted
             preferences[Keys.MUSHAF_TYPE] = settings.mushafType.name
             preferences[Keys.FIRST_PAGE_NUMBER] = settings.firstPageNumber
+            Keys.OTHER_FIRST_PAGE_NUMBERS.forEach { (type, key) ->
+                settings.otherFirstPageNumbers[type]?.let { preferences[key] = it } ?: preferences.remove(key)
+            }
             preferences.remove(Keys.LEGACY_MEMORIZATION_ORDER)
             Keys.LEGACY_KEYS.forEach { preferences.remove(it) }
             preferences[Keys.REVIEW_ORDER] = settings.reviewOrder.name

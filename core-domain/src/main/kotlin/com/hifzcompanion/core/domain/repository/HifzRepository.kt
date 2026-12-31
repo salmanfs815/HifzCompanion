@@ -21,6 +21,15 @@ interface HifzRepository {
     suspend fun getReviewEventsSnapshot(unitId: Int): List<ReviewRecord>
     suspend fun updateReviewEventQuality(eventId: Int, result: ReviewResult)
     suspend fun updateProgress(progress: Progress)
+
+    /**
+     * Saves the pages chosen at setup, in place of any left by a setup that was interrupted, in every
+     * layout: all of them, or none if saving fails.
+     */
+    suspend fun saveFirstProgress(progress: List<Progress>)
+
+    /** Saves [changed] and deletes the pages in [removed] with their reviews: all of it, or nothing if saving fails. */
+    suspend fun saveMemorization(changed: List<Progress>, removed: List<Int>)
     suspend fun recordReview(
         unitId: Int,
         result: ReviewResult,

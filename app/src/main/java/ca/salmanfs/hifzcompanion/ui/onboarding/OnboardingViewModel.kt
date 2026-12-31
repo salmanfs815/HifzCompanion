@@ -8,6 +8,7 @@ import com.hifzcompanion.core.domain.models.MemorizationDirection
 import com.hifzcompanion.core.domain.models.MemorizeBy
 import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.domain.models.pageLayout
+import com.hifzcompanion.core.domain.models.withLayout
 import com.hifzcompanion.core.domain.quran.LayoutConversion
 import com.hifzcompanion.core.domain.quran.PageLayout
 import com.hifzcompanion.core.domain.quran.PageLayouts
@@ -36,6 +37,8 @@ data class OnboardingUiState(
     val mushafType: MushafType = MushafType.MADINAH,
     /** The number on Al-Fatihah's page; 0 for the layout's usual one. */
     val firstPageNumber: Int = 0,
+    /** The same for the layouts chosen before this one, for going back to them. */
+    val otherFirstPageNumbers: Map<MushafType, Int> = emptyMap(),
     val memorizedPages: List<Int> = emptyList(),
     /** The review plan the selected pages give, e.g. "About 41 pages a day, all 30 juz every 15 days". */
     val reviewPlan: String = "",
@@ -54,7 +57,8 @@ data class OnboardingUiState(
     val message: String? = null
 ) {
     /** The settings chosen so far, apart from those the plan step sets. */
-    val layoutSettings: UserSettings get() = UserSettings(mushafType = mushafType, firstPageNumber = firstPageNumber)
+    val layoutSettings: UserSettings
+        get() = UserSettings(mushafType = mushafType, firstPageNumber = firstPageNumber, otherFirstPageNumbers = otherFirstPageNumbers)
     val layout: PageLayout get() = layoutSettings.pageLayout
 }
 
@@ -138,7 +142,10 @@ class OnboardingViewModel @Inject constructor(
         _uiState.update { state ->
             if (type == state.mushafType) return@update state
             val pages = LayoutConversion(state.layout, PageLayouts.of(type)).memorizedPages(state.memorizedPages).pages
-            state.copy(mushafType = type, firstPageNumber = 0).withPages(pages)
+            val chosen = state.layoutSettings.withLayout(type)
+            state.copy(
+                mushafType = type, firstPageNumber = chosen.firstPageNumber, otherFirstPageNumbers = chosen.otherFirstPageNumbers
+            ).withPages(pages)
         }
     }
 
@@ -175,6 +182,8 @@ class OnboardingViewModel @Inject constructor(
     }
 
     fun completeOnboarding() {
+        if (_uiState.value.isBusy) return
+        _uiState.update { it.copy(isBusy = true) }
         viewModelScope.launch {
             val state = _uiState.value
             initializeUserProgressUseCase(

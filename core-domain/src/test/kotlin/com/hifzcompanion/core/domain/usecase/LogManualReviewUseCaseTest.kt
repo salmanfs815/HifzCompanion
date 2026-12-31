@@ -100,6 +100,7 @@ private class FakeSettingsRepository(private val settings: UserSettings = UserSe
 private class FakeHifzRepository(vararg initial: Progress) : HifzRepository {
     override fun inLayout(layout: MushafType): HifzRepository = this
     override suspend fun saveLayoutChanges(changes: LayoutChanges) = Unit
+    override suspend fun saveFirstProgress(progress: List<Progress>) { this.progress.value = progress.associateBy { it.unitId } }
     val progress = MutableStateFlow(initial.associateBy { it.unitId })
     val events = mutableListOf<ReviewRecord>()
 
@@ -121,6 +122,10 @@ private class FakeHifzRepository(vararg initial: Progress) : HifzRepository {
         recordReview(it.next.unitId, it.result, it.date, it.type, it.durationSeconds, it.notes)
     }
     override fun getReviewCountForDate(date: LocalDate): Flow<Int> = flowOf(0)
+    override suspend fun saveMemorization(changed: List<Progress>, removed: List<Int>) {
+        changed.forEach { updateProgress(it) }
+        removed.forEach { deleteProgressAndHistory(it) }
+    }
     override suspend fun deleteProgressAndHistory(unitId: Int) {
         progress.update { it - unitId }
         events.removeAll { it.pageId == unitId }

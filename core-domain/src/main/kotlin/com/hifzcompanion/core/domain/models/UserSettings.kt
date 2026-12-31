@@ -13,6 +13,8 @@ data class UserSettings(
     val mushafType: MushafType = MushafType.MADINAH,
     /** The number on Al-Fatihah's page in the user's copy; 0 for the layout's usual one. */
     val firstPageNumber: Int = 0,
+    /** The same for the layouts used before, for switching back to them ([withLayout]). */
+    val otherFirstPageNumbers: Map<MushafType, Int> = emptyMap(),
     val reviewOrder: ReviewOrder = ReviewOrder.OLDEST_FIRST,
     /** Review cycle: every long-term page comes up at least once in this many days. */
     val rotationDays: Int = 14,
@@ -96,6 +98,18 @@ enum class MushafType(val label: String) {
 /** The pages of the user's mushaf, numbered as in their copy. */
 val UserSettings.pageLayout: PageLayout
     get() = PageLayouts.of(mushafType, firstPageNumber.takeIf { it > 0 } ?: mushafType.usualFirstPageNumber)
+
+/** The number on Al-Fatihah's page when [layout] was last used; 0 for its usual one. */
+fun UserSettings.firstPageNumberIn(layout: MushafType): Int =
+    if (layout.supportedType == mushafType.supportedType) firstPageNumber else otherFirstPageNumbers[layout.supportedType] ?: 0
+
+/** [layout] with its page numbers as they were when it was last used, keeping those of the layout in use now. */
+fun UserSettings.withLayout(layout: MushafType): UserSettings = copy(
+    mushafType = layout,
+    firstPageNumber = firstPageNumberIn(layout),
+    otherFirstPageNumbers = (otherFirstPageNumbers + (mushafType.supportedType to firstPageNumber))
+        .filter { (type, number) -> number > 0 && type != layout.supportedType }
+)
 
 @Serializable
 enum class ReviewOrder { OLDEST_FIRST, NEWEST_FIRST, PAGE_ORDER }

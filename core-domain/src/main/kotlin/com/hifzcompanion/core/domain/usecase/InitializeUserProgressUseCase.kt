@@ -21,6 +21,24 @@ class InitializeUserProgressUseCase @Inject constructor(
     suspend operator fun invoke(settings: UserSettings, memorizedPageIds: List<Int>) {
         val today = LocalDate.now()
         val pages = memorizedPageIds.filter { it in settings.pageLayout.pages }.distinct()
+        // First reviews spread over the review cycle instead of all due on day one.
+        val firstReviews = scheduler.spreadFirstReviews(pages, emptyList(), today, settings.toSchedulerConfig())
+        // The pages first, all at once: if the app is closed before the settings are saved, setup hasn't
+        // finished and is asked again, instead of opening with some of the pages missing.
+        hifzRepository.inLayout(settings.mushafType).saveFirstProgress(
+            pages.map { pageId ->
+                Progress(
+                    unitId = pageId,
+                    queueType = QueueType.LONG_TERM,
+                    stage = SchedulerStage.ROTATING,
+                    currentStep = 0,
+                    nextReviewDate = firstReviews[pageId] ?: today,
+                    lastReviewDate = null,
+                    lastResult = null,
+                    dateMemorized = today
+                )
+            }
+        )
         userSettingsRepository.updateUserSettings(
             settings.copy(
                 onboardingCompleted = true,
@@ -32,23 +50,5 @@ class InitializeUserProgressUseCase @Inject constructor(
                 schedulerSettingsChangedOn = today.toString()
             )
         )
-
-        // First reviews spread over the review cycle instead of all due on day one.
-        val firstReviews = scheduler.spreadFirstReviews(pages, emptyList(), today, settings.toSchedulerConfig())
-        val repository = hifzRepository.inLayout(settings.mushafType)
-        pages.forEach { pageId ->
-            repository.updateProgress(
-                Progress(
-                    unitId = pageId,
-                    queueType = QueueType.LONG_TERM,
-                    stage = SchedulerStage.ROTATING,
-                    currentStep = 0,
-                    nextReviewDate = firstReviews[pageId] ?: today,
-                    lastReviewDate = null,
-                    lastResult = null,
-                    dateMemorized = today
-                )
-            )
-        }
     }
 }
