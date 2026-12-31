@@ -11,20 +11,13 @@ import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.tilawa.Microphone
-import dev.tilawa.Passage
-import dev.tilawa.SessionPolicy
 import dev.tilawa.Tilawa
-import dev.tilawa.TilawaEvent
 import dev.tilawa.TilawaOptions
-import dev.tilawa.TilawaSession
-import dev.tilawa.WordRef
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -55,9 +48,10 @@ class Trial(private val context: Context) {
         private set
 
     private var tilawa: Tilawa? = null
-    private var session: TilawaSession? = null
-    private var microphone: Microphone? = null
-    private var collecting: Job? = null
+    private var listening: Listening? = null
+    private var recorder: Recorder? = null
+    private var hearing: Job? = null
+    private var stopped: String? = null
     private var startedAt = 0L
     /** The finished take's report, rewritten when a mark is answered later. */
     private var finished: (() -> String)? = null
@@ -104,66 +98,47 @@ class Trial(private val context: Context) {
     fun listen(page: Int, tellThePage: Boolean) {
         scope.launch {
             val opened = begin(page, tellThePage) ?: return@launch
-            try {
-                microphone = opened.listen()
+            val microphone = try {
+                Recorder()
             } catch (e: Exception) {
                 abandon("Couldn't use the microphone: ${e.message}")
+                return@launch
+            }
+            recorder = microphone
+            hearing = scope.launch {
+                try {
+                    for (audio in microphone.audio) opened.hear(audio)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    microphone.stop()
+                    stopped = e.message ?: e.toString()
+                    status = "Tilawa stopped: $stopped"
+                }
             }
         }
     }
 
-    /** Opens a take without a microphone; the test pushes its own audio into the session this returns. */
-    suspend fun begin(page: Int, tellThePage: Boolean, stayOnPage: Boolean = tellThePage): TilawaSession? {
+    /** Opens a take without a microphone; the test lets what this returns hear its own audio. */
+    suspend fun begin(page: Int, tellThePage: Boolean, startOver: Boolean = true): Listening? {
         val engine = tilawa ?: return null
         if (phase != Phase.Ready) return null
         phase = Phase.Listening
         status = "The screen stays on. Leaving this screen ends the take"
         finished = null
+        stopped = null
         val current = Take(page, tellThePage, battery())
         take = current
         return try {
-            val opened = if (tellThePage) {
-                val passage = Pages.passageFrom(page)
-                engine.startMemorization(
-                    Passage(passage.surah, passage.first, passage.last),
-                    // The change build.gradle.kts makes to Tilawa's engine.
-                    SessionPolicy(extra = mapOf("refinements" to mapOf("stayInPassage" to stayOnPage))),
-                )
-            } else {
-                engine.startFreeRecitation()
+            Listening.start(engine, current, startOver).also {
+                listening = it
+                startedAt = SystemClock.elapsedRealtime()
             }
-            session = opened
-            startedAt = SystemClock.elapsedRealtime()
-            // Undispatched: collecting has to start before the first audio.
-            collecting = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                try {
-                    opened.events.collect { show(current, it) }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    status = "Tilawa stopped: ${e.message}"
-                }
-            }
-            opened
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             abandon("Couldn't start listening: ${e.message}")
             null
-        }
-    }
-
-    private fun show(current: Take, event: TilawaEvent) {
-        when (event) {
-            is TilawaEvent.Position -> event.observed.firstOrNull().let { best ->
-                current.onPosition(
-                    SystemClock.elapsedRealtime() - startedAt, event.timeMs, event.state,
-                    best?.word?.place(), best?.spanStart?.place(),
-                )
-                if (event.hold == "start") current.onMisfit(event.timeMs)
-            }
-            is TilawaEvent.Checker -> current.onChecker(event.id, event.state, event.due, event.errorClass, event.location.place())
-            else -> {}
         }
     }
 
@@ -174,19 +149,20 @@ class Trial(private val context: Context) {
     suspend fun finish() {
         if (phase != Phase.Listening) return
         val current = take ?: return
-        val open = session ?: return
+        val open = listening ?: return
         phase = Phase.Finishing
         val recited = SystemClock.elapsedRealtime() - startedAt
-        val problem = try {
-            microphone?.stop() ?: open.end() // lets the audio still queued through first
+        recorder?.stop()
+        hearing?.join() // what was already recorded goes through first
+        val problem = stopped ?: try {
+            open.end()
             null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             e.message
         }
-        collecting?.join()
-        open.dispose()
+        if (stopped != null) open.dispose()
         val finishing = SystemClock.elapsedRealtime() - startedAt - recited
         val after = battery()
         val memory = withContext(Dispatchers.Default) { Debug.MemoryInfo().also(Debug::getMemoryInfo).totalPss / 1024 }
@@ -203,7 +179,7 @@ class Trial(private val context: Context) {
     }
 
     private fun abandon(message: String) {
-        session?.dispose()
+        listening?.dispose()
         close()
         take = null
         status = message
@@ -211,9 +187,9 @@ class Trial(private val context: Context) {
     }
 
     private fun close() {
-        session = null
-        microphone = null
-        collecting = null
+        listening = null
+        recorder = null
+        hearing = null
     }
 
     fun judge(mark: Mark, verdict: Verdict) {
@@ -248,6 +224,4 @@ class Trial(private val context: Context) {
             pluggedIn = now.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0,
         )
     }
-
-    private fun WordRef.place() = Place(surah, ayah, word)
 }

@@ -1,6 +1,6 @@
 # Listening trial
 
-A bare test app that listens to a recitation with [Tilawa](https://github.com/yazinsai/tilawa) 3.0.0. It answers four questions before anything goes into Hifz Companion: does it keep your place at your own speed, does it mark words you said correctly, how long does it take to start, and what does it cost in battery.
+A bare test app that listens to a recitation with [Tilawa](https://github.com/yazinsai/tilawa) 3.1.0. It answers four questions before anything goes into Hifz Companion: does it keep your place at your own speed, does it mark words you said correctly, how long does it take to start, and what does it cost in battery.
 
 **This branch is never merged.** The trial is an app of its own ("Listening trial"), so it installs beside Hifz Companion and can't see or change your pages and reviews. Uninstall it when you're done.
 
@@ -27,9 +27,9 @@ Close the app from the recent apps list and open it again two or three times, so
 
 ## Staying on your page
 
-Tilawa as it ships looks through the whole Quran when your words stop fitting. Say a phrase from a similar ayah and it moves to that surah, stops checking your page and marks nothing. When **Tell Tilawa the page** is on, the trial keeps it on your surah from that page on, and once you read into the next surah, on that one. Going back to repeat starts the check over from there, where Tilawa would sometimes mark ayahs you hadn't reached. The change is made to Tilawa's engine while the trial is built (`StayOnPageEngine` in `build.gradle.kts`), and the build fails if a new Tilawa version no longer fits it.
+Say a phrase from a similar ayah and Tilawa looks through the whole Quran, moves to that surah, stops checking your page and marks nothing, even when it was told the page. When **Tell Tilawa the page** is on, the trial takes that as the sign of a slip: it marks the place you were at and starts listening again on the same page, with nothing you say in between lost (`PageKeeper` and `Listening`). Reading on into the next surah is not a slip. Tilawa itself is used as it ships.
 
-**Heard other words around here** is the trial's own mark for a place where Tilawa says the words stopped fitting but names no word.
+**Heard other words around here** is that mark. It names the ayah, not the word, and can be an ayah off.
 
 ## Watch for
 

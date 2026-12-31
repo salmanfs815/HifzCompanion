@@ -38,6 +38,7 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
     private var awayMs = 0L
     private val jumps = mutableListOf<Pair<Place, Place>>()
     private val behind = mutableListOf<Long>()
+    private val startedOver = mutableListOf<Pair<Place?, Place>>()
     private var followed by mutableStateOf(mapOf<Int, Set<Pair<Int, Int>>>())
 
     /** Ayahs it was on, without those it marked as skipped from their first word: it can touch one on its way past. */
@@ -96,13 +97,16 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
         }
     }
 
-    /**
-     * Tilawa's sign that what it hears has stopped fitting the place it is at, and fits nowhere else it may look. On a
-     * page it was told, that is mostly other words said there. Dropped where Tilawa marks the ayah itself.
-     */
-    fun onMisfit(heardMs: Long) {
-        val at = place ?: return
-        if (toldThePage && marks.none { it.place.surah == at.surah && it.place.ayah == at.ayah }) marks = marks + Mark("misfit-$heardMs", MISFIT, at)
+    /** Tilawa went to [heardAs], off the page, over words said at [slip], and the take starts over. */
+    fun onAway(slip: Place?, heardAs: Place, heardMs: Long) {
+        startedOver += slip to heardAs
+        if (slip != null && marks.none { it.place.surah == slip.surah && it.place.ayah == slip.ayah }) marks = marks + Mark("away-$heardMs", MISFIT, slip)
+    }
+
+    /** The last time it went off the page was the reciter reading on into the next surah. */
+    fun wasReadingOn() {
+        val (slip, _) = startedOver.removeLastOrNull() ?: return
+        marks = marks.filterNot { it.kind == MISFIT && it.verdict == null && it.place == slip }
     }
 
     /** Tapping the same answer again takes it back. */
@@ -120,6 +124,8 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
         appendLine("Lost the place: ${lostAt.size}" + lostAt.joinToString(prefix = " (", postfix = ")").takeIf { lostAt.isNotEmpty() }.orEmpty() +
             ". Unsure: $unsure. Not following for ${seconds(away)} in all")
         appendLine("Jumped ahead or elsewhere: ${jumps.size}" + jumps.joinToString(prefix = " (", postfix = ")") { "${it.first} to ${it.second}" }.takeIf { jumps.isNotEmpty() }.orEmpty())
+        if (startedOver.isNotEmpty()) appendLine("Went off the page and started over: ${startedOver.size}" +
+            startedOver.joinToString("; ", prefix = " (", postfix = ")") { "${it.first ?: "before finding it"}, heard as ${it.second}" })
         if (behind.isNotEmpty()) appendLine("Behind me by ${seconds(behind.sorted()[behind.size / 2])} usually, ${seconds(behind.max())} at most. Done ${seconds(finishMs)} after Stop")
         appendLine("Marked: ${marks.size}. My slips: ${marks.count { it.verdict == Verdict.MySlip }}. I said it right: ${marks.count { it.verdict == Verdict.SaidRight }}. Slips it missed: $missedSlips")
         for (mark in marks) appendLine("  ${mark.place}, ${kindText(mark.kind)}: ${mark.verdict?.text ?: "not answered"}")

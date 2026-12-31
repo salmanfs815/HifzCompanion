@@ -37,7 +37,7 @@ jobs:
       - name: Ayahs for the similar-ayah tests
         # One recording per ayah from everyayah.com, where Tilawa's own test sessions come from. Fetched for the run, never committed.
         run: |
-          for ayah in 057001 057002 057003 057004 057005 057006 057007 057008 057009 059001 064008; do
+          for ayah in 057001 057002 057003 057004 057005 057006 057007 057008 057009 059001 059022 059023 059024 060001 060002 064008; do
             curl -fsSL --retry 3 -o "$RUNNER_TEMP/$ayah.mp3" "https://everyayah.com/data/Alafasy_128kbps/$ayah.mp3"
             sox "$RUNNER_TEMP/$ayah.mp3" -r 16000 -b 16 -c 1 -e signed-integer "listeningtrial/src/androidTest/assets/$ayah.wav"
           done

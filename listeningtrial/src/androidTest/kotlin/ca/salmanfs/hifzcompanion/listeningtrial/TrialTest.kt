@@ -60,12 +60,12 @@ class TrialTest {
 
     private fun report(name: String, extra: String = "") = Log.i("TrialReport", "$name$extra | " + trial.savedResults.substringAfterLast("\n\n").replace("\n", " | "))
 
-    private fun recite(name: String, told: Boolean, samples: FloatArray, realTime: Boolean = false, page: Int = yaSin, stay: Boolean = told): Take = runBlocking {
-        val session = withContext(Dispatchers.Main) { trial.begin(page, told, stay)!! }
+    private fun recite(name: String, told: Boolean, samples: FloatArray, realTime: Boolean = false, page: Int = yaSin, startOver: Boolean = true): Take = runBlocking {
+        val listening = withContext(Dispatchers.Main) { trial.begin(page, told, startOver)!! }
         val t0 = SystemClock.elapsedRealtime()
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.Main) {
             for (a in samples.indices step 1600) {
-                session.pushAudio(samples.copyOfRange(a, minOf(a + 1600, samples.size)))
+                listening.hear(samples.copyOfRange(a, minOf(a + 1600, samples.size)))
                 if (realTime) delay((t0 + a / 16 + 100 - SystemClock.elapsedRealtime()).coerceAtLeast(0))
             }
         }
@@ -110,11 +110,11 @@ class TrialTest {
         wav("%03d%03d".format(Locale.ROOT, surah, ayah)) + FloatArray(6_400)
     }.reduce(FloatArray::plus)
 
-    /** Recited to Tilawa as it is, for the report, then to the changed engine, whose take is returned. */
+    /** Recited to Tilawa alone, for the report, then with the page kept, whose take is returned. */
     private fun onAlHadid(name: String, vararg places: String): Take {
         val samples = ayahs(*places)
-        recite("Unchanged: $name", told = true, samples, page = alHadid, stay = false)
-        return recite("Stays on the page: $name", told = true, samples, page = alHadid)
+        recite("Tilawa alone: $name", told = true, samples, page = alHadid, startOver = false)
+        return recite("Page kept: $name", told = true, samples, page = alHadid)
     }
 
     private val alHadid = Pages.pageOf(57, 1)!!
@@ -134,7 +134,7 @@ class TrialTest {
         assertEquals(emptyList<Mark>(), take.marks)
     }
 
-    /** From further on, which Tilawa as it is can judge against the ayahs after the place it was left at. */
+    /** From further on, where Tilawa's own check can go by the later place for a while. */
     @Test fun repeatingFromFurtherOnStaysOnThePage() {
         val take = onAlHadid(
             "57:1 to 57:6, then again from 57:1",
@@ -162,7 +162,17 @@ class TrialTest {
     @Test fun aPhraseFromASimilarAyahIsMarkedOnThePage() {
         val take = onAlHadid("64:8 for 57:7", "57:4", "57:5", "57:6", "64:8", "57:8", "57:9")
         assertFalse(trial.savedResults, take.leftThePage())
-        assertTrue(trial.savedResults, take.marks.isNotEmpty())
+        assertTrue(trial.savedResults, take.marks.any { it.place.surah == 57 && it.place.ayah in 6..7 })
+        assertEquals(trial.savedResults, 57 to 9, take.place!!.let { it.surah to it.ayah })
+    }
+
+    /** Al-Hashr's last ayahs, then on into the next surah: that is no slip. */
+    @Test fun readingOnIntoTheNextSurahIsNoSlip() {
+        val name = "59:22 to 60:1"
+        val samples = ayahs("59:22", "59:23", "59:24", "60:1", "60:2")
+        val take = recite("Page kept: $name", told = true, samples, page = Pages.pageOf(59, 22)!!)
+        assertEquals(trial.savedResults, 60 to 2, take.place!!.let { it.surah to it.ayah })
+        assertEquals(trial.savedResults, emptyList<Mark>(), take.marks)
     }
 
     /** About ten minutes of audio in one take: the cost of each second and the memory shouldn't grow with it. */

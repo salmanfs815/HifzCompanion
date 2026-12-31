@@ -31,9 +31,13 @@ object Pages {
 
     fun surahName(surah: Int): String = QuranMetadata.surahs[surah - 1].name
 
+    private val lastAyahs: Map<Int, Int> = pageByAyah.keys.groupBy({ it.first }, { it.second }).mapValues { it.value.max() }
+
+    fun lastAyahOf(surah: Int): Int = lastAyahs.getValue(surah)
+
     /** From the start of [page] to the end of the surah it starts in, so reading on to the next page is still inside. */
     fun passageFrom(page: Int): AyahRange {
         val start = ranges[page - 1].first()
-        return AyahRange(start.surah, start.first, pageByAyah.keys.filter { it.first == start.surah }.maxOf { it.second })
+        return AyahRange(start.surah, start.first, lastAyahOf(start.surah))
     }
 }
