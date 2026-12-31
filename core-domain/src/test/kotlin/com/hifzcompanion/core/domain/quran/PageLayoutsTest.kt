@@ -48,7 +48,7 @@ class PageLayoutsTest {
     fun ayahsRunOverPagesOnlyInThe13LineLayout() {
         // A start partway through an ayah names the word: "2:13.7".
         assertEquals(0, IndoPakPages.FIFTEEN_LINES_STARTS.count { it == '.' })
-        assertEquals(692, IndoPakPages.THIRTEEN_LINES_STARTS.count { it == '.' })
+        assertEquals(698, IndoPakPages.THIRTEEN_LINES_STARTS.count { it == '.' })
         assertEquals("Al-Baqarah 5–13", indoPak13.ayahLabelForPage(3))
         assertEquals("Al-Baqarah 13–20", indoPak13.ayahLabelForPage(4))
     }

@@ -10,6 +10,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -19,7 +20,7 @@ import androidx.compose.ui.unit.Density
  * A page's rows, measured once at [EM] pixels and drawn at any size by scaling. Each word is placed by
  * itself, because a line has to be exactly as wide as the page and Compose can't stretch a single line.
  */
-internal class PageLines(rows: List<PageRow>, measurer: TextMeasurer, density: Density, font: FontFamily) {
+internal class PageLines(rows: List<PageRow>, measurer: TextMeasurer, density: Density, source: PageText) {
     private class Row(val kind: PageRow, val words: List<TextLayoutResult>, val height: Float) {
         val wordsWidth = words.sumOf { it.size.width }.toFloat()
         val centered = kind !is PageRow.Line || kind.centered
@@ -30,13 +31,13 @@ internal class PageLines(rows: List<PageRow>, measurer: TextMeasurer, density: D
 
     private val rows: List<Row> = run {
         val size = with(density) { EM.toSp() }
-        val quran = TextStyle(fontFamily = font, fontSize = size, textDirection = TextDirection.Rtl)
+        val quran = TextStyle(fontFamily = FontFamily(Font(source.font)), fontSize = size, textDirection = TextDirection.Rtl)
         fun measure(text: String, style: TextStyle) =
             measurer.measure(text, style, overflow = TextOverflow.Visible, softWrap = false, maxLines = 1)
         rows.map { row ->
             when (row) {
                 is PageRow.SurahTitle -> Row(row, row.words.map { measure(it, quran) }, TITLE_HEIGHT * EM)
-                is PageRow.Line -> Row(row, row.words.map { measure(it, quran) }, LINE_HEIGHT * EM)
+                is PageRow.Line -> Row(row, row.words.map { measure(source.drawn(it), quran) }, LINE_HEIGHT * EM)
                 is PageRow.PrintedPage ->
                     Row(row, listOf(measure("Page ${row.number}", TextStyle(fontSize = size * 0.5f))), DIVIDER_HEIGHT * EM)
             }
@@ -89,9 +90,10 @@ internal class PageLines(rows: List<PageRow>, measurer: TextMeasurer, density: D
         val lineWidth = if (row.centered || row.words.size == 1) row.narrowest else pageWidth
         val space = if (row.words.size == 1) 0f else (lineWidth - row.wordsWidth) / (row.words.size - 1)
         var right = (pageWidth + lineWidth) / 2
-        for (word in row.words) {
+        val rowWords = (row.kind as? PageRow.Line)?.words
+        for ((index, word) in row.words.withIndex()) {
             right -= word.size.width
-            val color = if (word.layoutInput.text.startsWith(AYAH_END)) accent else text
+            val color = if (rowWords?.get(index)?.startsWith(AYAH_END) == true) accent else text
             drawText(word, color, Offset(right, baseline - word.firstBaseline))
             right -= space
         }
@@ -104,7 +106,7 @@ internal class PageLines(rows: List<PageRow>, measurer: TextMeasurer, density: D
         const val EM = 64f
 
         // Heights and widths below are in ems, so they grow and shrink with the text.
-        /** Marks above and below neighbouring lines need up to 1.7 em on 99% of the mushaf's lines, and 1.93 on one. */
+        /** Marks above and below neighbouring lines need up to 1.7 em on 98% of every mushaf's lines, and 1.98 on a few. */
         const val LINE_HEIGHT = 1.7f
         const val BASELINE = 1.12f
         const val TITLE_HEIGHT = 1.8f

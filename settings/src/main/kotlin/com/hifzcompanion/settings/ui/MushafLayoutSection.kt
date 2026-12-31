@@ -58,7 +58,7 @@ private fun PageDataCredit() {
             withLink(LinkAnnotation.Url("https://qul.tarteel.ai", style)) { append("Quranic Universal Library (QUL)") }
             append(" by Tarteel, and their juz from ")
             withLink(LinkAnnotation.Url("https://github.com/owaismai/open-13-line-mushaf", style)) { append("Open 13-line Mushaf") }
-            append(" by Mikroserv, which also has the lines of the 13-line sample page. Both are licensed under ")
+            append(" by Mikroserv, which also has the lines of the 13-line pages. Both are licensed under ")
             withLink(LinkAnnotation.Url("https://creativecommons.org/licenses/by/4.0/", style)) { append("CC BY 4.0") }
             append(".")
         },

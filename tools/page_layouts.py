@@ -19,6 +19,17 @@ from pathlib import Path
 QURAN = Path(__file__).resolve().parent.parent / "core-domain/src/main/kotlin/com/hifzcompanion/core/domain/quran"
 SURAHS, AYAHS = 114, 6236
 
+# Pages of the 13-line print that start at another word than in QUL's layout, by a word or two on most and by some ayahs
+# on 820 and 821. Read from the print by Open 13-line Mushaf (github.com/owaismai/open-13-line-mushaf, Mikroserv,
+# CC BY 4.0), whose lines Hold to peek shows (tools/indopak_text.py), so that a page holds the same words in both.
+PRINT_13_STARTS = {
+    38: "2:187.39", 51: "2:235.2", 113: "4:25.46", 123: "4:75.6", 132: "4:107.8", 153: "5:21.10", 156: "5:36.2",
+    195: "6:104.5", 211: "7:23.7", 253: "8:44.4", 292: "10:22.11", 298: "10:55.16", 343: "12:96.20", 380: "16:61.20",
+    474: "22:70.8", 550: "28:83.10", 565: "30:26.4", 589: "33:48.2", 607: "35:29.2", 608: "35:35.12", 648: "40:13.2",
+    665: "41:41.2", 675: "42:45.6", 683: "43:60.7", 700: "46:20.22", 707: "47:25.2", 820: "79:1", 821: "79:26.3",
+}
+PRINT_13_NOT_SHARED = (819,)  # An-Nazi'at starts on 820
+
 
 def rows(path, query):
     with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as db:
@@ -76,6 +87,12 @@ def read_layout(path, places, marks):
     return starts, shared
 
 
+def as_printed(layout):
+    starts, shared = layout
+    starts = [PRINT_13_STARTS.get(page, start) for page, start in enumerate(starts, 1)]
+    return starts, [entry for entry in shared if int(entry.split(":")[0]) not in PRINT_13_NOT_SHARED]
+
+
 def wrapped(items, separator, indent="        ", width=110):
     """Kotlin string literals joined with +, broken between items."""
     out, line = [], ""
@@ -107,7 +124,8 @@ def pages_file(layouts):
     text = HEADER + (
         "/**\n * Where each page of the IndoPak layouts starts (surah:ayah, or surah:ayah.word when the page starts\n"
         " * partway through an ayah), and the lines each surah takes on pages it shares (page:surah=lines).\n"
-        " * Page layouts by the Quranic Universal Library (QUL) by Tarteel, https://qul.tarteel.ai, CC BY 4.0.\n */\n"
+        " * Page layouts by the Quranic Universal Library (QUL) by Tarteel, https://qul.tarteel.ai, CC BY 4.0,\n"
+        " * with the 13-line starts as corrected from the print by Open 13-line Mushaf by Mikroserv, CC BY 4.0.\n */\n"
         "internal object IndoPakPages {\n"
     )
     blocks = []
@@ -128,7 +146,7 @@ def main():
         "AyahWords.kt": words_file(places),
         "IndoPakPages.kt": pages_file([
             ("FIFTEEN_LINES", "Indopak 15 lines layout(Qudratullah)", read_layout(paths[1], places, marks)),
-            ("THIRTEEN_LINES", "Indopak 13 lines layout(Taj company)", read_layout(paths[2], places, marks)),
+            ("THIRTEEN_LINES", "Indopak 13 lines layout(Taj company)", as_printed(read_layout(paths[2], places, marks))),
         ]),
     }
     for name, text in files.items():

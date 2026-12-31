@@ -62,7 +62,7 @@ OAuth access tokens are encrypted with a Tink key protected by Android Keystore,
 
 ## Page text
 
-The Qur'an text behind **Hold to peek** is one file, `app/src/main/assets/quran/madinah-1405.txt`, with a row for each printed line, in the app's own pages. `tools/page_text.py` writes it from its sources and stops if a letter, mark or line differs from a second source; `PageTextTest` checks it against the page map and fails if the file changes by itself. The review session reads one page of it at a time, off the main thread, and draws each line to the page's full width (`PageLines`). [Credits](CREDITS.md) lists the sources and licences.
+The Qur'an text behind **Hold to peek** is one file for each layout in `app/src/main/assets/quran`, with a row for each printed line, in the app's own pages. `tools/page_text.py` writes Madinah's from its sources and `tools/indopak_text.py` the IndoPak ones. They stop if a word differs from a second source in a way that isn't listed in them; `PageTextTest` checks the files against the page maps and fails if one changes by itself. `PageText` names each layout's file and font. The review session reads one page of it at a time, off the main thread, and draws each line to the page's full width (`PageLines`). [Credits](CREDITS.md) lists the sources and licences.
 
 ## Offline
 

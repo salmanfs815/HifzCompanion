@@ -55,7 +55,7 @@ PRIVATE AND OFFLINE
 • Optional daily backup to Google Drive at a time you choose, stored in the app's private Drive area. It cannot see or change your other Drive files
 • Open source: the code is public on GitHub
 
-Page numbers follow your mushaf (printed Quran): Madinah 15 lines, IndoPak 15 lines (Qudratullah) or IndoPak 13 lines (Taj Company). With the Madinah layout you can peek at a page before you recite it, but to read or memorize, use your own printed mushaf or a Qur'an app.
+Page numbers follow your mushaf (printed Quran): Madinah 15 lines, IndoPak 15 lines (Qudratullah) or IndoPak 13 lines (Taj Company). You can peek at a page before you recite it, but to read or memorize, use your own printed mushaf or a Qur'an app.
 
 Hifz Companion is for anyone keeping up their memorization: huffaz maintaining the whole Qur'an, students part-way through hifz, and anyone revising the surahs they know.
 ```

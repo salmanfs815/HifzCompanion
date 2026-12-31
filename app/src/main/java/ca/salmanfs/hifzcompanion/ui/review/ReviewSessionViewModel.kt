@@ -35,8 +35,8 @@ sealed interface ReviewUiState {
         val layout: PageLayout = PageLayouts.madinah,
         /** Whether the next rating is for [wholeSurah] instead of the current page. Off again on every page. */
         val wholeSurahChosen: Boolean = false,
-        /** Whether the app has the text of the user's mushaf, to peek at a page before reciting it. */
-        val canPeek: Boolean = false,
+        /** The text of the user's mushaf, to peek at a page before reciting it. */
+        val pageText: PageText? = null,
         val saving: Boolean = false,
         val saveFailed: Boolean = false
     ) : ReviewUiState {
@@ -86,7 +86,7 @@ class ReviewSessionViewModel @Inject constructor(
                         sortOrder = order,
                         progressByPage = allProgress(),
                         layout = settings.pageLayout,
-                        canPeek = settings.mushafType.hasPageText
+                        pageText = settings.mushafType.pageText
                     )
                     if (tasks.isEmpty()) notificationManager.dismissDailyReminders()
                     explainExtraPagesIfFirstTime()

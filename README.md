@@ -31,7 +31,7 @@ Install [Hifz Companion from Google Play](https://play.google.com/store/apps/det
 - Three purpose-built queues: new, long-term, and recovery
 - A review cycle and daily goal set from how much is memorized, with suggestions as it grows
 - Strong, Good, Weak, and Failed recitation ratings
-- Hold to peek at a page before reciting it, with the lines of the Madinah mushaf (Madinah layout only)
+- Hold to peek at a page before reciting it, with the lines of your mushaf
 - Same-day activity history with rating correction
 - Manual review logging by page, Surah, or Juz
 - Pages of the 15-line Madinah mushaf, or the 15-line or 13-line IndoPak ones
@@ -103,4 +103,4 @@ Issues and focused pull requests are welcome. Please add tests for changes to sc
 
 ## License
 
-Hifz Companion is available under the [MIT License](LICENSE). The Qur'an text and font are by [DigitalKhatt](https://github.com/DigitalKhatt), under the MIT License and the SIL Open Font License, with line breaks from the [Quranic Universal Library](https://qul.tarteel.ai) by Tarteel. The IndoPak page layouts are adapted from the same library and from [Open 13-line Mushaf](https://github.com/owaismai/open-13-line-mushaf) by Mikroserv, both under CC BY 4.0. See [Credits](docs/CREDITS.md).
+Hifz Companion is available under the [MIT License](LICENSE). The Qur'an text and font are by [DigitalKhatt](https://github.com/DigitalKhatt), under the MIT License and the SIL Open Font License, with line breaks that match the [Quranic Universal Library](https://qul.tarteel.ai) by Tarteel. The IndoPak page layouts and the lines of the 13-line pages are adapted from the same library and from [Open 13-line Mushaf](https://github.com/owaismai/open-13-line-mushaf) by Mikroserv, both under CC BY 4.0. See [Credits](docs/CREDITS.md).

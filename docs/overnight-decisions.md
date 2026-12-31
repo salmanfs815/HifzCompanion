@@ -324,7 +324,27 @@ Not checked: every page by eye, and the look on a real phone.
 
 ## With the IndoPak layouts
 
-Peek has Madinah's text only, so a session with an IndoPak layout has no button (`PeekLayoutTest`). `MushafType.hasPageText` names the types it is for, so a type added later has none either until it gets a text of its own. The guide, setup and the store text say that peeking needs the Madinah layout. When both were merged (2026-12-29), nothing changed in how either works.
+Requested 2026-12-30: "can you also add full mushaf support for the indopak layouts (hold to peek feature)", with a download of only the chosen mushaf if the size is significant. Until then an IndoPak session had no button.
+
+- **Bundled, no download.** Peek uses text and a font, not pictures: two text files of 1.4 MB each and a 0.7 MB font add 0.8 MB to the release APK (4.2 to 5.0 MB). A download would need a server and would fail offline, which is when a companion to a printed copy should work.
+- **The text and font** are DigitalKhatt's for the Qudratullah print, used for both layouts. The font is made for this text. One slip was corrected, a wrong letter form in 3:78.
+- **Android 8 drew it wrong at first:** letters of "Alif lam mim" and "ad-dallin" out of order, ayah numbers missing, pause marks beside them, a hamza on top of its kasra. The widths a test compared didn't show it; screenshots of the release build did. Three changes, none of them visible on the newest version:
+  - The long madd's sign, U+089C, is of Unicode 14, which Android 8 to 12 don't know. The text has U+06E4 instead, and the font got that code point for the same glyph (`tools/indopak_font.py`). Its glyphs and rules are unchanged.
+  - Words with a number are drawn right to left (`PageText.drawn`), as DigitalKhatt's text does itself in 1:7.
+  - A joiner keeps a hamza below, and three rarer marks, in order before the vowel.
+- **15 lines:** DigitalKhatt's line breaks. Every page starts at the same word as in QUL's layout.
+- **13 lines:** Open 13-line Mushaf's line breaks, read from the Taj print by its author. That print puts a "wa" at the end of the line before its word in 411 places, and peek does the same.
+- **28 page starts of the 13-line layout were changed** to that project's, so that a page's name and its text agree (see "What was checked" below). The layout wasn't released yet, so no saved pages are affected.
+
+**What was checked** (`tools/indopak_text.py`, and `PageTextTest` for the pages):
+
+- Every word's letters and vowels against Open 13-line Mushaf's copy of the text. 24 words are spelled differently, such as a tashdid that joins a word to the one before it. Both spellings are left as each source has them, and the script lists them.
+- The pause marks, except where that copy has them as part of a sign of its own that can't be told apart. 9 words differ, and are listed too.
+- Every line follows the one before it, with no word missing or twice. Every page holds the ayahs the page map gives it.
+- Every one of the 22,763 different words, drawn on Android 8 and on the newest version: the same height, the same ink within 2%, and the same separate parts, give or take two that touch. `PeekTest` keeps the words that went wrong. Android 9 to 12 weren't tried; they lie between the two.
+- By eye, on emulators: pages 1, 3, 253, 562 and others with 15 lines, and 3, 820, 839 and others with 13.
+
+**Not checked:** the lines of either layout against a printed copy, apart from the 15-line sample page. On printed pages 819 to 821 with 13 lines, Open 13-line Mushaf follows another publisher's scan (Waterval) and QUL's differ by up to two ayahs, so those are the first to compare with a copy.
 
 # Sample pages in the mushaf picker (2026-12-29)
 
@@ -381,13 +401,13 @@ QUL needs an account to download, and `qul.tarteel.ai` can't be reached from whe
 
 - **Every ayah once and in order**, in each layout: 114 surahs, 6,236 ayahs, 83,668 words. This is a unit test.
 - **15 lines:** all 610 page starts are the same in both QUL copies and in the DigitalKhatt data. The start pages of surahs 2 to 114 and of all juz match the [page index](https://equranschool.com) of a printed 611-page copy, which numbers them one higher, as expected.
-- **13 lines:** all 847 page starts are the same in both QUL copies. What compares this layout with a print is Open 13-line Mushaf: its author checked it against the publisher's 800 dpi print files and page scans. Its corrected page starts agree with the app's on 817 of 847 pages. The other 30 differ by one or two words, mostly a "wa" or "la" printed at the end of the line before. The app keeps QUL's, since that changes no page by more than two words. On printed pages 820 to 822, in An-Nazi'at, it can put the ayah named first or last one off.
+- **13 lines:** all 847 page starts are the same in both QUL copies. What compares this layout with a print is Open 13-line Mushaf: its author checked it against the publisher's 800 dpi print files and page scans. Its page starts agree with QUL's on 819 of 847 pages. The other 28 differ, most by one or two words. The app first kept QUL's, and has Open 13-line Mushaf's since 2026-12-30, whose lines peek shows (`PRINT_13_STARTS` in `tools/page_layouts.py`). On 820 and 821, in An-Nazi'at, they are up to two ayahs apart.
 - **Juz starts** are the first word of a page in both layouts, all 30. Seven of them (4, 7, 11, 14, 20, 21 and 23) are at another ayah than in the Madinah mushaf, so each layout has its own.
 - **Not checked:** I haven't held a copy or looked at page scans myself, and I can't tell whether every Taj or Qudratullah edition has these page breaks and starts at 2. One bookseller lists Taj 13-line copies with 860 pages, which may be extra pages at the ends or another print.
 
 ## Pages that split an ayah or a surah
 
-- **13-line pages often start in the middle of an ayah** (692 of 847; none do in the 15-line layouts). The ayah is named on both pages, so "Al-Baqarah 1–7" can be followed by "Al-Baqarah 7–13".
+- **13-line pages often start in the middle of an ayah** (698 of 847; none do in the 15-line layouts). The ayah is named on both pages, so "Al-Baqarah 1–7" can be followed by "Al-Baqarah 7–13".
 - **A small part of a surah joins that surah's neighbouring page**, the rule the app already had for Madinah. With 13 lines this can move a page's parts twice, so the rule is repeated until nothing changes, and of two equal parts the first one moves.
 
 ## Changing the layout with progress
