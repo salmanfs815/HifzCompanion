@@ -1,16 +1,19 @@
 package ca.salmanfs.hifzcompanion.ui.memorization
 
 import com.hifzcompanion.core.ui.FitText
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import ca.salmanfs.hifzcompanion.ui.components.pageCount
 import com.hifzcompanion.core.domain.repository.HifzRepository
 import com.hifzcompanion.core.domain.usecase.UpdateMemorizationStatusUseCase
 import com.hifzcompanion.core.ui.MemorizationSelector
@@ -32,6 +35,7 @@ data class MemorizationStatusState(
 ) {
     /** Pages memorized before that are no longer selected: Save deletes them and their history. */
     val removedPages: Int get() = (memorizedPages.toSet() - selectedPages.toSet()).size
+    val changed: Boolean get() = !loading && memorizedPages.toSet() != selectedPages.toSet()
 }
 
 @HiltViewModel
@@ -101,11 +105,14 @@ fun MemorizationStatusContent(
     onConfirmSave: () -> Unit,
     onCancelSave: () -> Unit
 ) {
+    var confirmLeaving by rememberSaveable { mutableStateOf(false) }
+    val leave = { if (state.changed && !state.saving) confirmLeaving = true else onBack() }
+    BackHandler(enabled = state.changed && !state.saving) { confirmLeaving = true }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { FitText("Current memorization", maxLines = 2) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } }
+                navigationIcon = { IconButton(onClick = leave) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } }
             )
         }
     ) { padding ->
@@ -116,25 +123,39 @@ fun MemorizationStatusContent(
                 Modifier.fillMaxSize().padding(padding).widthIn(max = 720.dp).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Correct the pages you have memorized. Removed pages and their review history are deleted.")
+                Text("Choose every page you have memorized. Pages you remove lose their review history.")
                 MemorizationSelector(state.selectedPages, onSelect, Modifier.weight(1f).fillMaxWidth())
                 state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Button(
                     onClick = onSave,
-                    enabled = !state.saving,
+                    enabled = state.changed && !state.saving,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (state.saving) "Saving…" else "Save memorization status") }
+                ) { Text(if (state.saving) "Saving…" else "Save changes") }
             }
         }
     }
     if (state.confirmRemoving > 0) {
-        val pages = if (state.confirmRemoving == 1) "1 page" else "${state.confirmRemoving} pages"
+        val pages = pageCount(state.confirmRemoving)
         AlertDialog(
             onDismissRequest = onCancelSave,
             title = { Text("Remove $pages?") },
-            text = { Text("Their review history will be deleted too. This can't be undone.") },
+            text = { Text("${if (state.confirmRemoving == 1) "Its" else "Their"} review history will be deleted too. This can't be undone.") },
             confirmButton = { TextButton(onClick = onConfirmSave) { Text("Remove") } },
             dismissButton = { TextButton(onClick = onCancelSave) { Text("Cancel") } }
+        )
+    }
+    if (confirmLeaving) {
+        AlertDialog(
+            onDismissRequest = { confirmLeaving = false },
+            title = { Text("Leave without saving?") },
+            text = { Text("Your changes to the pages you've memorized won't be kept.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmLeaving = false
+                    onBack()
+                }) { Text("Leave") }
+            },
+            dismissButton = { TextButton(onClick = { confirmLeaving = false }) { Text("Keep editing") } }
         )
     }
 }

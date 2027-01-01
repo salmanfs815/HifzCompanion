@@ -38,15 +38,16 @@ class QueueListViewModel @Inject constructor(
     getDailyReviewTasksUseCase: GetDailyReviewTasksUseCase,
     private val settingsRepository: UserSettingsRepository
 ) : ViewModel() {
-    val pages = repository.getAllProgress().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** Null while loading, so a list doesn't say it's empty before it is known. */
+    val pages: StateFlow<List<Progress>?> = repository.getAllProgress().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val sortOrder = settingsRepository.getUserSettings()
         .map { it.sessionSortOrder }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SessionSortOrder.PRIORITY)
 
     /** Exactly the pages in today's review session, in the chosen order. */
-    val todayTasks = combine(getDailyReviewTasksUseCase(), sortOrder) { tasks, order -> tasks.inSessionOrder(order) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val todayTasks: StateFlow<List<Progress>?> = combine(getDailyReviewTasksUseCase(), sortOrder) { tasks, order -> tasks.inSessionOrder(order) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setSortOrder(order: SessionSortOrder) {
         viewModelScope.launch {
@@ -75,22 +76,23 @@ internal fun List<Progress>.inQueue(filter: String, today: LocalDate): List<Prog
 internal fun queueRowTitle(page: Int, layout: PageLayout) =
     "Page ${layout.numberOf(page)} • ${layout.ayahLabelForPage(page)}"
 
+/** One page in a list, with [note] under it if there is one. */
 @Composable
-internal fun QueueRow(page: Progress, onClick: () -> Unit) {
+internal fun QueueRow(page: Progress, note: String?, onClick: () -> Unit) {
     ListItem(
         // One line. Without the usual letter spacing even pages 601 to 604, with three surahs each,
         // need little or no shrinking.
         headlineContent = {
             FitText(queueRowTitle(page.unitId, LocalPageLayout.current), style = LocalTextStyle.current.copy(letterSpacing = 0.sp))
         },
-        supportingContent = { Text("${page.stage.name.lowercase()} • due ${page.nextReviewDate}") },
+        supportingContent = note?.let { { Text(it) } },
         modifier = Modifier.clickable(onClick = onClick)
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QueueListScreen(viewModel: QueueListViewModel, filter: String, onBack: () -> Unit, onPage: (Int) -> Unit) {
+fun QueueListScreen(viewModel: QueueListViewModel, filter: String, onBack: () -> Unit, onPage: (Int) -> Unit, onStartSession: () -> Unit) {
     val isToday = filter == "DUE"
     val all = viewModel.pages.collectAsStateWithLifecycle().value
     val todayTasks = viewModel.todayTasks.collectAsStateWithLifecycle().value
@@ -106,10 +108,20 @@ fun QueueListScreen(viewModel: QueueListViewModel, filter: String, onBack: () ->
             listState.animateScrollToItem(0)
         }
     }
-    val pages = if (isToday) todayTasks else all.inQueue(filter, today)
-    Scaffold(topBar = {
+    val pages = if (isToday) todayTasks else all?.inQueue(filter, today)
+    Scaffold(bottomBar = {
+        // The rows open a page's details, so the way to review the pages is here too.
+        if (isToday && !pages.isNullOrEmpty()) {
+            Surface(tonalElevation = 3.dp) {
+                Button(
+                    onClick = onStartSession,
+                    modifier = Modifier.navigationBarsPadding().fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
+                ) { Text(START_SESSION) }
+            }
+        }
+    }, topBar = {
         TopAppBar(
-            title = { FitText(maxLines = 2, text = if (isToday) "Today's Review" else filter.lowercase().replaceFirstChar(Char::uppercase)) },
+            title = { FitText(maxLines = 2, text = queueTitle(filter)) },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
             actions = { if (isToday) SortOrderMenu(selected = sortOrder, onSelect = { order ->
                 if (order != sortOrder) reorderedFrom = todayTasks
@@ -118,9 +130,9 @@ fun QueueListScreen(viewModel: QueueListViewModel, filter: String, onBack: () ->
         )
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), state = listState) {
-            if (pages.isEmpty()) item { Text("No pages in this list.", Modifier.padding(24.dp)) }
-            items(pages, key = Progress::unitId) { page ->
-                QueueRow(page, onClick = { onPage(page.unitId) })
+            if (pages?.isEmpty() == true) item { Text(queueEmptyText(filter), Modifier.padding(24.dp)) }
+            items(pages.orEmpty(), key = Progress::unitId) { page ->
+                QueueRow(page, queueRowNote(page, filter, today), onClick = { onPage(page.unitId) })
                 HorizontalDivider()
             }
         }

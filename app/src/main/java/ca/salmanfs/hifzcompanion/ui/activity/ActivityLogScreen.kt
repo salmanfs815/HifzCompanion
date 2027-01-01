@@ -1,7 +1,15 @@
 package ca.salmanfs.hifzcompanion.ui.activity
 
+import ca.salmanfs.hifzcompanion.ui.pages.note
+import com.hifzcompanion.core.ui.clockFormat
 import com.hifzcompanion.core.ui.FitText
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,7 +37,6 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.time.Duration
 import java.time.ZonedDateTime
 import kotlinx.coroutines.currentCoroutineContext
@@ -40,7 +47,9 @@ import javax.inject.Inject
 data class ActivityLogState(
     val events: List<ReviewRecord> = emptyList(),
     val savingEventId: Int? = null,
-    val message: String? = null
+    /** The page whose rating was just changed. */
+    val updatedPage: Int? = null,
+    val saveFailed: Boolean = false
 )
 
 @HiltViewModel
@@ -49,23 +58,28 @@ class ActivityLogViewModel @Inject constructor(
     private val editReview: EditReviewEventUseCase
 ) : ViewModel() {
     private val savingEventId = MutableStateFlow<Int?>(null)
-    private val message = MutableStateFlow<String?>(null)
+    private val outcome = MutableStateFlow<Outcome?>(null)
+
+    /** How the last change went: the page it was for, and whether it was saved. */
+    private data class Outcome(val page: Int, val saved: Boolean)
+
     val state: StateFlow<ActivityLogState> = combine(
-        repository.getAllReviewEvents(), savingEventId, message, localDateFlow()
-    ) { events, saving, status, today ->
+        repository.getAllReviewEvents(), savingEventId, outcome, localDateFlow()
+    ) { events, saving, last, today ->
         ActivityLogState(
             events = events.filter { it.localDate() == today }.sortedByDescending { it.timestamp },
             savingEventId = saving,
-            message = status
+            updatedPage = last?.takeIf { it.saved }?.page,
+            saveFailed = last?.saved == false
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ActivityLogState())
 
     fun changeQuality(event: ReviewRecord, quality: ReviewResult) = viewModelScope.launch {
         savingEventId.value = event.id
-        message.value = null
+        outcome.value = null
         runCatching { editReview(event, quality) }
-            .onSuccess { message.value = "Page ${event.pageId} updated and rescheduled." }
-            .onFailure { message.value = it.message ?: "Could not update this review." }
+            .onSuccess { outcome.value = Outcome(event.pageId, saved = true) }
+            .onFailure { outcome.value = Outcome(event.pageId, saved = false) }
         savingEventId.value = null
     }
 
@@ -78,6 +92,7 @@ class ActivityLogViewModel @Inject constructor(
 fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val layout = LocalPageLayout.current
+    val clock = clockFormat()
     var editingId by rememberSaveable { mutableStateOf<Int?>(null) }
     Scaffold(
         topBar = {
@@ -88,10 +103,14 @@ fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).widthIn(max = 720.dp).padding(horizontal = 16.dp)) {
-            state.message?.let { Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 8.dp)) }
+            val announced = Modifier.padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }
+            state.updatedPage?.let {
+                Text("Page ${layout.numberOf(it)} updated and rescheduled.", color = MaterialTheme.colorScheme.primary, modifier = announced)
+            }
+            if (state.saveFailed) Text("Couldn't change this rating. Please try again.", color = MaterialTheme.colorScheme.error, modifier = announced)
             if (state.events.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No reviews have been recorded today.")
+                    Text(textAlign = TextAlign.Center, text = "No reviews yet today. Pages you rate show up here, and you can correct a rating.")
                 }
             } else {
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -104,10 +123,7 @@ fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
                     }
                     items(state.events, key = { it.id }) { event ->
                         val reference = remember(event.pageId, layout) { layout.referenceForPage(event.pageId) }
-                        val time = remember(event.timestamp) {
-                            Instant.ofEpochMilli(event.timestamp).atZone(ZoneId.systemDefault())
-                                .format(DateTimeFormatter.ofPattern("h:mm a"))
-                        }
+                        val time = Instant.ofEpochMilli(event.timestamp).atZone(ZoneId.systemDefault()).format(clock)
                         val resultColor = event.quality.color()
                         val contentColor = event.quality.contentColor()
                         ElevatedCard(
@@ -120,7 +136,7 @@ fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
                             ListItem(
                                 headlineContent = { Text("Page ${layout.numberOf(event.pageId)} • ${event.quality.displayName()}") },
                                 supportingContent = {
-                                    Text("Juz ${reference.juz} • ${reference.ayahLabel}\n$time • ${event.reviewType.name.lowercase().replaceFirstChar(Char::uppercase)}")
+                                    Text("Juz ${reference.juz} • ${reference.ayahLabel}\n" + listOfNotNull(time, event.reviewType.note).joinToString(" • "))
                                 },
                                 trailingContent = {
                                     if (state.savingEventId == event.id) {
@@ -129,7 +145,7 @@ fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
                                         IconButton(
                                             onClick = { editingId = event.id },
                                             colors = IconButtonDefaults.iconButtonColors(contentColor = contentColor)
-                                        ) { Icon(Icons.Rounded.Edit, "Change revision strength") }
+                                        ) { Icon(Icons.Rounded.Edit, "Change rating") }
                                     }
                                 },
                                 colors = ListItemDefaults.colors(
@@ -149,15 +165,18 @@ fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
     state.events.find { it.id == editingId }?.let { event ->
         AlertDialog(
             onDismissRequest = { editingId = null },
-            title = { Text("Change page ${layout.numberOf(event.pageId)} strength") },
+            title = { Text("Change the rating of page ${layout.numberOf(event.pageId)}") },
             text = {
-                Column {
+                Column(Modifier.selectableGroup()) {
                     ReviewResult.entries.forEach { quality ->
                         Row(
-                            Modifier.fillMaxWidth().clickable {
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
+                                selected = event.quality == quality, role = Role.RadioButton
+                            ) {
                                 viewModel.changeQuality(event, quality)
                                 editingId = null
-                            }.padding(vertical = 8.dp),
+                            },
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(selected = event.quality == quality, onClick = null)
@@ -180,10 +199,8 @@ internal fun ReviewResult.color() = when (this) {
     ReviewResult.FAILED -> Color(0xFFE57373)
 }
 
-internal fun ReviewResult.contentColor() = when (this) {
-    ReviewResult.GOOD -> Color.Black
-    else -> Color.White
-}
+/** Black on all four: white is too faint on colors this light, whatever the app's theme. */
+internal fun ReviewResult.contentColor() = Color.Black
 
 private fun localDateFlow(): Flow<LocalDate> = flow {
     while (currentCoroutineContext().isActive) {

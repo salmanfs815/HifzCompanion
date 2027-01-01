@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,11 +17,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
@@ -29,7 +31,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ca.salmanfs.hifzcompanion.ui.components.RatingQuestion
 import ca.salmanfs.hifzcompanion.ui.components.RatingsExplanation
+import ca.salmanfs.hifzcompanion.ui.activity.color
+import ca.salmanfs.hifzcompanion.ui.activity.contentColor
+import ca.salmanfs.hifzcompanion.ui.activity.displayName
 import ca.salmanfs.hifzcompanion.ui.components.SortOrderMenu
+import ca.salmanfs.hifzcompanion.ui.components.dayCount
+import ca.salmanfs.hifzcompanion.ui.components.icon
+import ca.salmanfs.hifzcompanion.ui.components.pageCount
 import com.hifzcompanion.scheduler.models.ReviewResult
 import com.hifzcompanion.core.domain.quran.PageLayout
 import com.hifzcompanion.core.ui.LocalPageLayout
@@ -56,7 +64,7 @@ fun ReviewSessionScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { FitText("Review Session", maxLines = 2) },
+                title = { FitText("Review session", maxLines = 2) },
                 navigationIcon = {
                     IconButton(onClick = onFinished) {
                         Icon(Icons.Rounded.Close, contentDescription = "Close")
@@ -224,24 +232,28 @@ private fun PageToReview(
                 shape = CircleShape,
                 modifier = Modifier.padding(top = 12.dp)
             ) {
-                Text(
-                    text = "Extra · due in $daysAhead ${if (daysAhead == 1L) "day" else "days"} ⓘ",
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-                )
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Extra · due in ${dayCount(daysAhead.toInt())}", style = MaterialTheme.typography.labelMedium)
+                    Icon(Icons.Outlined.Info, contentDescription = "What are extra pages?", modifier = Modifier.size(16.dp))
+                }
             }
         }
         
         Spacer(modifier = Modifier.height(16.dp))
         
         LinearProgressIndicator(
-            progress = { current.toFloat() / total },
-            modifier = Modifier.width(200.dp)
+            // The pages done, so it's only full when none is left.
+            progress = { (current - 1).toFloat() / total },
+            modifier = Modifier.width(200.dp).clearAndSetSemantics { }
         )
         Text(
             text = "$current / $total",
             style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(top = 8.dp)
+            modifier = Modifier.padding(top = 8.dp).semantics { contentDescription = "$current of ${pageCount(total)} today" }
         )
 
         TextButton(onClick = onSkip, enabled = current < total) {
@@ -307,71 +319,31 @@ private fun RatingButtons(onRate: (ReviewResult) -> Unit, onExplainRatings: () -
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            RatingButton(
-                label = "Failed",
-                icon = Icons.Rounded.Error,
-                color = Color(0xFFE57373),
-                modifier = Modifier.weight(1f),
-                onClick = { onRate(ReviewResult.FAILED) }
-            )
-            RatingButton(
-                label = "Weak",
-                icon = Icons.Rounded.Warning,
-                color = Color(0xFFFFB74D),
-                modifier = Modifier.weight(1f),
-                onClick = { onRate(ReviewResult.WEAK) }
-            )
-        }
-        
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            RatingButton(
-                label = "Good",
-                icon = Icons.Rounded.Check,
-                color = Color(0xFFFFF176),
-                textColor = Color.Black,
-                modifier = Modifier.weight(1f),
-                onClick = { onRate(ReviewResult.GOOD) }
-            )
-            RatingButton(
-                label = "Strong",
-                icon = Icons.Rounded.CheckCircle,
-                color = Color(0xFF81C784),
-                modifier = Modifier.weight(1f),
-                onClick = { onRate(ReviewResult.STRONG) }
-            )
+        listOf(listOf(ReviewResult.FAILED, ReviewResult.WEAK), listOf(ReviewResult.GOOD, ReviewResult.STRONG)).forEachIndexed { index, row ->
+            if (index > 0) Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                row.forEach { rating -> RatingButton(rating, Modifier.weight(1f)) { onRate(rating) } }
+            }
         }
     }
 }
 
 @Composable
-fun RatingButton(
-    label: String,
-    icon: ImageVector,
-    color: Color,
-    modifier: Modifier = Modifier,
-    textColor: Color = Color.White,
-    onClick: () -> Unit
-) {
+internal fun RatingButton(rating: ReviewResult, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         modifier = modifier.height(80.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = textColor),
+        colors = ButtonDefaults.buttonColors(containerColor = rating.color(), contentColor = rating.contentColor()),
         shape = MaterialTheme.shapes.large,
         // The default 24dp side padding leaves too little room when four buttons share a row.
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp)
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = null)
-            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+            Icon(rating.icon, contentDescription = null)
+            Text(rating.displayName(), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -394,7 +366,7 @@ fun SessionFinishedContent(onFinished: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            "Session Complete!",
+            "Session complete",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
@@ -406,7 +378,7 @@ fun SessionFinishedContent(onFinished: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(32.dp))
         Button(onClick = onFinished) {
-            Text("Back to Dashboard")
+            Text("Back to dashboard")
         }
     }
 }

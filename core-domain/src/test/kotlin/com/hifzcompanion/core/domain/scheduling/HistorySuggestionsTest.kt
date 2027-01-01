@@ -106,7 +106,7 @@ class HistorySuggestionsTest {
         assertEquals(11, suggestion.rotationDays)
         assertEquals(28, suggestion.dailyGoal)
         assertEquals(
-            "About 1 in 7 long-term reviews came back Weak or Failed, so reviewing pages more often should help.",
+            "About 1 in 7 regular reviews came back Weak or Failed, so reviewing pages more often should help.",
             suggestion.reason
         )
         assertNull(SchedulerSuggestions.fromHistory(half, 300, history(22, 14, weakPercent = 14)).rule)

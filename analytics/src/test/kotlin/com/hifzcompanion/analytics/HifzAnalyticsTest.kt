@@ -8,6 +8,6 @@ class HifzAnalyticsTest {
         assertEquals("Excellent", HifzAnalytics.healthLabel(90))
         assertEquals("Good", HifzAnalytics.healthLabel(75))
         assertEquals("Needs attention", HifzAnalytics.healthLabel(60))
-        assertEquals("Recovery recommended", HifzAnalytics.healthLabel(59))
+        assertEquals("Needs extra attention", HifzAnalytics.healthLabel(59))
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -54,12 +55,12 @@ private val guidePages = listOf(
     ),
     GuidePage(
         title = "How your revision is organized",
-        intro = "Your dashboard groups each day's work into queues:",
+        intro = "Your dashboard has a card for each group of pages. Tap one to see its pages:",
         points = listOf(
-            GuidePoint(Icons.Default.Refresh, "Today's Review", "Pages due from your long-term rotation through everything you have memorized."),
-            GuidePoint(Icons.Default.Add, "New Memorization", "Recently memorized pages, reviewed on a short schedule until they are stable."),
-            GuidePoint(Icons.Default.Warning, "Recovery", "Pages rated Weak or Failed get extra attention until you recite them strongly again."),
-            GuidePoint(Icons.Default.History, "Overdue", "Pages past their due date. The app caps each day's load so a backlog stays realistic.")
+            GuidePoint(Icons.Default.Refresh, "Today's review", "The pages to recite today, from everything you have memorized."),
+            GuidePoint(Icons.Default.AutoStories, "Recently memorized", "New pages, reviewed often until they settle."),
+            GuidePoint(Icons.Default.Warning, "Needs practice", "Pages rated Weak or Failed get extra attention until you recite them strongly again."),
+            GuidePoint(Icons.Default.EventBusy, "Overdue", "Pages past their due date. The app caps each day's load so a backlog stays realistic.")
         )
     ),
     GuidePage(
@@ -77,9 +78,9 @@ private val guidePages = listOf(
         intro = "How long it takes depends on how much you've memorized. Each day:",
         points = listOf(
             GuidePoint(Icons.Default.PlayArrow, "Start today's session", "Open the dashboard and start your review. Recite each page, then rate it."),
-            GuidePoint(Icons.Default.Add, "Memorize your next page", "The dashboard suggests what to memorize next. Tap \"Mark as memorized\" once it's done, and it joins the New Memorization queue."),
+            GuidePoint(Icons.Default.Add, "Memorize your next page", "The dashboard suggests what to memorize next. Tap \"Mark as memorized\" once it's done, and it joins Recently memorized."),
             GuidePoint(Icons.Default.PostAdd, "Log everything else", "Revised outside the plan? Use \"Log memorization or extra review\" so the schedule knows."),
-            GuidePoint(Icons.Default.History, "Fix mistakes", "Tapped the wrong rating? Today's activity (history icon) lets you correct it."),
+            GuidePoint(Icons.Default.History, "Fix mistakes", "Tapped the wrong rating? Open Today's activity, the clock at the top of the dashboard, to correct it."),
             GuidePoint(Icons.Default.Notifications, "Set reminders", "Morning, evening and weekly reminders can be turned on in Settings.")
         )
     ),
@@ -91,14 +92,14 @@ private val guidePages = listOf(
             GuidePoint(Icons.Default.Visibility, "Recite before you look", "Try each page fully from memory first, then check. If you only forgot how it starts, hold \"Hold to peek\" to see it. Rate what you actually recited."),
             GuidePoint(Icons.Default.Tune, "Adjust to your pace", "In Settings you can change your review cycle, daily goal, how new pages are suggested, and which pages you have memorized."),
             GuidePoint(Icons.Default.CloudUpload, "Back up your progress", "Connect Google Drive in Settings so you can restore on a new phone."),
-            GuidePoint(Icons.Default.Info, "Come back anytime", "Open this guide again from the info button on the dashboard.")
+            GuidePoint(Icons.AutoMirrored.Filled.HelpOutline, "Come back anytime", "Open this guide again with the question mark at the top of the dashboard.")
         )
     )
 )
 
 /**
  * Swipeable introduction to the app. Shown before setup during onboarding and from the
- * dashboard's info button. [onFinish] runs on skip as well as on the last page.
+ * dashboard's question mark. [onFinish] runs on skip as well as on the last page.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,7 +115,7 @@ fun AppGuideScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { FitText("About Hifz Companion", maxLines = 2) },
+                title = { FitText("App guide", maxLines = 2) },
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {

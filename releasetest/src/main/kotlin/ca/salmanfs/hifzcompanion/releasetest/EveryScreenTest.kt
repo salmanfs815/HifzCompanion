@@ -81,24 +81,21 @@ class EveryScreenTest {
 
     private fun queues() {
         app.noteListRoom("dashboard")
-        for ((card, title) in listOf(
-            "Today's Review" to "Today's Review",
-            "New Memorization" to "New",
-            "Recovery" to "Recovery",
-            "Overdue" to "Overdue"
-        )) {
-            app.scrollToAndTap(card)
-            app.waitGone(dashboard, "The dashboard, after opening $card,")
+        // Each list has the same name as its card.
+        for (title in listOf("Today's review", "Recently memorized", "Needs practice", "Overdue")) {
+            app.scrollToAndTap(title)
+            app.waitGone(dashboard, "The dashboard, after opening $title,")
             app.checkScreen("queue-$title", By.text(title))
             // The rows load a moment after the title, also after rotating back.
-            app.waitFor(By.text(Pattern.compile("Page \\d+ • .+|No pages in this list\\.")), "Pages or an empty list in $title")
+            app.waitFor(By.text(Pattern.compile("Page \\d+ • .+|No .+|Nothing .+")), "Pages or an empty list in $title")
             val firstPage = app.find(pageRow)
             if (firstPage != null) {
                 val label = firstPage.text.substringBefore(" •")
                 firstPage.click()
-                app.waitGone(By.text(title), "The $title list, after opening $label,")
-                app.checkScreen("page-details", By.textStartsWith("Strength: "), By.text(label))
-                app.back(By.text(title), "the $title list")
+                // Not the title: a page's details can show the same words as its status.
+                app.waitGone(pageRow, "The $title list, after opening $label,")
+                app.checkScreen("page-details", By.text("Next review"), By.text(label))
+                app.back(pageRow, "the $title list")
             }
             app.back(dashboard, "the dashboard")
         }
@@ -107,7 +104,7 @@ class EveryScreenTest {
     private fun topBarScreens() {
         for ((button, title) in listOf(
             "Statistics" to "Statistics",
-            "About Hifz Companion" to "About Hifz Companion",
+            "App guide" to "App guide",
             "Today's activity" to "Today's activity",
             "Settings" to "Settings"
         )) {
@@ -165,12 +162,12 @@ class EveryScreenTest {
         app.back(dashboard, "the dashboard")
     }
 
-    /** The first rows of Overdue, or of Today's Review when nothing is overdue. */
+    /** The first rows of Overdue, or of Today's review when nothing is overdue. */
     private fun memorizedRows(): List<String> {
-        for (card in listOf("Overdue", "Today's Review")) {
+        for (card in listOf("Overdue", "Today's review")) {
             app.scrollToAndTap(card)
             app.waitGone(dashboard, "The dashboard, after opening $card,")
-            app.waitFor(By.text(Pattern.compile("Page \\d+ • .+|No pages in this list\\.")), "Pages or an empty list in $card")
+            app.waitFor(By.text(Pattern.compile("Page \\d+ • .+|No .+|Nothing .+")), "Pages or an empty list in $card")
             val rows = app.device.findObjects(pageRow).map { it.text }
             app.back(dashboard, "the dashboard")
             if (rows.isNotEmpty()) return rows
@@ -199,17 +196,17 @@ class EveryScreenTest {
     }
 
     private fun reviewSession() {
-        if (app.scrollTo("Start Today's Session") == null) {
-            app.waitFor(By.text("All Done for Today!"), "the session button")
+        if (app.scrollTo("Start today's session") == null) {
+            app.waitFor(By.text("All done for today"), "the end of today's reviews")
             app.note("no review session: nothing due")
             return
         }
-        app.scrollToAndTap("Start Today's Session")
+        app.scrollToAndTap("Start today's session")
         extraExplanationShownByItself()
         // Wait for the session first, so the number isn't read off the dashboard on its way out.
         app.waitFor(By.text("Skip for now"), "the review session")
         val pageNumber = app.waitFor(By.text(Pattern.compile("\\d{1,3}")), "the page number").text
-        app.checkScreen("review-session", By.text("Review Session"), By.text(pageNumber))
+        app.checkScreen("review-session", By.text("Review session"), By.text(pageNumber))
         peek()
         ratingsExplanation()
         extraPage()

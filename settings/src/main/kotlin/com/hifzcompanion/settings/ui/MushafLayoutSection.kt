@@ -44,13 +44,12 @@ fun MushafLayoutSection(
         )
         TextButton(onClick = onOpenSamples) { Text("Compare sample pages") }
         PageNumbering(settings.mushafType, settings.pageLayout, onFirstPageNumber)
-        PageDataCredit()
     }
 }
 
 /** The credit the licence of the page data asks for (docs/CREDITS.md). */
 @Composable
-private fun PageDataCredit() {
+internal fun PageDataCredit() {
     val style = TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline))
     Text(
         buildAnnotatedString {

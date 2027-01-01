@@ -63,16 +63,16 @@ class NavigationStateTest {
         compose.waitUntilAtLeastOneExists(hasText("3 pages selected"), TIMEOUT)
 
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Today's Review"), TIMEOUT)
+        compose.waitUntilAtLeastOneExists(hasText("Today's review"), TIMEOUT)
         // On a small screen the queue cards can sit below the fold of the dashboard's grid.
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Overdue"))
         compose.waitUntilAtLeastOneExists(hasText("Overdue"), TIMEOUT)
 
         // A screen that takes an argument.
         compose.onNodeWithText("Overdue").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("No pages in this list."), TIMEOUT)
+        compose.waitUntilAtLeastOneExists(hasText("Nothing is overdue."), TIMEOUT)
         compose.activityRule.scenario.recreate()
-        compose.waitUntilAtLeastOneExists(hasText("No pages in this list."), TIMEOUT)
+        compose.waitUntilAtLeastOneExists(hasText("Nothing is overdue."), TIMEOUT)
         compose.onNodeWithText("Overdue").assertIsDisplayed()
     }
 

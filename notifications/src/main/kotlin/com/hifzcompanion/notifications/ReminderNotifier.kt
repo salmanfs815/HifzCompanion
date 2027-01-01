@@ -21,6 +21,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
+internal fun morningReminderText(pages: Int) = if (pages == 1) "1 page is ready to review." else "$pages pages are ready to review."
+
+internal fun eveningReminderText(pages: Int) = if (pages == 1) "1 page left to review." else "$pages pages left to review."
+
 class ReminderNotifier @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val getStats: GetDashboardStatsUseCase,
@@ -32,8 +36,8 @@ class ReminderNotifier @Inject constructor(
         val stats = getStats().first()
         if (kind != NotificationKind.WEEKLY && stats.todayReviewCount == 0) return
         val (title, body) = when (kind) {
-            NotificationKind.MORNING -> "Today's hifz review" to "${stats.todayReviewCount} pages are ready to review."
-            NotificationKind.EVENING -> "Finish today's review" to "${stats.todayReviewCount} pages remain."
+            NotificationKind.MORNING -> "Today's hifz review" to morningReminderText(stats.todayReviewCount)
+            NotificationKind.EVENING -> "Finish today's review" to eveningReminderText(stats.todayReviewCount)
             NotificationKind.WEEKLY -> {
                 // Saved now so next week has a week to compare against, even if the app isn't opened.
                 val summary = saveWeeklySummary()

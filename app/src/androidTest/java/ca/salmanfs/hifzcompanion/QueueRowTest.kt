@@ -39,7 +39,7 @@ class QueueRowTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 Column(Modifier.requiredWidth(360.dp).verticalScroll(rememberScrollState())) {
                     for (page in longest) {
-                        QueueRow(Progress(page, QueueType.LONG_TERM, 0, LocalDate.of(2026, 12, 17), null, null), onClick = {})
+                        QueueRow(Progress(page, QueueType.LONG_TERM, 0, LocalDate.of(2026, 12, 17), null, null), note = "Due tomorrow", onClick = {})
                     }
                 }
             }

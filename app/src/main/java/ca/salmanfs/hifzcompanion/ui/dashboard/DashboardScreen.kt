@@ -3,13 +3,17 @@ package ca.salmanfs.hifzcompanion.ui.dashboard
 import com.hifzcompanion.core.ui.FitText
 import com.hifzcompanion.core.ui.WhenTooLong
 import ca.salmanfs.hifzcompanion.ui.components.dayCount
+import ca.salmanfs.hifzcompanion.ui.components.pageCount
+import ca.salmanfs.hifzcompanion.ui.pages.NEEDS_PRACTICE
+import ca.salmanfs.hifzcompanion.ui.pages.RECENTLY_MEMORIZED
+import ca.salmanfs.hifzcompanion.ui.pages.START_SESSION
+import ca.salmanfs.hifzcompanion.ui.pages.TODAYS_REVIEW
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -67,7 +71,7 @@ fun DashboardScreen(
                 actions = {
                     IconButton(onClick = onNavigateToActivityLog) { Icon(Icons.Default.History, "Today's activity") }
                     IconButton(onClick = onNavigateToStatistics) { Icon(Icons.Default.BarChart, "Statistics") }
-                    IconButton(onClick = onNavigateToGuide) { Icon(Icons.Outlined.Info, "About Hifz Companion") }
+                    IconButton(onClick = onNavigateToGuide) { Icon(Icons.AutoMirrored.Outlined.HelpOutline, "App guide") }
                     IconButton(onClick = onNavigateToSettings) { Icon(Icons.Default.Settings, "Settings") }
                 }
             )
@@ -136,7 +140,7 @@ fun DashboardContent(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            if (!short) TodayProgressCard(stats.todayProgressPages, stats.totalProgressPages)
+            if (!short) TodayProgressCard(stats)
 
             val columns = if (isExpanded) 3 else 2
             LazyVerticalGrid(
@@ -147,7 +151,7 @@ fun DashboardContent(
             ) {
                 if (short) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        TodayProgressCard(stats.todayProgressPages, stats.totalProgressPages)
+                        TodayProgressCard(stats)
                     }
                 }
                 // Notices come and go, and scroll with the queues so they never squeeze them off screen.
@@ -155,22 +159,23 @@ fun DashboardContent(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { notices() }
                 }
                 item {
-                    StatCard("Today's Review", stats.todayReviewCount.toString(), Icons.Default.Refresh) { onNavigateToQueue("DUE") }
+                    StatCard(TODAYS_REVIEW, stats.todayReviewCount.toString(), Icons.Default.Refresh) { onNavigateToQueue("DUE") }
                 }
                 item {
-                    StatCard("New Memorization", stats.newMemorizationCount.toString(), Icons.Default.Add) { onNavigateToQueue("NEW") }
+                    StatCard(RECENTLY_MEMORIZED, stats.newMemorizationCount.toString(), Icons.Default.AutoStories) { onNavigateToQueue("NEW") }
                 }
                 item {
-                    StatCard("Recovery", stats.recoveryCount.toString(), Icons.Default.Warning) { onNavigateToQueue("RECOVERY") }
+                    StatCard(NEEDS_PRACTICE, stats.recoveryCount.toString(), Icons.Default.Warning) { onNavigateToQueue("RECOVERY") }
                 }
                 item {
-                    StatCard("Overdue", stats.overdueCount.toString(), Icons.Default.History) { onNavigateToQueue("OVERDUE") }
+                    StatCard("Overdue", stats.overdueCount.toString(), Icons.Default.EventBusy) { onNavigateToQueue("OVERDUE") }
                 }
                 item {
-                    StatCard("Streak", dayCount(stats.currentStreak, capitalized = true), Icons.Default.Whatshot, onNavigateToStatistics)
+                    StatCard("Streak", dayCount(stats.currentStreak), Icons.Default.Whatshot, onNavigateToStatistics)
                 }
                 item {
-                    StatCard("Health Score", "${stats.healthScore}%", Icons.Default.Favorite, onNavigateToStatistics)
+                    // Nothing memorized yet has no health to score.
+                    StatCard("Health score", if (stats.totalMemorizedPages == 0) "–" else "${stats.healthScore}%", Icons.Default.Favorite, onNavigateToStatistics)
                 }
                 // The next page to memorize sits under the queues, so the queues stay in view on small phones.
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -178,25 +183,31 @@ fun DashboardContent(
                 }
                 if (short) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        SessionButtons(stats.todayReviewCount, onNavigateToReview, onNavigateToManualLog)
+                        SessionButtons(stats, onNavigateToReview, onNavigateToManualLog)
                     }
                 }
             }
 
-            if (!short) SessionButtons(stats.todayReviewCount, onNavigateToReview, onNavigateToManualLog)
+            if (!short) SessionButtons(stats, onNavigateToReview, onNavigateToManualLog)
         }
     }
 }
 
 @Composable
-private fun SessionButtons(dueCount: Int, onNavigateToReview: () -> Unit, onNavigateToManualLog: () -> Unit) {
+private fun SessionButtons(stats: DashboardStats, onNavigateToReview: () -> Unit, onNavigateToManualLog: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Button(
-            onClick = onNavigateToReview,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = dueCount > 0
-        ) {
-            Text(if (dueCount > 0) "Start Today's Session" else "All Done for Today!")
+        if (stats.todayReviewCount > 0) {
+            Button(onClick = onNavigateToReview, modifier = Modifier.fillMaxWidth()) { Text(START_SESSION) }
+        } else if (stats.totalMemorizedPages > 0) {
+            // News, not a button: there is nothing to tap once the day's pages are done.
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Text("All done for today", style = MaterialTheme.typography.titleMedium)
+            }
         }
         OutlinedButton(onClick = onNavigateToManualLog, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.PostAdd, contentDescription = null)
@@ -207,18 +218,29 @@ private fun SessionButtons(dueCount: Int, onNavigateToReview: () -> Unit, onNavi
 }
 
 @Composable
-fun TodayProgressCard(current: Int, total: Int) {
+private fun TodayProgressCard(stats: DashboardStats) {
+    val current = stats.todayProgressPages
+    val total = stats.totalProgressPages
     val progress = if (total > 0) current.toFloat() / total else 0f
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Today's Progress", style = MaterialTheme.typography.titleMedium)
+            Text("Today's progress", style = MaterialTheme.typography.titleMedium)
+            if (stats.totalMemorizedPages == 0 && total == 0) {
+                // A new user's dashboard is all zeros; say what fills it.
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    "Nothing to review yet. Mark a page as memorized below, and its reviews start tomorrow.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                return@Column
+            }
             Spacer(modifier = Modifier.height(8.dp))
             LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text("$current / $total pages completed", style = MaterialTheme.typography.bodySmall)
+            Text("$current of ${pageCount(total)} done", style = MaterialTheme.typography.bodySmall)
         }
     }
 }

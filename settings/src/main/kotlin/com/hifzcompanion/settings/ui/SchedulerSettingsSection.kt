@@ -63,7 +63,7 @@ fun SchedulerSettingsSection(
         )
         CommittedSlider(
             label = { "Daily goal: ${pages(it)}" },
-            description = "Long-term pages to review each day. The review cycle sets the least this can be: " +
+            description = "Pages in regular review to recite each day. The review cycle sets the least this can be: " +
                 "${pages(SchedulerSuggestions.dailyGoalFor(memorizedPages, settings.rotationDays))} a day for ${days(settings.rotationDays)}.",
             value = effectiveGoal,
             // Up to 3 juz a day: 60 pages, or 84 of the smaller 13-line pages.
@@ -80,14 +80,14 @@ fun SchedulerSettingsSection(
 
 /**
  * What the review-history suggestions go by, so it's clear why nothing is suggested, e.g. "Last 4
- * weeks: about 38 long-term pages on a typical day, 3% late, 6% Weak or Failed." Null until there
+ * weeks: about 38 pages in regular review on a typical day, 3% late, 6% Weak or Failed." Null until there
  * are enough reviews to mean something.
  */
 internal fun historyLine(history: ReviewHistoryStats): String? {
     if (!history.hasEnoughReviews) return null
     fun percent(share: Double) = "${(share * 100).roundToInt()}%"
     val load = history.typicalLongTermLoad
-    return "Last 4 weeks: about $load long-term ${if (load == 1) "page" else "pages"} on a typical day, " +
+    return "Last 4 weeks: about ${pages(load)} in regular review on a typical day, " +
         "${percent(history.lateShare)} late, ${percent(history.weakOrFailedShare)} Weak or Failed."
 }
 

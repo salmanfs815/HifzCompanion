@@ -127,7 +127,7 @@ class ManualLogTest {
         type("Last page", "610")
         waitForText("Pages go from 1 to 604.")
         rate("Good")
-        waitForText("Select at least one page, Surah, or Juz.")
+        waitForText("Select at least one page, surah or juz.")
         assertEquals(emptyList<Int>(), reviews().map { it.first })
     }
 
