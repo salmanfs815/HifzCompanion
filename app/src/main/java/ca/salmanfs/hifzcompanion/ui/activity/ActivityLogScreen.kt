@@ -1,5 +1,6 @@
 package ca.salmanfs.hifzcompanion.ui.activity
 
+import ca.salmanfs.hifzcompanion.ui.pages.displayName
 import com.hifzcompanion.core.ui.FitText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -120,7 +121,7 @@ fun ActivityLogScreen(viewModel: ActivityLogViewModel, onBack: () -> Unit) {
                             ListItem(
                                 headlineContent = { Text("Page ${layout.numberOf(event.pageId)} • ${event.quality.displayName()}") },
                                 supportingContent = {
-                                    Text("Juz ${reference.juz} • ${reference.ayahLabel}\n$time • ${event.reviewType.name.lowercase().replaceFirstChar(Char::uppercase)}")
+                                    Text("Juz ${reference.juz} • ${reference.ayahLabel}\n$time • ${event.reviewType.displayName()}")
                                 },
                                 trailingContent = {
                                     if (state.savingEventId == event.id) {

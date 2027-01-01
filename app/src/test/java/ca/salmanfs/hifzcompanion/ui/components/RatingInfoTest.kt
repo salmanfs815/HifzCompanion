@@ -36,7 +36,7 @@ class RatingInfoTest {
         }
     }
 
-    /** Days until a page stops being new or in Recovery when it always gets [rating]. */
+    /** Days until a page stops being new or in Needs practice when it always gets [rating]. */
     private fun daysToLeave(start: Progress, rating: ReviewResult): Long {
         var page = start
         var day = today

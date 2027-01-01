@@ -28,7 +28,7 @@ Install [Hifz Companion from Google Play](https://play.google.com/store/apps/det
 
 ## Features
 
-- Three purpose-built queues: new, long-term, and recovery
+- Recently memorized pages and pages that need practice come up more often, and the rest in a regular review cycle
 - A review cycle and daily goal set from how much is memorized, with suggestions as it grows
 - Strong, Good, Weak, and Failed recitation ratings
 - Hold to peek at a page before reciting it, with the lines of your mushaf
@@ -43,7 +43,7 @@ Install [Hifz Companion from Google Play](https://play.google.com/store/apps/det
 
 ## How scheduling works
 
-New pages follow a short schedule until they settle, then join a long-term rotation. A Weak or Failed rating moves a page to recovery, where it needs consecutive Strong ratings to return to rotation. Recovery comes first, and each long-term page is scheduled at least once per review cycle, with reviews spread evenly across the days. See the [user guide](docs/USER_GUIDE.md).
+Recently memorized pages follow a short schedule until they settle, then join regular review. A page rated Weak or Failed needs practice: it comes up more often, until two Strong ratings in a row return it to regular review. Pages that need practice come first, and each page in regular review is scheduled at least once per review cycle, with reviews spread evenly across the days. See the [user guide](docs/USER_GUIDE.md).
 
 ## Privacy
 

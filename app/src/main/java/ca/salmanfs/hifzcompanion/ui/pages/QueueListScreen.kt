@@ -75,15 +75,16 @@ internal fun List<Progress>.inQueue(filter: String, today: LocalDate): List<Prog
 internal fun queueRowTitle(page: Int, layout: PageLayout) =
     "Page ${layout.numberOf(page)} • ${layout.ayahLabelForPage(page)}"
 
+/** One page in a list, with [note] under it if there is one. */
 @Composable
-internal fun QueueRow(page: Progress, onClick: () -> Unit) {
+internal fun QueueRow(page: Progress, note: String?, onClick: () -> Unit) {
     ListItem(
         // One line. Without the usual letter spacing even pages 601 to 604, with three surahs each,
         // need little or no shrinking.
         headlineContent = {
             FitText(queueRowTitle(page.unitId, LocalPageLayout.current), style = LocalTextStyle.current.copy(letterSpacing = 0.sp))
         },
-        supportingContent = { Text("${page.stage.name.lowercase()} • due ${page.nextReviewDate}") },
+        supportingContent = note?.let { { Text(it) } },
         modifier = Modifier.clickable(onClick = onClick)
     )
 }
@@ -109,7 +110,7 @@ fun QueueListScreen(viewModel: QueueListViewModel, filter: String, onBack: () ->
     val pages = if (isToday) todayTasks else all.inQueue(filter, today)
     Scaffold(topBar = {
         TopAppBar(
-            title = { FitText(maxLines = 2, text = if (isToday) "Today's Review" else filter.lowercase().replaceFirstChar(Char::uppercase)) },
+            title = { FitText(maxLines = 2, text = queueTitle(filter)) },
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
             actions = { if (isToday) SortOrderMenu(selected = sortOrder, onSelect = { order ->
                 if (order != sortOrder) reorderedFrom = todayTasks
@@ -120,7 +121,7 @@ fun QueueListScreen(viewModel: QueueListViewModel, filter: String, onBack: () ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), state = listState) {
             if (pages.isEmpty()) item { Text("No pages in this list.", Modifier.padding(24.dp)) }
             items(pages, key = Progress::unitId) { page ->
-                QueueRow(page, onClick = { onPage(page.unitId) })
+                QueueRow(page, queueRowNote(page, filter, today), onClick = { onPage(page.unitId) })
                 HorizontalDivider()
             }
         }

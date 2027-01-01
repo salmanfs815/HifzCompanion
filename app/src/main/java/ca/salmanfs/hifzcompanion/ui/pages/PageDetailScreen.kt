@@ -59,7 +59,7 @@ fun PageDetailScreen(viewModel: PageDetailViewModel, pageId: Int, onBack: () -> 
                         Text(reference.ayahLabel.orEmpty(), style = MaterialTheme.typography.bodyLarge)
                         HorizontalDivider()
                         Text("Status", style = MaterialTheme.typography.titleMedium)
-                        Text(progress?.stage?.name?.replace('_', ' ') ?: "Not tracked")
+                        Text(progress?.queueType?.status ?: "Not tracked")
                         Text("Strength: ${progress?.strength ?: 0}%")
                         Text("Memorized: ${progress?.dateMemorized ?: "Not yet"}")
                         Text("Last review: ${progress?.lastReviewDate ?: "Never"}")
@@ -74,7 +74,7 @@ fun PageDetailScreen(viewModel: PageDetailViewModel, pageId: Int, onBack: () -> 
                 val date = Instant.ofEpochMilli(event.timestamp).atZone(ZoneId.systemDefault()).toLocalDate()
                 ListItem(
                     headlineContent = { Text(event.quality.name.lowercase().replaceFirstChar(Char::uppercase)) },
-                    supportingContent = { Text("$date • ${event.reviewType.name.lowercase()}") },
+                    supportingContent = { Text("$date • ${event.reviewType.displayName()}") },
                     trailingContent = { if (event.durationSeconds > 0) Text("${event.durationSeconds}s") }
                 )
                 HorizontalDivider()

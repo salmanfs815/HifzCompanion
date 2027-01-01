@@ -81,14 +81,10 @@ class EveryScreenTest {
 
     private fun queues() {
         app.noteListRoom("dashboard")
-        for ((card, title) in listOf(
-            "Today's Review" to "Today's Review",
-            "New Memorization" to "New",
-            "Recovery" to "Recovery",
-            "Overdue" to "Overdue"
-        )) {
-            app.scrollToAndTap(card)
-            app.waitGone(dashboard, "The dashboard, after opening $card,")
+        // Each list has the same name as its card.
+        for (title in listOf("Today's Review", "Recently memorized", "Needs practice", "Overdue")) {
+            app.scrollToAndTap(title)
+            app.waitGone(dashboard, "The dashboard, after opening $title,")
             app.checkScreen("queue-$title", By.text(title))
             // The rows load a moment after the title, also after rotating back.
             app.waitFor(By.text(Pattern.compile("Page \\d+ • .+|No pages in this list\\.")), "Pages or an empty list in $title")
@@ -96,9 +92,10 @@ class EveryScreenTest {
             if (firstPage != null) {
                 val label = firstPage.text.substringBefore(" •")
                 firstPage.click()
-                app.waitGone(By.text(title), "The $title list, after opening $label,")
+                // Not the title: a page's details can show the same words as its status.
+                app.waitGone(pageRow, "The $title list, after opening $label,")
                 app.checkScreen("page-details", By.textStartsWith("Strength: "), By.text(label))
-                app.back(By.text(title), "the $title list")
+                app.back(pageRow, "the $title list")
             }
             app.back(dashboard, "the dashboard")
         }

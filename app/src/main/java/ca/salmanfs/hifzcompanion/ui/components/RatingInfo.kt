@@ -34,12 +34,12 @@ internal val ReviewResult.meaning: String
 /** What the rating does to the page's schedule. RatingInfoTest checks each claim against the scheduler. */
 internal val ReviewResult.effect: String
     get() = when (this) {
-        ReviewResult.STRONG -> "Long-term pages can wait until late in your review cycle. " +
-            "New pages settle faster. Two in a row bring a page out of Recovery."
-        ReviewResult.GOOD -> "Long-term pages usually come back a little sooner than after Strong. " +
+        ReviewResult.STRONG -> "Pages in regular review can wait until late in your review cycle. " +
+            "New pages settle faster. Two in a row take a page out of Needs practice."
+        ReviewResult.GOOD -> "Pages in regular review usually come back a little sooner than after Strong. " +
             "New pages settle at the normal pace."
-        ReviewResult.WEAK -> "Moves to Recovery and comes back tomorrow."
-        ReviewResult.FAILED -> "Moves to Recovery and comes back tomorrow, then more often than after Weak."
+        ReviewResult.WEAK -> "Moves to Needs practice and comes back tomorrow."
+        ReviewResult.FAILED -> "Moves to Needs practice and comes back tomorrow, then more often than after Weak."
     }
 
 /** The question above the rating buttons, with an info button for [RatingsExplanation]. */

@@ -5,7 +5,7 @@ object HifzAnalytics {
         in 90..100 -> "Excellent"
         in 75..89 -> "Good"
         in 60..74 -> "Needs attention"
-        else -> "Recovery recommended"
+        else -> "Needs extra attention"
     }
 
     fun qualityLabel(average: Double): String = when {

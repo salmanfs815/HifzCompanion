@@ -132,7 +132,7 @@ private fun healthTips(health: HealthBreakdown): List<String> {
             "${pages(health.overduePages)} overdue. Clear a few extra each day, oldest first, rather than all at once.",
         (1 - health.recall) * HealthBreakdown.RECALL_POINTS to
             "${pages(health.weakPages + health.failedPages)} last rated Weak or Failed. Give them extra attention " +
-            "before your regular review; they return to rotation after consecutive Strong ratings.",
+            "before your regular review; they return to it after two Strong ratings in a row.",
         (1 - health.consistency) * HealthBreakdown.CONSISTENCY_POINTS to
             "You reviewed on ${health.reviewDays} of the last ${health.windowDays} days. A short session every day " +
             "counts for more than a long one now and then. Reminders in Settings can help."

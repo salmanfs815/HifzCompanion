@@ -3,6 +3,8 @@ package ca.salmanfs.hifzcompanion.ui.dashboard
 import com.hifzcompanion.core.ui.FitText
 import com.hifzcompanion.core.ui.WhenTooLong
 import ca.salmanfs.hifzcompanion.ui.components.dayCount
+import ca.salmanfs.hifzcompanion.ui.pages.NEEDS_PRACTICE
+import ca.salmanfs.hifzcompanion.ui.pages.RECENTLY_MEMORIZED
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -158,10 +160,10 @@ fun DashboardContent(
                     StatCard("Today's Review", stats.todayReviewCount.toString(), Icons.Default.Refresh) { onNavigateToQueue("DUE") }
                 }
                 item {
-                    StatCard("New Memorization", stats.newMemorizationCount.toString(), Icons.Default.Add) { onNavigateToQueue("NEW") }
+                    StatCard(RECENTLY_MEMORIZED, stats.newMemorizationCount.toString(), Icons.Default.Add) { onNavigateToQueue("NEW") }
                 }
                 item {
-                    StatCard("Recovery", stats.recoveryCount.toString(), Icons.Default.Warning) { onNavigateToQueue("RECOVERY") }
+                    StatCard(NEEDS_PRACTICE, stats.recoveryCount.toString(), Icons.Default.Warning) { onNavigateToQueue("RECOVERY") }
                 }
                 item {
                     StatCard("Overdue", stats.overdueCount.toString(), Icons.Default.History) { onNavigateToQueue("OVERDUE") }

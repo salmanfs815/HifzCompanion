@@ -2,6 +2,13 @@
 
 All notable user-facing changes are documented here.
 
+## [Unreleased]
+
+### Changed
+
+- Plain words for where a page is in its schedule, in place of "rotating", "stabilizing", "weak" and "recovery". **Today's Review** labels only the pages that need special attention, **New** or **Needs practice**. The other lists say when a page is due, such as "Due tomorrow" or "3 days overdue", and a page's details say **In regular review**, **Recently memorized** or **Needs practice**.
+- On the dashboard, **New Memorization** is now **Recently memorized** and **Recovery** is now **Needs practice**. The app guide, the ratings info and Statistics use the same words. When pages come up hasn't changed.
+
 ## [1.4.0] - 2026-12-30
 
 ### Added

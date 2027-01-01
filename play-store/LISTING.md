@@ -24,9 +24,9 @@ Hifz Companion turns the pages you have memorized into a manageable daily revisi
 Tell the app what you have memorized by page, surah or juz, and it works out a plan for you: how long a full review cycle takes and how many pages to revise each day. Each day it shows exactly which pages to revise. After reciting a page, rate it Strong, Good, Weak or Failed in one tap. Pages you struggle with come back sooner until they are firm again.
 
 DAILY REVISION, PLANNED FOR YOU
-• Three queues: new pages being stabilized, long-term review, and recovery for weak pages
+• Recently memorized pages and pages that need practice come up more often, the rest in regular review
 • Every memorized page comes round within your review cycle, spread evenly across the days
-• Recovery work is prioritized, and a daily limit keeps the workload realistic
+• Pages that need practice come first, and a daily limit keeps the workload realistic
 • Sort today's review by priority or by page number
 • Forgot how a page starts? Hold to peek at it, with the lines of your own mushaf
 • Log extra reviews or newly memorized pages by page, surah or juz, with optional notes
