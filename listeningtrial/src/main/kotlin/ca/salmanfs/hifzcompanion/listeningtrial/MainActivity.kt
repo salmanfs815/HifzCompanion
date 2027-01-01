@@ -176,7 +176,7 @@ private fun TakeView(trial: Trial, take: Take) {
     for (mark in take.marks) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("${Pages.surahName(mark.place.surah)} ayah ${mark.place.ayah}, word ${mark.place.word}: ${Take.kindText(mark.kind)}")
+                Text("${Pages.surahName(mark.place.surah)} ayah ${mark.place.ayah}, word ${mark.place.word}: ${mark.text}")
                 trial.words?.word(mark.place)?.let { Text(it, fontSize = 26.sp, lineHeight = 44.sp) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(mark.verdict == Verdict.MySlip, { trial.judge(mark, Verdict.MySlip) }, { Text("My slip") })

@@ -166,11 +166,12 @@ class TrialTest {
         assertEquals(trial.savedResults, 57 to 9, take.place!!.let { it.surah to it.ayah })
     }
 
-    /** 57:7 said as 64:8 twice, with the page found again in between: two slips in one ayah. */
-    @Test fun twoJumpsInOneAyahAreTwoMarks() {
+    /** 57:7 said as 64:8 twice, with the page found again in between: one place, one mark. */
+    @Test fun goingWrongTwiceInOnePlaceIsOneMark() {
         val take = recite("Page kept: 64:8 for 57:7, twice", told = true, ayahs("57:5", "57:6", "64:8", "57:6", "64:8", "57:8", "57:9"), page = alHadid)
         assertFalse(trial.savedResults, take.leftThePage())
-        assertTrue(trial.savedResults, take.marks.count { it.place.surah == 57 && it.place.ayah in 6..7 } >= 2)
+        val mark = take.marks.single { it.place.surah == 57 && it.place.ayah in 6..7 }
+        assertEquals(trial.savedResults, 2, mark.times)
     }
 
     /** Al-Hashr's last ayahs, then on into the next surah: that is no slip. */

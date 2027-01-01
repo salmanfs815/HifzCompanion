@@ -27,17 +27,25 @@ class PageKeeperTest {
         assertEquals(AyahRange(57, 1, 29), keeper.passage)
     }
 
-    @Test fun `a second jump from the same place is a slip of its own`() {
+    @Test fun `tells a new try from the same phrase still going on`() {
         at(57, 7, 4)
         at(64, 8, 8)
-        assertTrue(keeper.isNewSlip)
-        at(64, 8, 10)
-        assertFalse(keeper.isNewSlip) // the same phrase, still going
+        assertTrue(keeper.wasBack)
         at(24, 62, 7)
-        assertTrue(keeper.isNewSlip)
+        assertFalse(keeper.wasBack)
         at(57, 7, 4)
         at(24, 62, 7)
-        assertTrue(keeper.isNewSlip) // back on the page in between
+        assertTrue(keeper.wasBack)
+    }
+
+    @Test fun `a similar phrase read pages before in the take is off the page too`() {
+        for (ayah in listOf(1, 12, 19, 25, 29)) assertEquals(Move.Here, at(57, ayah))
+        assertEquals(Move.OnToNext, at(58, 1))
+        for (ayah in listOf(7, 11, 12)) assertEquals(Move.Here, at(58, ayah, after = 9_000))
+        assertEquals(Move.Away, at(57, 25, 5))
+        assertEquals(Place(58, 12, 1), keeper.slip())
+        assertEquals(Move.Here, at(58, 12))
+        assertEquals(Move.Away, at(58, 1)) // two pages back in the same surah
     }
 
     @Test fun `leaping about on the page first doesn't move the slip`() {
@@ -65,10 +73,10 @@ class PageKeeperTest {
         at(57, 29, 10)
         assertEquals(Move.OnToNext, at(58, 1))
         assertEquals(AyahRange(58, 1, 22), keeper.passage)
-        assertEquals(Move.Here, at(58, 9))
+        assertEquals(Move.Here, at(58, 6))
         assertEquals(Move.Away, at(64, 8))
         assertEquals(58, keeper.passage.surah)
-        assertEquals(Move.Here, at(57, 3)) // back to repeat
+        assertEquals(Move.Here, at(57, 28)) // back to repeat
         assertEquals(AyahRange(57, 1, 29), keeper.passage)
         assertEquals(57..58, keeper.surahs)
     }

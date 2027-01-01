@@ -1,7 +1,9 @@
 package ca.salmanfs.hifzcompanion.listeningtrial
 
+import kotlin.math.abs
+
 /**
- * Tells whether Tilawa's place is still in the surah being recited. When a phrase from a similar ayah is said, Tilawa
+ * Tells whether Tilawa's place is still by the page being recited. When a phrase from a similar ayah is said, Tilawa
  * looks through the whole Quran, moves to the other surah and stops checking the page, even when it was told the page.
  * The take then starts listening again on the page, and marks where that happened. Tested without a phone.
  */
@@ -18,20 +20,21 @@ class PageKeeper(private val page: AyahRange) {
     private var furthest = page.surah
     private val trail = ArrayDeque<Pair<Long, Place>>()
     private var wentToNext = false
-    private var awayIn: Int? = null
+    private var away = false
 
     /**
-     * Whether the last time it left is a slip of its own. Until it finds the page again or goes to yet another surah,
-     * it is still the same phrase that takes a new session away too.
+     * Whether the page was found again since the time before. Until then it is still the same phrase that takes a new
+     * session away too, even to yet another surah.
      */
-    var isNewSlip = false
+    var wasBack = false
         private set
 
     fun follow(place: Place, heardMs: Long): Move {
         val last = trail.lastOrNull()?.second
         val next = place.surah == passage.surah + 1 && last?.surah == passage.surah
         val move = when {
-            place.surah in surahs -> Move.Here // on, or back to one before it on the page
+            // On, or back to repeat. More than a page from the last place it is a similar phrase read earlier in the take.
+            place.surah in surahs -> if (last == null || pagesApart(last, place) <= 1) Move.Here else Move.Away
             next && place.ayah <= 2 && last!!.ayah >= Pages.lastAyahOf(passage.surah) - 1 -> Move.OnToNext
             // To the next surah a second time, without finding the page in between: that is reading on, not a slip.
             next && wentToNext -> Move.OnToNextAfterAll
@@ -39,11 +42,11 @@ class PageKeeper(private val page: AyahRange) {
         }
         wentToNext = move == Move.Away && next
         if (move == Move.Away) {
-            isNewSlip = awayIn != place.surah
-            awayIn = place.surah
+            wasBack = !away
+            away = true
             return move
         }
-        awayIn = null
+        away = false
         if (place.surah != passage.surah) {
             passage = if (place.surah == page.surah) page else AyahRange(place.surah, 1, Pages.lastAyahOf(place.surah))
             furthest = maxOf(furthest, place.surah)
@@ -66,6 +69,8 @@ class PageKeeper(private val page: AyahRange) {
         if (at != null) while (trail.size > at) trail.removeLast()
         return trail.lastOrNull()?.second
     }
+
+    private fun pagesApart(a: Place, b: Place) = abs((Pages.pageOf(a.surah, a.ayah) ?: 0) - (Pages.pageOf(b.surah, b.ayah) ?: 0))
 
     private companion object {
         const val LOOK_BACK_MS = 8_000

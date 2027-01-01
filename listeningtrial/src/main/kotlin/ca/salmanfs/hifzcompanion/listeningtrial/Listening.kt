@@ -63,7 +63,7 @@ class Listening private constructor(
                     if (ending && place.surah !in keeper.surahs) continue
                     when (keeper.follow(place, heardMs)) {
                         PageKeeper.Move.Away -> {
-                            take.onAway(keeper.slip(), place, heardMs, keeper.isNewSlip)
+                            take.onAway(keeper.slip(), place, heardMs, keeper.wasBack)
                             here = false
                             continue
                         }

@@ -16,7 +16,9 @@ data class Place(val surah: Int, val ayah: Int, val word: Int) {
 }
 
 /** Something Tilawa marked as a possible mistake. */
-data class Mark(val id: String, val kind: String, val place: Place, val verdict: Verdict? = null)
+data class Mark(val id: String, val kind: String, val place: Place, val verdict: Verdict? = null, val times: Int = 1) {
+    val text get() = Take.kindText(kind) + if (times > 1) ", $times times" else ""
+}
 
 data class Battery(val percent: Int, val microampHours: Long?, val celsius: Double, val pluggedIn: Boolean)
 
@@ -103,17 +105,25 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
         }
     }
 
-    /** Tilawa went to [heardAs], off the page, over words said at [slip], and the take starts over. */
-    fun onAway(slip: Place?, heardAs: Place, heardMs: Long, isNewSlip: Boolean) {
+    /**
+     * Tilawa went to [heardAs], off the page, over words said at [slip], and the take starts over. One place is one mark,
+     * however often it is repeated and goes wrong there; [wasBack] tells a new try from the same phrase still going on.
+     */
+    fun onAway(slip: Place?, heardAs: Place, heardMs: Long, wasBack: Boolean) {
         startedOver += slip to heardAs
-        if (slip != null && isNewSlip) allMarks = allMarks + Mark("away-$heardMs", MISFIT, slip)
+        val known = allMarks.lastOrNull { slip != null && it.kind == MISFIT && it.place.isBy(slip) }
+        if (known != null) {
+            if (wasBack) allMarks = allMarks.map { if (it === known) it.copy(times = it.times + 1) else it }
+        } else if (slip != null) {
+            allMarks = allMarks + Mark("away-$heardMs", MISFIT, slip)
+        }
     }
 
     /** The last time it went off the page was the reciter reading on into the next surah. */
     fun wasReadingOn() {
         val (slip, _) = startedOver.removeLastOrNull() ?: return
-        val mark = allMarks.lastOrNull { it.kind == MISFIT && it.verdict == null && it.place == slip }
-        allMarks = allMarks.filter { it !== mark }
+        val mark = allMarks.lastOrNull { slip != null && it.kind == MISFIT && it.verdict == null && it.place.isBy(slip) } ?: return
+        allMarks = if (mark.times > 1) allMarks.map { if (it === mark) it.copy(times = it.times - 1) else it } else allMarks.filter { it !== mark }
     }
 
     /** Tapping the same answer again takes it back. */
@@ -135,7 +145,7 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
             startedOver.joinToString("; ", prefix = " (", postfix = ")") { "${it.first ?: "before finding it"}, heard as ${it.second}" })
         if (behind.isNotEmpty()) appendLine("Behind me by ${seconds(behind.sorted()[behind.size / 2])} usually, ${seconds(behind.max())} at most. Done ${seconds(finishMs)} after Stop")
         appendLine("Marked: ${marks.size}. My slips: ${marks.count { it.verdict == Verdict.MySlip }}. I said it right: ${marks.count { it.verdict == Verdict.SaidRight }}. Slips it missed: $missedSlips")
-        for (mark in marks) appendLine("  ${mark.place}, ${kindText(mark.kind)}: ${mark.verdict?.text ?: "not answered"}")
+        for (mark in marks) appendLine("  ${mark.place}, ${mark.text}: ${mark.verdict?.text ?: "not answered"}")
         if (batteryBefore != null && batteryAfter != null) {
             val used = if (batteryBefore.microampHours != null && batteryAfter.microampHours != null)
                 ", ${(batteryBefore.microampHours - batteryAfter.microampHours) / 1000} mAh" else ""
