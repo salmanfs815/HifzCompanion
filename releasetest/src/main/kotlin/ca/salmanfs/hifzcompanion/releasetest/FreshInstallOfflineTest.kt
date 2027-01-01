@@ -108,8 +108,15 @@ class FreshInstallOfflineTest {
         val position = Pattern.compile("\\d+ / \\d+")
         val total = app.reach(By.text(position), "the session's page count").text.substringAfter("/ ").toInt()
         val wholeSurah = "Rate all of An-Nazi'at"
-        var skipped = 0
-        while (app.find(By.text("583")) == null && skipped++ < total) app.scrollToAndTap("Skip for now")
+        val pageNumber = Pattern.compile("\\d{3}")
+        // Waits for the next page after each skip: looking too early sees the page that is leaving,
+        // and the next tap then skips past 583.
+        for (skip in 1..total) {
+            val page = app.reach(By.text(pageNumber), "the page number").text
+            if (page == "583") break
+            app.scrollToAndTap("Skip for now")
+            app.waitGone(By.text(page), "Page $page, after skipping it,")
+        }
         app.scrollToAndTap(wholeSurah)
         app.waitFor(By.text("Pages 583–584"), "the pages of the surah")
         app.screenshot("whole-surah")
