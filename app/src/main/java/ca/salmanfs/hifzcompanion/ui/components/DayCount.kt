@@ -1,7 +1,7 @@
 package ca.salmanfs.hifzcompanion.ui.components
 
-/** "1 day", "2 days"; with [capitalized], "1 Day", "2 Days". */
-fun dayCount(days: Int, capitalized: Boolean = false): String {
-    val unit = if (days == 1) "day" else "days"
-    return "$days ${if (capitalized) unit.replaceFirstChar(Char::uppercase) else unit}"
-}
+/** "1 day", "2 days". */
+fun dayCount(days: Int): String = if (days == 1) "1 day" else "$days days"
+
+/** "1 page", "2 pages". */
+fun pageCount(pages: Int): String = if (pages == 1) "1 page" else "$pages pages"

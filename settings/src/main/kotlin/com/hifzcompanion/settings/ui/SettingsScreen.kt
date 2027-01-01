@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -25,9 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -50,6 +50,9 @@ import com.hifzcompanion.core.domain.models.MemorizeBy
 import com.hifzcompanion.core.domain.models.MushafType
 import com.hifzcompanion.core.ui.ChoiceSetting
 import com.hifzcompanion.core.ui.SamplePagesScreen
+import com.hifzcompanion.core.ui.clockFormat
+import com.hifzcompanion.core.ui.clockPattern
+import com.hifzcompanion.core.ui.uses24HourClock
 import com.hifzcompanion.core.domain.models.pageLayout
 import com.hifzcompanion.core.domain.repository.UserSettingsRepository
 import com.hifzcompanion.core.domain.repository.HifzRepository
@@ -78,7 +81,9 @@ data class SettingsUiState(
     val memorizedPages: Int = 0,
     val schedulerSuggestion: SchedulerSuggestion? = null,
     val lastBackupFailure: BackupFailure? = null,
-    val reviewHistory: ReviewHistoryStats? = null
+    val reviewHistory: ReviewHistoryStats? = null,
+    /** Signed in to Google Drive, without which an automatic backup can't run. */
+    val driveConnected: Boolean = false
 )
 
 @HiltViewModel
@@ -105,7 +110,7 @@ class SettingsViewModel @Inject constructor(
     }
     val state = combine(repository.getUserSettings(), busy, message, backupStatus, scheduler) {
             settings, isBusy, status, (lastBackup, lastFailure), (pages, suggestion, history) ->
-        SettingsUiState(settings, isBusy, status, lastBackup, pages, suggestion, lastFailure, history)
+        SettingsUiState(settings, isBusy, status, lastBackup, pages, suggestion, lastFailure, history, sessionStore.getAccessToken() != null)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -227,6 +232,21 @@ fun SettingsScreen(
     val scroll = rememberScrollState()
     var samplesOpen by rememberSaveable { mutableStateOf(false) }
     var shownBackup by rememberSaveable { mutableStateOf(false) }
+    var confirmRestore by rememberSaveable { mutableStateOf(false) }
+    if (confirmRestore) {
+        AlertDialog(
+            onDismissRequest = { confirmRestore = false },
+            title = { Text("Restore from Google Drive?") },
+            text = { Text("Your last backup replaces the pages, reviews and settings on this phone. This can't be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRestore = false
+                    viewModel.restore(context, launchAuthorization)
+                }) { Text("Restore") }
+            },
+            dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text("Cancel") } }
+        )
+    }
     if (samplesOpen) {
         SamplePagesScreen(
             first = settings.mushafType,
@@ -298,7 +318,7 @@ fun SettingsScreen(
             )
 
             HorizontalDivider()
-            Text("Scheduler", style = MaterialTheme.typography.titleLarge)
+            Text("Review plan", style = MaterialTheme.typography.titleLarge)
             SchedulerSettingsSection(
                 settings = settings,
                 memorizedPages = state.memorizedPages,
@@ -309,27 +329,31 @@ fun SettingsScreen(
                 onRotationDays = { viewModel.setRotationDays(it) },
                 onDailyGoal = { viewModel.setDailyGoal(it) }
             )
-            Text("Review order")
-            Text("Which long-term pages come first in a session. When more are due than the daily goal, the ones closest to the end of their review cycle always come first.", style = MaterialTheme.typography.bodySmall)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                ReviewOrder.entries.forEachIndexed { index, order ->
-                    SegmentedButton(
-                        selected = settings.reviewOrder == order,
-                        onClick = { viewModel.update { it.copy(reviewOrder = order) } },
-                        shape = SegmentedButtonDefaults.itemShape(index, ReviewOrder.entries.size)
-                    ) { FitText(order.name.substringBefore('_').lowercase().replaceFirstChar(Char::uppercase)) }
-                }
+            Column {
+                ChoiceSetting(
+                    label = "Review order",
+                    selected = settings.reviewOrder,
+                    options = ReviewOrder.entries,
+                    optionLabel = { it.label },
+                    onSelect = { order -> viewModel.update { it.copy(reviewOrder = order) } }
+                )
+                Text(
+                    "For the pages in regular review. Those that need practice and new ones come before them.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
-            SwitchSetting("Auto-advance after rating", settings.autoAdvance) { viewModel.update { s -> s.copy(autoAdvance = it) } }
-            Text("Move automatically to the next page after choosing a strength.", style = MaterialTheme.typography.bodySmall)
 
             HorizontalDivider()
-            Text("Notifications", style = MaterialTheme.typography.titleLarge)
-            SwitchSetting("Enable reminders", settings.notificationsEnabled) { viewModel.update { s -> s.copy(notificationsEnabled = it) } }
-            TimeField("Morning reminder", settings.morningNotificationTime) { viewModel.update { s -> s.copy(morningNotificationTime = it) } }
-            TimeField("Evening reminder", settings.eveningNotificationTime) { viewModel.update { s -> s.copy(eveningNotificationTime = it) } }
-            WeeklyDaySlider(settings.weeklyNotificationDay) { viewModel.update { s -> s.copy(weeklyNotificationDay = it) } }
-            if (settings.notificationsEnabled) ExactAlarmPrompt()
+            Text("Reminders", style = MaterialTheme.typography.titleLarge)
+            SwitchSetting("Remind me to review", settings.notificationsEnabled) { viewModel.update { s -> s.copy(notificationsEnabled = it) } }
+            if (settings.notificationsEnabled) {
+                TimeField("Morning reminder", settings.morningNotificationTime) { viewModel.update { s -> s.copy(morningNotificationTime = it) } }
+                TimeField("Evening reminder", settings.eveningNotificationTime) { viewModel.update { s -> s.copy(eveningNotificationTime = it) } }
+                ExactAlarmPrompt()
+            }
+            // Also decides when the dashboard shows the summary, so it's here with reminders off too.
+            WeeklyDaySetting(settings.weeklyNotificationDay) { viewModel.update { s -> s.copy(weeklyNotificationDay = it) } }
 
             HorizontalDivider()
             Text("Appearance", style = MaterialTheme.typography.titleLarge)
@@ -354,12 +378,13 @@ fun SettingsScreen(
                 }
             }
             Text("Backup & restore", style = MaterialTheme.typography.titleLarge, modifier = Modifier.bringIntoViewRequester(backupSection))
+            val clock = clockPattern(uses24HourClock())
             Text(
                 state.lastSuccessfulBackup?.let { timestamp ->
                     "Last successful backup: " + java.time.Instant.ofEpochMilli(timestamp)
                         .atZone(java.time.ZoneId.systemDefault())
-                        .format(DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a", Locale.getDefault()))
-                } ?: "Last successful backup: Never",
+                        .format(DateTimeFormatter.ofPattern("MMM d, yyyy 'at' $clock", Locale.getDefault()))
+                } ?: "Not backed up yet",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -367,6 +392,12 @@ fun SettingsScreen(
                 BackupFailureNote(failure, enabled = !state.isBusy) { viewModel.backup(context, launchAuthorization) }
             }
             SwitchSetting("Automatic daily backup", settings.automaticBackupEnabled) { viewModel.setAutomaticBackup(context, it) }
+            if (settings.automaticBackupEnabled && !state.driveConnected && state.lastBackupFailure == null) {
+                Text(
+                    "Tap Back up to Google Drive once to sign in. Daily backups start after that.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
             if (settings.automaticBackupEnabled) {
                 TimeField("Back up at", settings.backupTime) { viewModel.setBackupTime(context, it) }
                 Text(
@@ -380,14 +411,21 @@ fun SettingsScreen(
                 enabled = !state.isBusy,
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Back up to Google Drive") }
+            Text(
+                "Each backup replaces the one before it.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             OutlinedButton(
-                onClick = { viewModel.restore(context, launchAuthorization) },
+                onClick = { confirmRestore = true },
                 enabled = !state.isBusy,
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Restore from Google Drive") }
             if (state.isBusy || state.message != null) BackupStatus(state.isBusy, state.message)
 
             HorizontalDivider()
+            Text("Credits", style = MaterialTheme.typography.titleLarge)
+            PageDataCredit()
             PageTextCredit()
         }
     }
@@ -397,7 +435,7 @@ fun SettingsScreen(
     val locale = LocalConfiguration.current.locales[0]
     val time = java.time.Instant.ofEpochMilli(failure.at)
         .atZone(java.time.ZoneId.systemDefault())
-        .format(DateTimeFormatter.ofPattern("MMM d 'at' h:mm a", locale))
+        .format(DateTimeFormatter.ofPattern("MMM d 'at' ${clockPattern(uses24HourClock())}", locale))
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Last backup failed", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
@@ -460,32 +498,41 @@ fun SettingsScreen(
 }
 
 @Composable private fun SwitchSetting(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(label, Modifier.weight(1f)); Switch(checked, onChange) }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, Modifier.weight(1f).padding(end = 12.dp))
+        // The row handles taps and accessibility, so the switch itself is display-only.
+        Switch(checked, onCheckedChange = null)
+    }
 }
 
-@Composable private fun WeeklyDaySlider(isoDay: Int, onChange: (Int) -> Unit) {
-    val sundayFirst = remember {
-        listOf(
-            DayOfWeek.SUNDAY, DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
-            DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY
-        )
-    }
-    val selectedIndex = sundayFirst.indexOf(DayOfWeek.of(isoDay.coerceIn(1, 7))).coerceAtLeast(0)
+@Composable private fun WeeklyDaySetting(isoDay: Int, onChange: (Int) -> Unit) {
     Column {
-        Text("Weekly summary day: ${sundayFirst[selectedIndex].displayName()}")
-        Text("Day of week for the weekly progress summary.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Slider(
-            value = selectedIndex.toFloat(),
-            onValueChange = { position -> onChange(sundayFirst[position.toInt().coerceIn(0, 6)].value) },
-            valueRange = 0f..6f,
-            steps = 5
+        ChoiceSetting(
+            label = "Weekly summary day",
+            selected = DayOfWeek.of(isoDay.coerceIn(1, 7)),
+            options = SUNDAY_FIRST,
+            optionLabel = { it.displayName() },
+            onSelect = { onChange(it.value) }
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Sunday", style = MaterialTheme.typography.labelSmall)
-            Text("Saturday", style = MaterialTheme.typography.labelSmall)
-        }
+        Text(
+            "The dashboard shows how your week went on this day. With reminders on, you're told too.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
+
+private val SUNDAY_FIRST = listOf(DayOfWeek.SUNDAY) + DayOfWeek.entries.minus(DayOfWeek.SUNDAY)
+
+private val ReviewOrder.label: String
+    get() = when (this) {
+        ReviewOrder.OLDEST_FIRST -> "Memorized longest ago first"
+        ReviewOrder.NEWEST_FIRST -> "Memorized most recently first"
+        ReviewOrder.PAGE_ORDER -> "In page order"
+    }
 
 private fun DayOfWeek.displayName(): String = name.lowercase().replaceFirstChar(Char::uppercase)
 
@@ -493,7 +540,8 @@ private fun DayOfWeek.displayName(): String = name.lowercase().replaceFirstChar(
 @Composable private fun TimeField(label: String, value: String, onChange: (String) -> Unit) {
     val parsed = remember(value) { runCatching { LocalTime.parse(value) }.getOrDefault(LocalTime.NOON) }
     var showPicker by rememberSaveable { mutableStateOf(false) }
-    val display = remember(parsed) { parsed.format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault())) }
+    val clock = clockFormat()
+    val display = remember(parsed, clock) { parsed.format(clock) }
     OutlinedButton(onClick = { showPicker = true }, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()) {
             Text(label, style = MaterialTheme.typography.labelSmall)
@@ -501,7 +549,7 @@ private fun DayOfWeek.displayName(): String = name.lowercase().replaceFirstChar(
         }
     }
     if (showPicker) {
-        val pickerState = rememberTimePickerState(initialHour = parsed.hour, initialMinute = parsed.minute, is24Hour = false)
+        val pickerState = rememberTimePickerState(initialHour = parsed.hour, initialMinute = parsed.minute, is24Hour = uses24HourClock())
         AlertDialog(
             onDismissRequest = { showPicker = false },
             title = { Text(label) },

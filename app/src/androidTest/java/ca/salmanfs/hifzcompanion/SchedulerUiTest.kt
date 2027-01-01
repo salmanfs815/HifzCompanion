@@ -109,7 +109,7 @@ class SchedulerUiTest {
                 ) }
             }
         }
-        composeRule.onNodeWithText("Last 4 weeks: about 38 long-term pages on a typical day, 3% late, 6% Weak or Failed.")
+        composeRule.onNodeWithText("Last 4 weeks: about 38 pages in regular review on a typical day, 3% late, 6% Weak or Failed.")
             .performScrollTo().assertIsDisplayed()
     }
 

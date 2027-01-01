@@ -33,9 +33,9 @@ Install [Hifz Companion from Google Play](https://play.google.com/store/apps/det
 - Strong, Good, Weak, and Failed recitation ratings
 - Hold to peek at a page before reciting it, with the lines of your mushaf
 - Same-day activity history with rating correction
-- Manual review logging by page, Surah, or Juz
+- Manual review logging by page, surah or juz
 - Pages of the 15-line Madinah mushaf, or the 15-line or 13-line IndoPak ones
-- Statistics, streaks, backlog indicators, and memorization health
+- Statistics, streaks, overdue pages, and memorization health
 - Morning, evening, and weekly reminders
 - Light, dark, and system themes
 - No account required

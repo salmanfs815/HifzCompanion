@@ -27,6 +27,6 @@ class OnboardingUiTest {
                 GoogleSignInStep({}, {}, {})
             }
         }
-        composeRule.onNodeWithText("Restore from Cloud").assertIsDisplayed()
+        composeRule.onNodeWithText("Restore from Google Drive").assertIsDisplayed()
     }
 }

@@ -4,11 +4,37 @@ All notable user-facing changes are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Start today's session** is also under the list of today's pages, since tapping a page there opens its details.
+- Restoring from Google Drive in Settings asks first, because the backup replaces everything on the phone.
+- Leaving **Current memorization** with unsaved changes asks first.
+
 ### Changed
 
-- Plain words for where a page is in its schedule, in place of "rotating", "stabilizing", "weak" and "recovery". **Today's Review** labels only the pages that need special attention, **New** or **Needs practice**. The other lists say when a page is due, such as "Due tomorrow" or "3 days overdue", and a page's details say **In regular review**, **Recently memorized** or **Needs practice**.
+- Plain words for where a page is in its schedule, in place of "rotating", "stabilizing", "weak" and "recovery". **Today's review** labels only the pages that need special attention, **New** or **Needs practice**. The other lists say when a page is due, such as "Due tomorrow" or "3 days overdue", and a page's details say **In regular review**, **Recently memorized** or **Needs practice**.
 - On the dashboard, **New Memorization** is now **Recently memorized** and **Recovery** is now **Needs practice**. The app guide, the ratings info and Statistics use the same words. When pages come up hasn't changed.
-- The **Recently memorized** card counts every page in its list, as **Needs practice** already did. Before, it counted only the ones in Today's Review.
+- The **Recently memorized** card counts every page in its list, as **Needs practice** already did. Before, it counted only the ones in Today's review.
+- **Setup:** the title says which step you're on, the phone's Back button goes back a step instead of closing the app, and the Google Drive step says what it is: an optional backup. The last step says that Android will ask about reminders.
+- **Choosing pages:** typed page numbers are added to the selection with **Add these pages**. Before, they replaced everything selected on the other tabs. One number is enough for a single page, and a wrong one says why.
+- **Dashboard:** a new user sees what to do first instead of zeros and a 100% health score. When the day's pages are done it says so, instead of showing a button that can't be tapped. Recently memorized and Overdue have icons of their own.
+- **Empty lists** say whether that's good news and what would show up there.
+- **Page details:** dates read "Dec 31, 2026", the next review says how far off it is, and Strength is explained.
+- **Review history** and **Today's activity** mention how a review came about only when it was outside today's review.
+- **Ratings** have black text on their colors, which is easier to read than white.
+- **Statistics:** the health score comes first, with what it is made of. "Backlog" is **Overdue pages**, and the average out of 4 is a **Typical rating** in words.
+- **Settings:** "Scheduler" is **Review plan**, the review orders are written out, the weekly summary day is picked from a list, the reminder times show only with reminders on, and the credits are together at the end. Automatic backup says when it still needs you to sign in.
+- Times follow the phone's 12-hour or 24-hour clock.
+- The guide is called **App guide**, and opens with the question mark on the dashboard.
+
+### Removed
+
+- **Auto-advance after rating** in Settings. It had no effect: a session always goes on to the next page.
+
+### Fixed
+
+- After a rating is corrected in **Today's activity**, the message gives the page's number in your mushaf. With an IndoPak layout it was a wrong, much higher number.
+- Reminders say "1 page is ready", not "1 pages are ready".
 
 ## [1.4.0] - 2026-12-30
 

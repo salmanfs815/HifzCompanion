@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import com.hifzcompanion.analytics.HifzAnalytics
 import ca.salmanfs.hifzcompanion.ui.components.dayCount
+import ca.salmanfs.hifzcompanion.ui.components.pageCount
 
 @HiltViewModel
 class StatisticsViewModel @Inject constructor(
@@ -53,17 +55,15 @@ fun StatisticsScreen(viewModel: StatisticsViewModel, onBack: () -> Unit) {
         if (stats == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else {
+            val reviewed = stats.averageQuality > 0
             val values = listOf(
                 Stat("Pages memorized", stats.totalMemorizedPages.toString()),
-                Stat("Pages due today", stats.pagesDueToday.toString()),
-                Stat("Average quality", String.format(locale, "%.1f / 4", stats.averageQuality)),
+                Stat("Overdue pages", stats.backlogCount.toString()),
                 Stat("Current streak", dayCount(stats.currentStreak)),
                 Stat("Longest streak", dayCount(stats.longestStreak)),
-                Stat("Missed review days", stats.missedReviewDays.toString()),
-                Stat("Backlog", stats.backlogCount.toString()),
-                Stat("Average reviews/day", String.format(locale, "%.1f", stats.averageReviewsPerDay)),
-                // The label goes on its own smaller line: as part of the headline it broke mid-word.
-                Stat("Health score", "${stats.healthScore}%", HifzAnalytics.healthLabel(stats.healthScore))
+                Stat("Days without a review", stats.missedReviewDays.toString(), "Since your first review"),
+                Stat("Pages a day", String.format(locale, "%.1f", stats.averageReviewsPerDay), "On average"),
+                Stat("Typical rating", HifzAnalytics.qualityLabel(stats.averageQuality).takeIf { reviewed } ?: "–", if (reviewed) null else "No reviews yet")
             )
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(160.dp),
@@ -71,14 +71,15 @@ fun StatisticsScreen(viewModel: StatisticsViewModel, onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // First, since the dashboard's Health score card opens this screen.
+                if (stats.totalMemorizedPages > 0) item(span = { GridItemSpan(maxLineSpan) }) { HealthCard(stats.health) }
                 items(values) { (label, value, detail) ->
-                    ElevatedCard { Column(Modifier.padding(16.dp)) {
+                    ElevatedCard { Column(Modifier.fillMaxWidth().padding(16.dp).semantics(mergeDescendants = true) {}) {
                         Text(label, style = MaterialTheme.typography.labelLarge)
                         Text(value, style = MaterialTheme.typography.headlineSmall)
-                        if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium)
+                        if (detail != null) Text(detail, style = MaterialTheme.typography.bodySmall)
                     } }
                 }
-                item(span = { GridItemSpan(maxLineSpan) }) { HealthCard(stats.health) }
                 weeklySummary?.let { card ->
                     item(span = { GridItemSpan(maxLineSpan) }) { WeeklySummaryCardView(card) }
                 }
@@ -94,7 +95,12 @@ private fun HealthCard(health: HealthBreakdown) {
     val tips = healthTips(health)
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(healthMessage(health.score), style = MaterialTheme.typography.titleMedium)
+            Column(Modifier.semantics(mergeDescendants = true) {}) {
+                Text("Health score", style = MaterialTheme.typography.labelLarge)
+                Text("${health.score}%", style = MaterialTheme.typography.headlineMedium)
+                Text(HifzAnalytics.healthLabel(health.score), style = MaterialTheme.typography.titleMedium)
+            }
+            Text(healthMessage(health.score), style = MaterialTheme.typography.bodyMedium)
             HealthPart("On schedule", health.onSchedule, HealthBreakdown.SCHEDULE_POINTS)
             HealthPart("Recall strength", health.recall, HealthBreakdown.RECALL_POINTS)
             HealthPart("Daily consistency", health.consistency, HealthBreakdown.CONSISTENCY_POINTS)
@@ -126,12 +132,11 @@ private fun healthMessage(score: Int): String = when {
 
 /** Tips for the parts losing at least two points, the costliest first. */
 private fun healthTips(health: HealthBreakdown): List<String> {
-    fun pages(count: Int) = if (count == 1) "1 page" else "$count pages"
     return listOf(
         (1 - health.onSchedule) * HealthBreakdown.SCHEDULE_POINTS to
-            "${pages(health.overduePages)} overdue. Clear a few extra each day, oldest first, rather than all at once.",
+            "${pageCount(health.overduePages)} overdue. Clear a few extra each day, oldest first, rather than all at once.",
         (1 - health.recall) * HealthBreakdown.RECALL_POINTS to
-            "${pages(health.weakPages + health.failedPages)} last rated Weak or Failed. Give them extra attention " +
+            "${pageCount(health.weakPages + health.failedPages)} last rated Weak or Failed. Give them extra attention " +
             "before your regular review; they return to it after two Strong ratings in a row.",
         (1 - health.consistency) * HealthBreakdown.CONSISTENCY_POINTS to
             "You reviewed on ${health.reviewDays} of the last ${health.windowDays} days. A short session every day " +

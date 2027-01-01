@@ -468,3 +468,15 @@ Requested 2026-12-29. The scheduler's sizes were made for Madinah pages, 20 to a
 - **Is 13-line Taj the right print for your users?** If people report other page numbers, the Qudratullah one could be added or take its place.
 - **Is 2 the right first page number for most copies?** The prints I found evidence for start at 2.
 - **The Play Store text** (`play-store/LISTING.md`) now names the three layouts. It's for the release that has them.
+
+# Plain labels and the UI audit (2026-12-31)
+
+Requested 2026-12-31, after someone new to the app was confused by "rotating", "recovery" and "stabilizing": plain words for where a page is, then an audit of every screen. Display and flow only: the scheduler, the saved data and the backup format are unchanged. [CHANGELOG.md](../CHANGELOG.md) lists what changed.
+
+- **Labels follow the queue, not `SchedulerStage`** (`PageLabels.kt`). The lists are built from the queue and the two can differ, so the stage could contradict the list a page was in. Labels show only on exceptions.
+- **One name per thing.** "Rating" for what a user taps, "Strength" only for a page's percentage, "overdue" and not also "backlog", "Google Drive" and not also "cloud". Headings and buttons are in sentence case.
+- **Auto-advance is gone from Settings, and its saved value stays** (`UserSettings.autoAdvance`), so backups keep their format. Nothing ever read it.
+- **Typed pages add to the selection.** Replacing it undid, without a word, what was chosen on the other tabs. To start over there is **Clear all**, now on the Pages tab too. This replaces the older behavior of **Use page range**.
+- **Ratings keep their colors with black text.** White on them had a contrast between 1.2 and 3 to 1, where 4.5 is the usual minimum. Each also has its name and icon, so the color never carries the meaning alone.
+- **The weekly summary day stays visible with reminders off**, because it also decides when the dashboard shows the summary.
+- **Not built:** changing the last rating without leaving the session. Today's activity still does it.

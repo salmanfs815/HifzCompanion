@@ -184,7 +184,7 @@ object SchedulerSuggestions {
             val suggestion = if (rotation < config.rotationDays && need <= SchedulerSizing.maxLongTermPerDay(config.juzPages)) {
                 change(
                     rotation, max(need, currentGoal),
-                    "About 1 in $oneIn long-term reviews came back Weak or Failed, so reviewing pages more often should help."
+                    "About 1 in $oneIn regular reviews came back Weak or Failed, so reviewing pages more often should help."
                 )
             } else null
             return HistoryCheck(HistoryRule.STRUGGLING, suggestion)

@@ -253,7 +253,8 @@ class MainActivity : ComponentActivity() {
                                     viewModel = viewModel,
                                     filter = key.filter,
                                     onBack = { close(key) },
-                                    onPage = { open(Route.PageDetail(it)) }
+                                    onPage = { open(Route.PageDetail(it)) },
+                                    onStartSession = { open(Route.ReviewSession) }
                                 )
                             }
                         }

@@ -30,7 +30,7 @@ The 15-line Madinah mushaf in its older print (1405H), which the app's page numb
 
 **Checked against, but not in the app:** Open 13-line Mushaf's own copy of the text, which is QUL's. [`tools/indopak_text.py`](../tools/indopak_text.py) writes the files and makes the check, and [overnight-decisions.md](overnight-decisions.md#with-the-indopak-layouts) describes it.
 
-The app shows these credits at the end of **Settings**, and carries the MIT and OFL licences in its files.
+The app shows these credits at the end of **Settings**, under **Credits**, and carries the MIT and OFL licences in its files.
 
 ## Sample pages
 
@@ -55,7 +55,7 @@ Which words start each page of the IndoPak layouts, how many words each ayah has
 
 **Changes:** the line-by-line layouts were reduced to the first word of each page, and a surah's start or end that shares a page with other surahs is shown with its own surah's next or previous page. The generated files are `IndoPakPages.kt` and `AyahWords.kt` in `core-domain`, made by [`tools/page_layouts.py`](../tools/page_layouts.py).
 
-The app shows this credit in **Settings → Mushaf (Quran print layout)**.
+The app shows this credit at the end of **Settings**, under **Credits**.
 
 QUL's downloads need an account, so the data was read from public projects that republish them. [overnight-decisions.md](overnight-decisions.md#where-the-page-data-comes-from) lists those projects and how the data was checked.
 

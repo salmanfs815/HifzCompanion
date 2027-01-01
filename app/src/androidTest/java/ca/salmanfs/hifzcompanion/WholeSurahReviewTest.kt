@@ -148,7 +148,7 @@ class WholeSurahReviewTest {
         composeRule.onNodeWithText("20").assertExists()
         assertEquals(setOf(577, 578), reviews().keys)
         tap("Strong")
-        waitForText("Session Complete!")
+        waitForText("Session complete")
     }
 
     @Test

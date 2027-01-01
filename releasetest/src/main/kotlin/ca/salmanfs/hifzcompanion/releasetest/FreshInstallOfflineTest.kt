@@ -34,11 +34,10 @@ class FreshInstallOfflineTest {
     @Test
     fun setUpAndReviewOffline() {
         app.launch()
-        app.checkScreen("guide-first-run", By.text("About Hifz Companion"))
+        app.checkScreen("guide-first-run", By.text("App guide"))
         app.tap(By.text("Skip"), "Skip on the introduction")
 
-        val welcome = By.text("Welcome to Hifz Companion")
-        app.waitFor(welcome, "setup")
+        app.waitFor(By.text("Setup: step 1 of 4"), "setup")
         app.tap(By.text("Skip for now"), "Skip for now on the Google Drive step")
 
         val mushaf = By.text("Which mushaf (printed Quran) do you use?")
@@ -61,7 +60,7 @@ class FreshInstallOfflineTest {
         app.tap(By.text("Juz"), "the Juz tab")
         app.scrollToAndTap("Juz 30")
         app.waitFor(By.text(Pattern.compile("2[0-9] pages selected")), "Juz 30 selected")
-        app.checkScreen("setup-pages", welcome, By.text(Pattern.compile("2[0-9] pages selected")))
+        app.checkScreen("setup-pages", By.text("Setup: step 3 of 4"), By.text(Pattern.compile("2[0-9] pages selected")))
         app.tap(By.text("Next"), "Next")
 
         app.checkScreen("setup-plan", By.text("Your plan"))
@@ -75,9 +74,9 @@ class FreshInstallOfflineTest {
         app.reach(By.text("Mark as memorized"), "Mark as memorized after Undo")
         app.note("mark as memorized and undo")
 
-        if (app.scrollTo("Start Today's Session") != null) {
-            app.scrollToAndTap("Start Today's Session")
-            app.waitFor(By.text("Review Session"), "the review session")
+        if (app.scrollTo("Start today's session") != null) {
+            app.scrollToAndTap("Start today's session")
+            app.waitFor(By.text("Review session"), "the review session")
             rateAWholeSurah()
             app.scrollToAndTap("Strong")
             app.note("review completed in a session")

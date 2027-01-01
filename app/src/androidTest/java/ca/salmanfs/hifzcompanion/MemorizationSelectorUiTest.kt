@@ -106,7 +106,7 @@ class MemorizationSelectorUiTest {
 
     @Test fun typedPagesAreSelectedAsTheyAreTyped() {
         showSelector(emptyList(), applyTypedPages = true)
-        composeRule.onNodeWithText("Use page range").assertDoesNotExist()
+        composeRule.onNodeWithText("Add these pages").assertDoesNotExist()
 
         composeRule.onNodeWithText("First page").performTextInput("584")
         composeRule.onNodeWithText("1 page selected").assertExists()
@@ -160,17 +160,28 @@ class MemorizationSelectorUiTest {
         assertEquals(listOf(584), selection)
     }
 
-    /** Setup and Current memorization: the selection is every memorized page, so typing alone must not replace it. */
-    @Test fun whereTypedPagesNeedTheButtonTypingChangesNothing() {
+    /** Setup and Current memorization: the selection is every memorized page, so typed pages add to it and never replace it. */
+    @Test fun whereTypedPagesNeedTheButtonTheyAreAddedToTheSelection() {
         showSelector((1..40).toList())
         composeRule.onNodeWithText("First page").performTextInput("510")
         composeRule.onNodeWithText("Last page").performTextInput("512")
         composeRule.onNodeWithText("40 pages selected").assertExists()
         assertEquals((1..40).toList(), selection)
 
-        composeRule.onNodeWithText("Use page range").performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.onNodeWithText("3 pages selected").assertExists()
-        assertEquals(listOf(510, 511, 512), selection)
+        composeRule.onNodeWithText("Add these pages").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithText("43 pages selected").assertExists()
+        assertEquals((1..40) + listOf(510, 511, 512), selection)
+        // Ready for the next pages.
+        composeRule.onNodeWithText("First page").assert(hasEditableText(""))
+        composeRule.onNodeWithText("Last page").assert(hasEditableText(""))
+
+        // One number is enough, and a wrong one says why it can't be added.
+        composeRule.onNodeWithText("First page").performTextInput("604")
+        composeRule.onNodeWithText("Add these pages").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals((1..40) + listOf(510, 511, 512, 604), selection)
+        composeRule.onNodeWithText("First page").performTextInput("605")
+        composeRule.onNodeWithText("Pages go from 1 to 604.").assertExists()
+        composeRule.onNodeWithText("Add these pages").assertIsNotEnabled()
     }
 
     private fun hasEditableText(text: String) =
@@ -196,8 +207,8 @@ class MemorizationSelectorUiTest {
     @Test fun aPageRangeUsesTheNumbersInTheMushaf() {
         showSelector(emptyList(), layout = PageLayouts.of(MushafType.INDOPAK_15))
         composeRule.onNodeWithText("First page").performTextInput("587")
-        composeRule.onNodeWithText("Last page").performTextInput("700")
-        composeRule.onNodeWithText("Use page range").performClick()
+        composeRule.onNodeWithText("Last page").performTextInput("611")
+        composeRule.onNodeWithText("Add these pages").performClick()
         assertEquals((586..610).toList(), selection)
     }
 }

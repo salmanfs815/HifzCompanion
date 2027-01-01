@@ -15,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ca.salmanfs.hifzcompanion.ui.activity.color
@@ -40,6 +41,14 @@ internal val ReviewResult.effect: String
             "New pages settle at the normal pace."
         ReviewResult.WEAK -> "Moves to Needs practice and comes back tomorrow."
         ReviewResult.FAILED -> "Moves to Needs practice and comes back tomorrow, then more often than after Weak."
+    }
+
+internal val ReviewResult.icon: ImageVector
+    get() = when (this) {
+        ReviewResult.STRONG -> Icons.Rounded.CheckCircle
+        ReviewResult.GOOD -> Icons.Rounded.Check
+        ReviewResult.WEAK -> Icons.Rounded.Warning
+        ReviewResult.FAILED -> Icons.Rounded.Error
     }
 
 /** The question above the rating buttons, with an info button for [RatingsExplanation]. */
@@ -83,12 +92,7 @@ private fun RatingRow(rating: ReviewResult) {
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                when (rating) {
-                    ReviewResult.STRONG -> Icons.Rounded.CheckCircle
-                    ReviewResult.GOOD -> Icons.Rounded.Check
-                    ReviewResult.WEAK -> Icons.Rounded.Warning
-                    ReviewResult.FAILED -> Icons.Rounded.Error
-                },
+                rating.icon,
                 contentDescription = null,
                 tint = rating.contentColor(),
                 modifier = Modifier.size(20.dp)

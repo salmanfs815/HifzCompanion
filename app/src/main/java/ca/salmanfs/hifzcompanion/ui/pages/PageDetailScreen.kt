@@ -11,7 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.ViewModel
+import ca.salmanfs.hifzcompanion.ui.activity.displayName
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.hifzcompanion.core.domain.models.ReviewRecord
@@ -21,6 +23,7 @@ import com.hifzcompanion.scheduler.models.Progress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 
@@ -41,6 +44,7 @@ fun PageDetailScreen(viewModel: PageDetailViewModel, pageId: Int, onBack: () -> 
     val reference = remember(pageId, layout) { layout.referenceForPage(pageId) }
     val stateFlow = remember(pageId) { viewModel.state(pageId) }
     val state = stateFlow.collectAsStateWithLifecycle().value
+    val today = LocalDate.now()
     Scaffold(topBar = {
         TopAppBar(
             title = { FitText("Page ${layout.numberOf(pageId)}", maxLines = 2) },
@@ -58,13 +62,12 @@ fun PageDetailScreen(viewModel: PageDetailViewModel, pageId: Int, onBack: () -> 
                         Text("Juz ${reference.juz}", style = MaterialTheme.typography.titleMedium)
                         Text(reference.ayahLabel.orEmpty(), style = MaterialTheme.typography.bodyLarge)
                         HorizontalDivider()
-                        Text("Status", style = MaterialTheme.typography.titleMedium)
-                        Text(progress?.queueType?.status ?: "Not tracked")
-                        Text("Strength: ${progress?.strength ?: 0}%")
-                        Text("Memorized: ${progress?.dateMemorized ?: "Not yet"}")
-                        Text("Last review: ${progress?.lastReviewDate ?: "Never"}")
-                        Text("Next review: ${progress?.nextReviewDate ?: "Not scheduled"}")
-                        progress?.notes?.takeIf { it.isNotBlank() }?.let { Text("Notes: $it") }
+                        Detail("Status", progress?.queueType?.status ?: "Not tracked")
+                        Detail("Next review", progress?.let { dueDateLabel(it.nextReviewDate, today) } ?: "Not scheduled")
+                        Detail("Last review", progress?.lastReviewDate?.let(::shortDate) ?: "None yet")
+                        Detail("Memorized on", progress?.dateMemorized?.let(::shortDate) ?: "Not yet")
+                        Detail("Strength", "${progress?.strength ?: 0}%", "Rises with Strong and Good ratings, and falls with Weak and Failed ones.")
+                        progress?.notes?.takeIf { it.isNotBlank() }?.let { Detail("Notes", it) }
                     }
                 }
             }
@@ -73,12 +76,24 @@ fun PageDetailScreen(viewModel: PageDetailViewModel, pageId: Int, onBack: () -> 
             items(state.history, key = { it.id }) { event ->
                 val date = Instant.ofEpochMilli(event.timestamp).atZone(ZoneId.systemDefault()).toLocalDate()
                 ListItem(
-                    headlineContent = { Text(event.quality.name.lowercase().replaceFirstChar(Char::uppercase)) },
-                    supportingContent = { Text("$date • ${event.reviewType.displayName()}") },
+                    headlineContent = { Text(event.quality.displayName()) },
+                    supportingContent = { Text(listOfNotNull(shortDate(date), event.reviewType.note).joinToString(" • ")) },
                     trailingContent = { if (event.durationSeconds > 0) Text("${event.durationSeconds}s") }
                 )
                 HorizontalDivider()
             }
+        }
+    }
+}
+
+/** One fact about the page, read out as one: its name over its value, with [explanation] if it needs one. */
+@Composable
+private fun Detail(label: String, value: String, explanation: String? = null) {
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyLarge)
+        explanation?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

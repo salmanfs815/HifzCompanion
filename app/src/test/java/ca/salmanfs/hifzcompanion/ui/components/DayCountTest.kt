@@ -9,7 +9,7 @@ class DayCountTest {
         assertEquals("0 days", dayCount(0))
         assertEquals("1 day", dayCount(1))
         assertEquals("2 days", dayCount(2))
-        assertEquals("1 Day", dayCount(1, capitalized = true))
-        assertEquals("31 Days", dayCount(31, capitalized = true))
+        assertEquals("1 page", pageCount(1))
+        assertEquals("31 pages", pageCount(31))
     }
 }

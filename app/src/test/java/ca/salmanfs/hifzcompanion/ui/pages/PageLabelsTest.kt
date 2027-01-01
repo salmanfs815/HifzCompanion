@@ -10,6 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.util.Locale
 
 class PageLabelsTest {
     private val today = LocalDate.of(2026, 12, 31)
@@ -47,6 +48,24 @@ class PageLabelsTest {
         assertEquals("Due in 30 days", dueLabel(today.plusDays(30), today))
     }
 
+    @Test
+    fun `page details add the date when it says more than the words`() {
+        val locale = Locale.getDefault()
+        Locale.setDefault(Locale.US)
+        try {
+            assertEquals("Due today", dueDateLabel(today, today))
+            assertEquals("Due tomorrow, on Jan 1, 2027", dueDateLabel(today.plusDays(1), today))
+            assertEquals("3 days overdue, since Dec 28, 2026", dueDateLabel(today.minusDays(3), today))
+        } finally {
+            Locale.setDefault(locale)
+        }
+    }
+
+    @Test
+    fun `past reviews are only labelled when they were outside today's review`() {
+        assertEquals(listOf(ReviewType.MANUAL), ReviewType.entries.filter { it.note != null })
+    }
+
     /** The scheduler's stage can differ from the queue, so check every step a page can take. */
     @Test
     fun `a page's status is the title of the list it is in`() {
@@ -64,9 +83,9 @@ class PageLabelsTest {
 
     @Test
     fun `no label shows a scheduler name`() {
-        val labels = QueueType.entries.map { it.status } +
-            listOf("DUE", "NEW", "RECOVERY", "OVERDUE", "MEMORIZED").map(::queueTitle) +
-            ReviewType.entries.map { it.displayName() }
+        val filters = listOf("DUE", "NEW", "RECOVERY", "OVERDUE", "MEMORIZED")
+        val labels = QueueType.entries.map { it.status } + filters.map(::queueTitle) + filters.map(::queueEmptyText) +
+            ReviewType.entries.mapNotNull { it.note }
         val schedulerWords = Regex("rotat|recover|stabili|long.?term|_", RegexOption.IGNORE_CASE)
         assertTrue("$labels", labels.none { schedulerWords.containsMatchIn(it) })
     }

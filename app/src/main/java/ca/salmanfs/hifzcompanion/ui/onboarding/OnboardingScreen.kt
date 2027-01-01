@@ -12,7 +12,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -31,6 +30,9 @@ import com.hifzcompanion.core.ui.PageLayoutPicker
 import com.hifzcompanion.core.ui.PageNumbering
 import com.hifzcompanion.core.ui.SamplePagesScreen
 import android.app.Activity
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.app.PendingIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -81,10 +83,12 @@ fun OnboardingScreen(
         return
     }
 
+    // Back goes one step back, as the arrow does, instead of closing the app halfway through setup.
+    BackHandler { if (uiState.currentStep == 1) showGuide = true else viewModel.previousStep() }
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { FitText("Welcome to Hifz Companion", maxLines = 2) },
+                title = { FitText("Setup: step ${uiState.currentStep} of ${OnboardingViewModel.STEPS}", maxLines = 2) },
                 navigationIcon = {
                     if (uiState.currentStep == 1) {
                         IconButton(onClick = { showGuide = true }) {
@@ -151,7 +155,9 @@ fun OnboardingScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    if (uiState.currentStep < OnboardingViewModel.STEPS) {
+                    if (uiState.currentStep == 1) {
+                        // This step has its own buttons: connect, restore, or skip.
+                    } else if (uiState.currentStep < OnboardingViewModel.STEPS) {
                         Button(onClick = { viewModel.nextStep() }) {
                             Text("Next")
                             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
@@ -171,7 +177,8 @@ fun OnboardingScreen(
 fun StepIndicator(currentStep: Int, totalSteps: Int) {
     LinearProgressIndicator(
         progress = { currentStep.toFloat() / totalSteps },
-        modifier = Modifier.fillMaxWidth()
+        // The title already says which step this is.
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }
     )
 }
 
@@ -189,9 +196,9 @@ fun GoogleSignInStep(
     ) {
         HifzLogo(modifier = Modifier.size(120.dp))
         Spacer(modifier = Modifier.height(24.dp))
-        Text("Connect your account", style = MaterialTheme.typography.headlineMedium)
+        Text("Back up your progress", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Sync your progress across devices and never lose your data.",
+            "Optional. A copy in your Google Drive lets you carry on if you change or lose your phone. Everything else works without it.",
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center
         )
@@ -209,7 +216,7 @@ fun GoogleSignInStep(
             modifier = Modifier.fillMaxWidth(),
             enabled = !isBusy
         ) {
-            Text("Restore from Cloud")
+            Text("Restore from Google Drive")
         }
         if (isBusy) CircularProgressIndicator(modifier = Modifier.padding(8.dp))
         message?.let {
@@ -369,7 +376,8 @@ fun PlanStep(
             style = MaterialTheme.typography.bodyLarge
         )
         Text(
-            "You can change any of this later in Settings.",
+            (if (Build.VERSION.SDK_INT >= 33) "Next, Android asks if the app may remind you to review each morning and evening. " else "") +
+                "You can change any of this later in Settings.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

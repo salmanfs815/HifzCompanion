@@ -11,8 +11,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,7 +53,7 @@ class ManualLogViewModel @Inject constructor(
     fun submit(result: ReviewResult) = viewModelScope.launch {
         val current = _state.value
         if (current.pages.isEmpty()) {
-            _state.update { it.copy(message = "Select at least one page, Surah, or Juz.") }
+            _state.update { it.copy(message = "Select at least one page, surah or juz.") }
             return@launch
         }
         _state.update { it.copy(saving = true, message = null) }
@@ -88,7 +88,11 @@ fun ManualLogScreen(viewModel: ManualLogViewModel, onBack: () -> Unit) {
             ) {
                 Icon(Icons.Rounded.CheckCircle, null, Modifier.size(80.dp), tint = MaterialTheme.colorScheme.primary)
                 Text("Progress updated", style = MaterialTheme.typography.headlineSmall)
-                Text("These pages were rescheduled. Any that were on today's list are done for today.")
+                Text(
+                    if (state.newlyMemorized) "These pages are in your reviews now, and come up often until they settle."
+                    else "These pages were rescheduled. Any that were on today's list are done for today.",
+                    textAlign = TextAlign.Center
+                )
                 Spacer(Modifier.height(24.dp))
                 Button(onClick = onBack) { Text("Back to dashboard") }
             }
@@ -134,12 +138,11 @@ fun ManualLogScreen(viewModel: ManualLogViewModel, onBack: () -> Unit) {
                         modifier = Modifier.fillMaxWidth(),
                         maxLines = 2
                     )
-                    RatingQuestion("How strong was the recitation?", onExplain = { explainRatings = true })
+                    RatingQuestion("How was your recitation? Tap a rating to save.", onExplain = { explainRatings = true })
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        RatingButton("Failed", Icons.Rounded.Error, Color(0xFFE57373), Modifier.weight(1f)) { viewModel.submit(ReviewResult.FAILED) }
-                        RatingButton("Weak", Icons.Rounded.Warning, Color(0xFFFFB74D), Modifier.weight(1f)) { viewModel.submit(ReviewResult.WEAK) }
-                        RatingButton("Good", Icons.Rounded.Check, Color(0xFFFFF176), Modifier.weight(1f), Color.Black) { viewModel.submit(ReviewResult.GOOD) }
-                        RatingButton("Strong", Icons.Rounded.CheckCircle, Color(0xFF81C784), Modifier.weight(1f)) { viewModel.submit(ReviewResult.STRONG) }
+                        listOf(ReviewResult.FAILED, ReviewResult.WEAK, ReviewResult.GOOD, ReviewResult.STRONG).forEach { rating ->
+                            RatingButton(rating, Modifier.weight(1f)) { viewModel.submit(rating) }
+                        }
                     }
                     if (state.saving) LinearProgressIndicator(Modifier.fillMaxWidth())
                     state.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }

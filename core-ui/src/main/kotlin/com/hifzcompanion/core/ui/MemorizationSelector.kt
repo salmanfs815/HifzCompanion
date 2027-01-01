@@ -29,7 +29,7 @@ fun MemorizationSelector(
     onSelectionChange: (List<Int>) -> Unit,
     modifier: Modifier = Modifier,
     surahRule: SurahPageRule = SurahPageRule.ALL_TOUCHED_PAGES,
-    // Select all and Clear all on the Surahs and Juz tabs. Off where the selection is a review
+    // Select all (on the Surahs and Juz tabs) and Clear all. Off where the selection is a review
     // to log rather than what has been memorized.
     showSelectAll: Boolean = true,
     // Page numbers become the selection as they are typed, with no button to tap. Only for logging
@@ -55,8 +55,10 @@ fun MemorizationSelector(
                 Tab(selected = tab == index, onClick = { tab = index }, text = { FitText(title) })
             }
         }
-        if (showSelectAll && tab != 0) {
+        // On the Pages tab only to start over: selecting every page belongs to the longer lists.
+        if (showSelectAll && (tab != 0 || selectedPages.isNotEmpty())) {
             SelectAllRow(
+                showSelectAll = tab != 0,
                 allSelected = selectedPages.size == layout.pageCount,
                 noneSelected = selectedPages.isEmpty(),
                 onSelectAll = {
@@ -95,9 +97,9 @@ fun MemorizationSelector(
 
 /** Selects or clears every page in one tap. The whole selection, from any tab, is affected. */
 @Composable
-private fun SelectAllRow(allSelected: Boolean, noneSelected: Boolean, onSelectAll: () -> Unit, onClearAll: () -> Unit) {
+private fun SelectAllRow(showSelectAll: Boolean, allSelected: Boolean, noneSelected: Boolean, onSelectAll: () -> Unit, onClearAll: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = onSelectAll, enabled = !allSelected, modifier = Modifier.weight(1f)) {
+        if (showSelectAll) OutlinedButton(onClick = onSelectAll, enabled = !allSelected, modifier = Modifier.weight(1f)) {
             FitText("Select all")
         }
         OutlinedButton(onClick = onClearAll, enabled = !noneSelected, modifier = Modifier.weight(1f)) {
@@ -132,29 +134,27 @@ private fun PageSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, ap
             PageNumberField(first, { type(it, last) }, "First page", Modifier.weight(1f))
             PageNumberField(last, { type(first, it) }, "Last page", Modifier.weight(1f))
         }
-        if (applyTyped) {
-            Text(
-                when (typed.problem) {
-                    TypedPages.Problem.NOT_A_PAGE -> "Pages go from ${layout.pageNumbers.first} to ${layout.pageNumbers.last}."
-                    TypedPages.Problem.LAST_BEFORE_FIRST -> "The last page comes before the first page."
-                    null -> "For one page, just type its number. You can also use the Surahs and Juz tabs."
-                },
-                style = MaterialTheme.typography.bodySmall
-            )
-        } else {
+        Text(
+            when (typed.problem) {
+                TypedPages.Problem.NOT_A_PAGE -> "Pages go from ${layout.pageNumbers.first} to ${layout.pageNumbers.last}."
+                TypedPages.Problem.LAST_BEFORE_FIRST -> "The last page comes before the first page."
+                null -> "For one page, just type its number. You can also use the Surahs and Juz tabs."
+            },
+            style = MaterialTheme.typography.bodySmall
+        )
+        if (!applyTyped) {
+            // Adds to what is selected: replacing it would quietly undo choices made on the other tabs.
             Button(
                 onClick = {
-                    val start = first.toIntOrNull()
-                    val end = last.toIntOrNull()
-                    if (start != null && end != null) {
-                        val typedNumbers = minOf(start, end)..maxOf(start, end)
-                        onChange(layout.pages.filter { layout.numberOf(it) in typedNumbers })
-                    }
+                    onChange((selected + typed.pages).distinct().sorted())
+                    first = ""
+                    last = ""
                     // Close the keyboard so the selected count above is visible again on small phones.
                     focusManager.clearFocus()
                 },
+                enabled = typed.pages.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Use page range") }
+            ) { Text("Add these pages") }
         }
         TextButton(onClick = { showIndividual = !showIndividual }) {
             Text(if (showIndividual) "Hide individual pages" else "Edit individual pages")
@@ -176,8 +176,6 @@ private fun PageSelection(selected: List<Int>, onChange: (List<Int>) -> Unit, ap
                     )
                 }
             }
-        } else if (!applyTyped) {
-            Text("Enter a page range, or use the Surahs and Juz tabs.", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -230,7 +228,7 @@ private fun SurahSelection(
                     Text(surahPagesLabel(surah, own, layout), style = MaterialTheme.typography.bodySmall)
                     if (surah.number in pending) {
                         Text(
-                            "Not counted yet: tick the surahs sharing its page to log it",
+                            "Not counted yet: also tick the surahs that share its page",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )

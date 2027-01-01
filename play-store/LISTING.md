@@ -38,7 +38,7 @@ KEEP MEMORIZING
 
 SEE HOW STRONG YOUR HIFZ IS
 • A weekly summary: health score, how many pages came back Strong, Weak or Failed, and how that compares with last week
-• Streaks, average recitation quality, backlog and missed days
+• Streaks, your typical rating, overdue pages and days without a review
 • A health score showing how on-schedule, how strong and how consistent your revision is, with tips on what to improve
 
 A PLAN THAT GROWS WITH YOU
