@@ -72,22 +72,21 @@ class TakeTest {
         assertTrue(take.marks.isEmpty())
     }
 
-    @Test fun `going off the page is one mark in an ayah, unless Tilawa marks the ayah itself`() {
-        take.onAway(null, Place(59, 1, 5), 500) // before any place: nothing to point at
+    @Test fun `going off the page is a mark for each slip, unless Tilawa marks the word itself`() {
+        take.onAway(null, Place(59, 1, 5), 500, isNewSlip = true) // before any place: nothing to point at
         assertTrue(take.marks.isEmpty())
-        take.onAway(Place(78, 5, 1), Place(59, 1, 5), 3_000)
-        take.onAway(Place(78, 5, 1), Place(59, 1, 9), 4_000)
+        take.onAway(Place(78, 5, 1), Place(59, 1, 5), 3_000, isNewSlip = true)
+        take.onAway(Place(78, 5, 1), Place(59, 1, 9), 4_000, isNewSlip = false)
         assertEquals("heard other words around here", Take.kindText(take.marks.single().kind))
         take.onChecker("a", "confirmed", false, "wrong_word", Place(78, 5, 2))
         assertEquals("wrong_word", take.marks.single().kind)
         take.onChecker("a", "uncertain", false, "wrong_word", Place(78, 5, 2)) // taken down: the other one still stands
         assertEquals(Take.MISFIT, take.marks.single().kind)
-        take.onChecker("a", "confirmed", false, "wrong_word", Place(78, 5, 2))
-        take.onAway(Place(78, 6, 1), Place(64, 8, 4), 7_000)
+        take.onAway(Place(78, 5, 1), Place(64, 8, 4), 9_000, isNewSlip = true) // the same place again
         assertEquals(2, take.marks.size)
         assertTrue(report(), "Went off the page and started over: 4 (before finding it, heard as 59:1 word 5; 78:5 word 1, heard as 59:1 word 5; " in report())
         take.wasReadingOn()
-        assertEquals("wrong_word", take.marks.single().kind)
+        assertEquals(1, take.marks.size)
         assertTrue(report(), "started over: 3 (" in report())
     }
 

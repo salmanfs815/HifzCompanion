@@ -29,7 +29,7 @@ Close the app from the recent apps list and open it again two or three times, so
 
 Say a phrase from a similar ayah and Tilawa looks through the whole Quran, moves to that surah, stops checking your page and marks nothing, even when it was told the page. When **Tell Tilawa the page** is on, the trial takes that as the sign of a slip: it marks the place you were at and starts listening again on the same page, with nothing you say in between lost (`PageKeeper` and `Listening`). Reading on into the next surah is not a slip. Tilawa itself is used as it ships.
 
-**Heard other words around here** is that mark. It names the ayah, not the word, and can be an ayah off.
+**Heard other words around here** is that mark. It points to where the words changed, not to what you said, and can be an ayah off. Each jump gets its own. A few words that you put right straight away can go unmarked, because Tilawa takes its own mark down when you correct yourself.
 
 ## Watch for
 

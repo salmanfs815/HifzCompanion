@@ -2,7 +2,9 @@ package ca.salmanfs.hifzcompanion.listeningtrial
 
 import ca.salmanfs.hifzcompanion.listeningtrial.PageKeeper.Move
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PageKeeperTest {
@@ -23,6 +25,19 @@ class PageKeeperTest {
         assertEquals(Place(57, 3, 2), keeper.slip())
         assertEquals(Move.Here, at(57, 4))
         assertEquals(AyahRange(57, 1, 29), keeper.passage)
+    }
+
+    @Test fun `a second jump from the same place is a slip of its own`() {
+        at(57, 7, 4)
+        at(64, 8, 8)
+        assertTrue(keeper.isNewSlip)
+        at(64, 8, 10)
+        assertFalse(keeper.isNewSlip) // the same phrase, still going
+        at(24, 62, 7)
+        assertTrue(keeper.isNewSlip)
+        at(57, 7, 4)
+        at(24, 62, 7)
+        assertTrue(keeper.isNewSlip) // back on the page in between
     }
 
     @Test fun `leaping about on the page first doesn't move the slip`() {

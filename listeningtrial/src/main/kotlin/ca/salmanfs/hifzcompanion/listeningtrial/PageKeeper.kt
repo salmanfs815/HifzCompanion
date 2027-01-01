@@ -18,6 +18,14 @@ class PageKeeper(private val page: AyahRange) {
     private var furthest = page.surah
     private val trail = ArrayDeque<Pair<Long, Place>>()
     private var wentToNext = false
+    private var awayIn: Int? = null
+
+    /**
+     * Whether the last time it left is a slip of its own. Until it finds the page again or goes to yet another surah,
+     * it is still the same phrase that takes a new session away too.
+     */
+    var isNewSlip = false
+        private set
 
     fun follow(place: Place, heardMs: Long): Move {
         val last = trail.lastOrNull()?.second
@@ -30,7 +38,12 @@ class PageKeeper(private val page: AyahRange) {
             else -> Move.Away
         }
         wentToNext = move == Move.Away && next
-        if (move == Move.Away) return move
+        if (move == Move.Away) {
+            isNewSlip = awayIn != place.surah
+            awayIn = place.surah
+            return move
+        }
+        awayIn = null
         if (place.surah != passage.surah) {
             passage = if (place.surah == page.surah) page else AyahRange(place.surah, 1, Pages.lastAyahOf(place.surah))
             furthest = maxOf(furthest, place.surah)

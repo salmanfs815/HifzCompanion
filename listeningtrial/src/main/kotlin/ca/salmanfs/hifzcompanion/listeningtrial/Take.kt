@@ -11,8 +11,8 @@ enum class Verdict(val text: String) { MySlip("my slip"), SaidRight("I said it r
 data class Place(val surah: Int, val ayah: Int, val word: Int) {
     override fun toString() = "$surah:$ayah word $word"
 
-    /** In the same ayah. */
-    fun isIn(other: Place) = surah == other.surah && ayah == other.ayah
+    /** In the same ayah, a few words apart at most. */
+    fun isBy(other: Place) = surah == other.surah && ayah == other.ayah && word - other.word in -3..3
 }
 
 /** Something Tilawa marked as a possible mistake. */
@@ -33,9 +33,9 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
     var missedSlips by mutableIntStateOf(0)
     private var allMarks by mutableStateOf(listOf<Mark>())
 
-    /** Where the page was left is shown only while Tilawa has no mark of its own in that ayah. It can still take its own down. */
+    /** Where the page was left is shown only while Tilawa has no mark of its own right there. It can still take its own down. */
     val marks: List<Mark> get() = allMarks.filter { mark ->
-        mark.kind != MISFIT || mark.verdict != null || allMarks.none { it.kind != MISFIT && it.place.isIn(mark.place) }
+        mark.kind != MISFIT || mark.verdict != null || allMarks.none { it.kind != MISFIT && it.place.isBy(mark.place) }
     }
 
     private var firstFoundMs: Long? = null
@@ -104,15 +104,16 @@ class Take(val startPage: Int, val toldThePage: Boolean, private val batteryBefo
     }
 
     /** Tilawa went to [heardAs], off the page, over words said at [slip], and the take starts over. */
-    fun onAway(slip: Place?, heardAs: Place, heardMs: Long) {
+    fun onAway(slip: Place?, heardAs: Place, heardMs: Long, isNewSlip: Boolean) {
         startedOver += slip to heardAs
-        if (slip != null && allMarks.none { it.kind == MISFIT && it.place.isIn(slip) }) allMarks = allMarks + Mark("away-$heardMs", MISFIT, slip)
+        if (slip != null && isNewSlip) allMarks = allMarks + Mark("away-$heardMs", MISFIT, slip)
     }
 
     /** The last time it went off the page was the reciter reading on into the next surah. */
     fun wasReadingOn() {
         val (slip, _) = startedOver.removeLastOrNull() ?: return
-        allMarks = allMarks.filterNot { it.kind == MISFIT && it.verdict == null && it.place == slip }
+        val mark = allMarks.lastOrNull { it.kind == MISFIT && it.verdict == null && it.place == slip }
+        allMarks = allMarks.filter { it !== mark }
     }
 
     /** Tapping the same answer again takes it back. */
