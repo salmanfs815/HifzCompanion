@@ -66,6 +66,31 @@ class HifzJourneyEndToEndTest {
         assertEquals(1, stats.todayProgressPages)
         assertEquals(2, stats.totalProgressPages)
     }
+
+    @Test
+    fun recentlyMemorizedCountsPagesDueOnOtherDaysToo() = runTest {
+        val today = LocalDate.now()
+        val repository = JourneyRepository()
+        fun new(id: Int, due: LocalDate) =
+            Progress(id, QueueType.NEW, 0, due, null, null, dateMemorized = today.minusDays(9))
+        listOf(
+            new(1, due = today),
+            new(2, due = today.plusDays(1)),
+            new(3, due = today.plusDays(12)),
+            // In no list: a suggestion left by an older version, a removed page, and a long-term page.
+            new(4, due = today).copy(dateMemorized = null),
+            new(5, due = today).copy(active = false),
+            new(6, due = today).copy(queueType = QueueType.LONG_TERM)
+        ).forEach { repository.updateProgress(it) }
+        val dailyTasks = GetDailyReviewTasksUseCase(
+            repository, HifzScheduler(), JourneySettingsRepository(), MemoryTodayPlans(), TestSwitches.Off
+        )
+
+        val stats = GetDashboardStatsUseCase(repository, dailyTasks)().first()
+
+        assertEquals(3, stats.newMemorizationCount)
+        assertEquals(1, dailyTasks().first().count { it.queueType == QueueType.NEW })
+    }
 }
 
 private class JourneySettingsRepository : UserSettingsRepository {

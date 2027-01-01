@@ -54,9 +54,9 @@ class GetDashboardStatsUseCase @Inject constructor(
             val dueToday = memorized.count { it.nextReviewDate == today }
             
             val todayReview = dailyTasks.size
-            val newMemorization = dailyTasks.count { it.queueType == QueueType.NEW }
-            // Match the Needs practice card's destination, including pages moved into
-            // recovery by a review today whose next review is on a future date.
+            // The Recently memorized and Needs practice cards count every page in the list they open,
+            // also those due another day or reviewed today. Today's pages are in Today's Review.
+            val newMemorization = memorized.count { it.queueType == QueueType.NEW }
             val recovery = allProgress.count {
                 it.active && (it.queueType == QueueType.RECOVERY_WEAK || it.queueType == QueueType.RECOVERY_FAILED)
             }
