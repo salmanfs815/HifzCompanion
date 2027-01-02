@@ -77,6 +77,8 @@ flowchart LR
 | `analytics` | Local health and progress calculations |
 | `notifications` | Reminder alarms and notification channels |
 | `core-ui` | Shared Compose components and memorization selectors |
+| `recite` | Turning reciting on and off, and its download ([not in releases yet](docs/RECITING.md)) |
+| `reciteengine` | The engine that listens, as an on-demand module |
 
 See [Architecture](docs/ARCHITECTURE.md) for more.
 

@@ -32,6 +32,19 @@ The 15-line Madinah mushaf in its older print (1405H), which the app's page numb
 
 The app shows these credits at the end of **Settings**, under **Credits**, and carries the MIT and OFL licences in its files.
 
+## Reciting
+
+Not in releases yet, and downloaded only by people who turn it on.
+
+| Used for | Source | Licence |
+|---|---|---|
+| Following a recitation, and the models it listens with | [Tilawa](https://github.com/yazinsai/tilawa) by yazinsai, unchanged | [MIT](../reciteengine/src/main/assets/licenses/tilawa-MIT.txt) |
+| The Qur'an text it compares with, in Tilawa's files | [Tanzil Project](https://tanzil.net) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Running the models, in Tilawa's kit | [ONNX Runtime](https://github.com/microsoft/onnxruntime) by Microsoft | [MIT](../reciteengine/src/main/assets/licenses/onnxruntime-MIT.txt) |
+| Running Tilawa's code on Android, in its kit | [QuickJS](https://bellard.org/quickjs/) by Fabrice Bellard and Charlie Gordon | [MIT](../reciteengine/src/main/assets/licenses/quickjs-MIT.txt) |
+
+Tilawa's [notices](https://github.com/yazinsai/tilawa/blob/main/NOTICE.md) list the recordings its models learned from.
+
 ## Sample pages
 
 The mushaf picker shows the page where juz 30 starts in each layout. The three pictures were typeset by [`tools/mushaf_samples.py`](../tools/mushaf_samples.py), not scanned, and hold no publisher's artwork.

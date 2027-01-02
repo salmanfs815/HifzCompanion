@@ -1,6 +1,7 @@
 package ca.salmanfs.hifzcompanion.reciteengine
 
 import android.content.Context
+import android.system.Os
 import com.hifzcompanion.recite.ReciteEngine
 import com.hifzcompanion.recite.ReciteFiles
 import dev.tilawa.Tilawa
@@ -13,6 +14,10 @@ import kotlinx.coroutines.job
 /** [ReciteEngine] with Tilawa's own Android kit, unchanged. `InstalledEngine` starts it by name. */
 class TilawaEngine(private val context: Context) : ReciteEngine {
     override suspend fun download(onProgress: (bytes: Long) -> Unit) {
+        // ONNX Runtime reports to Microsoft unless it's told not to before it loads. The manifest
+        // also leaves out the part of it that sends.
+        Os.setenv("ORT_DISABLE_TELEMETRY", "1", true)
+
         // Right after the module arrives, Android can't find a library that another one needs by
         // itself, so ONNX Runtime's has to be loaded before the kit loads the one that needs it.
         System.loadLibrary("onnxruntime")
