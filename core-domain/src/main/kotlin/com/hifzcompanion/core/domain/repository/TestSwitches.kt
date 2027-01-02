@@ -12,6 +12,9 @@ interface TestSwitches {
      */
     val showDaySpecificItems: Boolean
 
+    /** Shows reciting in Settings on a release build, before it is ready for everyone. */
+    val showReciting: Boolean get() = false
+
     /** All off, for unit tests. */
     object Off : TestSwitches {
         override val showDaySpecificItems = false

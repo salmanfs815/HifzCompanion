@@ -14,6 +14,10 @@ flowchart TD
     App --> Settings["settings"]
     App --> Analytics["analytics"]
     App --> Notifications["notifications"]
+    App --> Recite["recite"]
+    Engine["reciteengine (on demand)"] --> App
+    Engine --> Recite
+    Settings --> Recite
     Settings --> Backup
     Settings --> Domain
     Backup --> Domain
@@ -63,6 +67,10 @@ OAuth access tokens are encrypted with a Tink key protected by Android Keystore,
 ## Page text
 
 The Qur'an text behind **Hold to peek** is one file for each layout in `app/src/main/assets/quran`, with a row for each printed line, in the app's own pages. `tools/page_text.py` writes Madinah's from its sources and `tools/indopak_text.py` the IndoPak ones. They stop if a word differs from a second source in a way that isn't listed in them; `PageTextTest` checks the files against the page maps and fails if one changes by itself. `PageText` names each layout's file and font. The review session reads one page of it at a time, off the main thread, and draws each line to the page's full width (`PageLines`). [Credits](CREDITS.md) lists the sources and licences.
+
+## Reciting
+
+Not in releases yet. The engine that listens is an on-demand module, so only people who turn it on download it. [RECITING.md](RECITING.md) describes the download and what is left to build.
 
 ## Offline
 

@@ -14,6 +14,7 @@ CI (`.github/workflows/ci.yml`) runs on every pull request, and on `main` after 
 - **Large text and dark theme** (same script): the same pass again at font scale 1.3 and display size ×1.25, in dark theme. The screenshots are in the `screenshots/large` folder of the job's artifact, for a person to glance at.
 - **Reminders** (`.github/scripts/reminders.sh`): after opening the app (which force-stops it first), the morning, evening and weekly alarms are set for the right times; a changed morning time takes effect; a reminder is delivered with the screen off and the device forced into Doze; and the alarms are set again after a reboot.
 - **Fresh install offline** (same script): with Wi-Fi and mobile data off, skip the guide and Google Drive, choose a mushaf by its sample page, finish setup, mark a page memorized and undo it, and complete a review, rating both pages of An-Nazi'at at once.
+- **Turning reciting on and off on the release build** (`.github/scripts/recite-download.sh`, on both emulators): a release build doesn't show the setting; with the app's test switch on, its module arrives the way Google Play delivers it, its files download from tilawa.dev and the engine starts with them; it's still on after a restart; and turning it off deletes the files. This needs tilawa.dev to be up. [RECITING.md](RECITING.md#testing) says what it can't cover.
 
 To run the same checks locally:
 
