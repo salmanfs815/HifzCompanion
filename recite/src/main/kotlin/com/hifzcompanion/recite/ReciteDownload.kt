@@ -110,7 +110,8 @@ class ReciteDownload @Inject constructor(
             throw error
         } catch (_: DeclinedException) {
             if (choice.saved.value == ReciteChoice.Saved.WANTED) choice.save(ReciteChoice.Saved.OFF)
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
+            // Errors too: a library of the engine that can't be loaded is one.
             val problem = when {
                 storage.isLow() -> ReciteProblem.NO_SPACE
                 error is DeliveryException -> error.reason

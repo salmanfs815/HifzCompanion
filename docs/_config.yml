@@ -35,5 +35,6 @@ exclude:
   - PRIVACY.md
   - USER_GUIDE.md
   - ROADMAP.md
+  - RECITING.md
   - Gemfile
   - Gemfile.lock

@@ -33,7 +33,7 @@ run_test() {
   python3 "$(dirname "$0")/instrument_report.py" "$OUT/$name.txt" "$OUT/$name.xml" || {
     failed=1
     # The artifact isn't always at hand, so say on the run page what the app logged.
-    adb logcat -d | grep -E "$PKG|AndroidRuntime|SplitInstall|SplitCompat|PlayCore|WM-Worker|linker|UnsatisfiedLink|dev.tilawa" | grep -v "chatty" \
+    adb logcat -d | grep -E "$PKG|AndroidRuntime|SplitInstall|SplitCompat|PlayCore|WM-Worker|linker|UnsatisfiedLink|dev.tilawa" | grep -v "UiDevice" \
       | tail -60 | cut -c1-300 > "$OUT/log-$name.txt"
     echo "::error title=Log of $name::$(head -c 3500 "$OUT/log-$name.txt" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
   }
@@ -47,6 +47,8 @@ unzip -l "$OUT/app.apks" | tee "$OUT/apks.txt"
 java -jar "$BUNDLETOOL" install-apks --apks="$OUT/app.apks" || { fail "bundletool couldn't install the app"; exit 1; }
 rm -f "$OUT/app.apks"
 adb shell pm path "$PKG" | tee "$OUT/installed.txt"
+# ONNX Runtime's reports to Microsoft, which the engine's manifest takes out.
+adb shell dumpsys package "$PKG" | grep -i "onnxruntime" && fail "The app has a component of ONNX Runtime's, which could be its telemetry"
 grep -q reciteengine "$OUT/installed.txt" && fail "The engine's module was installed with the app"
 RUNNER=$(adb shell pm list instrumentation | tr -d '\r' | grep -o "instrumentation:$TEST_PKG/[^ ]*" | head -1 | cut -d: -f2)
 [ -n "$RUNNER" ] || { fail "The release UI tests' runner isn't installed"; exit 1; }
