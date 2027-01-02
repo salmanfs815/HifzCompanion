@@ -10,5 +10,5 @@ adb shell am instrument -w -r -e class $PKG.releasetest.FreshInstallOfflineTest 
 python3 .github/scripts/wip_errors.py --instrument fresh.txt || rc=1
 bash .github/scripts/recite-download.sh $A/head-release.aab $A/bundletool.jar $A/ci.keystore $RUNNER_TEMP/recite > recite.txt 2>&1 || rc=1
 cat recite.txt
-echo "::notice title=Recite output::$(grep -v INSTRUMENTATION recite.txt | tail -c 3500 | sed 's/%/%25/g' | tr -d '\r' | awk '{printf "%s%%0A", $0}')"
+echo "::notice title=Recite output::$(grep -v "INSTRUMENTATION\|UiDevice\|Archive\|\.apk" recite.txt | tail -c 3500 | sed 's/%/%25/g' | tr -d '\r' | awk '{printf "%s%%0A", $0}')"
 exit $rc
