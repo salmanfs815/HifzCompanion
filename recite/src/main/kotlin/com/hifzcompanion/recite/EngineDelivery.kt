@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Brings the engine's module onto the phone and takes it off again. */
 interface EngineDelivery {
@@ -51,8 +52,9 @@ class PlayEngineDelivery @Inject constructor(@ApplicationContext private val con
         SplitCompat.install(context)
         val alreadyHere = MODULE in manager.installedModules
         try {
-            // Asked for even if it's here, in case it is waiting to be removed.
-            sessions().firstOrNull { session -> isInstalled(session, onProgress) }
+            // Asked for even if it's here, in case it is waiting to be removed, but then not waited for.
+            if (alreadyHere) withTimeoutOrNull(10_000) { sessions().firstOrNull { isInstalled(it, onProgress) } }
+            else sessions().firstOrNull { isInstalled(it, onProgress) }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
