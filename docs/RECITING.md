@@ -11,7 +11,7 @@ Someone turns on **Recite aloud** in Settings and recites a page from memory; th
 
 ## How it's delivered
 
-The engine is [Tilawa](https://tilawa.dev)'s own Android kit, unchanged. It is off by default, and nobody who leaves it off downloads any of it.
+The engine is [Tilawa](https://tilawa.dev)'s own Android kit, unchanged. It is off by default, and nobody who leaves it off downloads any of it. The app itself grows by less than 0.1 MB.
 
 | Part | Size on a phone | From | When |
 |---|---|---|---|
