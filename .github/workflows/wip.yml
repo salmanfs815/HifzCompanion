@@ -26,6 +26,23 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --continue --stacktrace testDebugUnitTest :scheduler:test lintDebug assembleRelease 2>&1 | tee build.txt || { python3 .github/scripts/wip_errors.py build.txt; exit 1; }
+  before:
+    name: Size before
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: feature/plain-page-labels
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            11
+            25
+      - uses: gradle/actions/setup-gradle@v5
+      - run: |
+          chmod +x gradlew && ./gradlew :app:assembleRelease
+          echo "::notice title=Size before::$(stat -c %s app/build/outputs/apk/release/*.apk)"
   apks:
     # Built once and shared, so the emulator jobs only install and test.
     name: Build APKs
