@@ -344,6 +344,8 @@ fun SettingsScreen(
                 )
             }
 
+            ReciteSection()
+
             HorizontalDivider()
             Text("Reminders", style = MaterialTheme.typography.titleLarge)
             SwitchSetting("Remind me to review", settings.notificationsEnabled) { viewModel.update { s -> s.copy(notificationsEnabled = it) } }
@@ -427,6 +429,7 @@ fun SettingsScreen(
             Text("Credits", style = MaterialTheme.typography.titleLarge)
             PageDataCredit()
             PageTextCredit()
+            ReciteCredit()
         }
     }
 }

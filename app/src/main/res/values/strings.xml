@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Hifz Companion</string>
+    <!-- The separate download for reciting, as Google Play names it if it asks. -->
+    <string name="recite_engine_title">Recite aloud</string>
 </resources>

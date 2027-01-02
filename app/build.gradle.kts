@@ -38,6 +38,9 @@ android {
     // The database schemas MigrationTest migrates between.
     sourceSets.getByName("androidTest").assets.srcDir("$rootDir/core-data/schemas")
 
+    // Reciting's engine, which Google Play delivers only to people who turn reciting on.
+    dynamicFeatures += ":reciteengine"
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -56,6 +59,7 @@ dependencies {
     implementation(project(":settings"))
     implementation(project(":analytics"))
     implementation(project(":notifications"))
+    implementation(project(":recite"))
 
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.hilt.work)

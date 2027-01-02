@@ -10,3 +10,6 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+
+# The app starts reciting's engine by name (InstalledEngine), because its module may not be on the phone.
+-keep class ca.salmanfs.hifzcompanion.reciteengine.TilawaEngine { <init>(android.content.Context); }
